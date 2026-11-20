@@ -25,6 +25,12 @@ def run(exe, start, length):
     img = pe.get_memory_mapped_image()
     base = pe.OPTIONAL_HEADER.ImageBase
     md = Cs(CS_ARCH_X86, CS_MODE_32)
+    sym((i.address, i.mnemonic, i.op_str)
+        for i in md.disasm(img[start - base:start - base + length], start))
+
+
+def sym(instructions):
+    """instructions: (address, mnemonic, operands) in Intel syntax, e.g. from capstone."""
     st = []          # st[0] is the top of the x87 stack
     temps = {}       # stack/local memory written by fst/fstp: operand text -> expression
 
@@ -43,12 +49,12 @@ def run(exe, start, length):
     def binop(sym, a, b):
         return '(%s %s %s)' % (a, sym, b)
 
-    for ins in md.disasm(img[start - base:start - base + length], start):
-        m, ops = ins.mnemonic, [o.strip() for o in ins.op_str.split(',')] if ins.op_str else []
+    for address, m, op_str in instructions:
+        ops = [o.strip() for o in op_str.split(',')] if op_str else []
         line = None
         if not m.startswith('f') and m not in ('fnstsw',):
             if m in ('ret',) or m.startswith('j') or m == 'call':
-                print('  %08x  %-6s %-28s st=%s' % (ins.address, m, ins.op_str, st))
+                print('  %08x  %-6s %-28s st=%s' % (address, m, op_str, st))
             continue
         if m == 'fld':
             st.insert(0, mem(ops[0]) if '[' in ops[0] else st[reg(ops[0])])
@@ -119,9 +125,9 @@ def run(exe, start, length):
         elif m == 'fnstsw':
             pass
         else:
-            line = '?? unhandled %s %s' % (m, ins.op_str)
+            line = '?? unhandled %s %s' % (m, op_str)
         if line:
-            print('  %08x  %s' % (ins.address, line))
+            print('  %08x  %s' % (address, line))
     print('  end      st=%s' % st)
 
 

@@ -1,24 +1,24 @@
 address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
-0x401000,61,math,FUN_00401000,unknown,,codeptr,5,0,,,
-0x401040,446,math,mat3_FromAngles,named,,,12,1,,,[likely] builds a matrix from sin/cos of short angles
+0x401000,61,math,mat3_RotY,hooked,,codeptr,5,0,,,
+0x401040,446,math,mat3_FromAngles,hooked,,,12,1,,,[likely] builds a matrix from sin/cos of short angles
 0x401200,452,math,FUN_00401200,unknown,,,1,1,,,
-0x4013D0,41,math,FUN_004013d0,unknown,,,1,0,,,
-0x401400,45,math,FUN_00401400,unknown,,,7,0,,,
-0x401430,66,math,FUN_00401430,unknown,,,1,0,,,
-0x401480,303,math,mat3_Multiply,named,,,45,0,,,[sure] 3x3 float matrix product
-0x4015B0,105,math,mat3_TransformVec,named,,,16,0,,,[sure] 3x3 matrix times vector
+0x4013D0,41,math,mat3_Transpose,hooked,,,1,0,,,
+0x401400,45,math,mat3_Scale,hooked,,,7,0,,,
+0x401430,66,math,mat3_Flatten,hooked,,,1,0,,,
+0x401480,303,math,mat3_Multiply,hooked,,,45,0,,,[sure] 3x3 float matrix product
+0x4015B0,105,math,mat3_TransformVec,hooked,,,16,0,,,[sure] 3x3 matrix times vector
 0x401620,692,math,FUN_00401620,unknown,,,2,3,,,
-0x4018E0,155,math,vec_AnglesTo,named,,,66,1,,,"[sure] atan2 between two points, writes 16-bit angles"
+0x4018E0,155,math,vec_AnglesTo,hooked,,,66,1,,,"[sure] atan2 between two points, writes 16-bit angles"
 0x401980,402,math,FUN_00401980,unknown,,,1,0,,,
-0x401B20,104,math,vec_RotateX,named,,,22,0,,,"[sure] rotates (y,z) by angle"
-0x401B90,102,math,vec_RotateY,named,,,48,0,,,"[sure] rotates (x,z) by angle"
-0x401C00,102,math,vec_RotateZ,named,,,28,0,,,"[sure] rotates (x,y) by angle"
-0x401C70,239,math,vec_RotateXYZ,named,,,31,0,,,[likely] three successive rotations
+0x401B20,104,math,vec_RotateX,hooked,,,22,0,,,"[sure] rotates (y,z) by angle"
+0x401B90,102,math,vec_RotateY,hooked,,,48,0,,,"[sure] rotates (x,z) by angle"
+0x401C00,102,math,vec_RotateZ,hooked,,,28,0,,,"[sure] rotates (x,y) by angle"
+0x401C70,239,math,vec_RotateXYZ,hooked,,,31,0,,,[likely] three successive rotations
 0x401D60,243,math,FUN_00401d60,unknown,,,2,0,,,
 0x401E60,184,math,FUN_00401e60,unknown,,,7,0,,,
 0x401F20,398,math,cam_WorldToView,named,,,11,1,,,[likely] subtracts camera position 0x20A9C40 and rotates by camera angles 0x2129C60
 0x4020B0,398,math,FUN_004020b0,unknown,,,1,1,,,
-0x402240,88,math,vec_MoveByAngles,named,,,124,0,,,"[sure] pos += direction(pitch,yaw) * distance"
+0x402240,88,math,vec_MoveByAngles,hooked,,,124,0,,,"[sure] pos += direction(pitch,yaw) * distance"
 0x4022A0,3555,math,FUN_004022a0,unknown,,,10,3,,,
 0x403090,620,math,FUN_00403090,unknown,3DNOW MMX,,1,1,,,
 0x403300,1176,math,FUN_00403300,unknown,3DNOW MMX,,1,2,,,
@@ -28,9 +28,9 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x404130,1275,core,cpu_Detect,named,,,1,3,GlobalMemoryStatus,%s MMX Active CPU Flags%d | %s  CPU Flags%d | CPU-type Original OEM Processor | CPU-type OverDrive(R) Processor,
 0x404630,1546,core,txt_Render,named,,,1,0,,,[guess] called by txt_DrawString
 0x404C70,97,core,cpu_HasExtFeatures,named,,,1,0,,,
-0x404CE0,308,core,bdf_OpenIndex,named,,,2,6,,.\bdf\master.dta | FATAL ERROR  The BDF is missing !,"[sure] "".\bdf\master.dta"", ""The BDF is missing"""
-0x404E20,313,core,bdf_LoadEntry,named,,,2,7,,master.bdf | BDF-LOADING,"[sure] ""master.bdf"", ""BDF-LOADING""; called by res_LoadFile"
-0x404F60,51,core,FUN_00404f60,unknown,,,9,0,,,
+0x404CE0,308,core,bdf_OpenIndex,hooked,,,2,6,,.\bdf\master.dta | FATAL ERROR  The BDF is missing !,"[sure] "".\bdf\master.dta"", ""The BDF is missing"""
+0x404E20,313,core,bdf_LoadEntry,hooked,,,2,7,,master.bdf | BDF-LOADING,"[sure] ""master.bdf"", ""BDF-LOADING""; called by res_LoadFile"
+0x404F60,51,core,vec_DistXZ,hooked,,,9,0,,,
 0x404FA0,286,core,FUN_00404fa0,unknown,,,3,0,,,
 0x4050C0,123,core,FUN_004050c0,unknown,,,1,0,,,
 0x405140,1013,core,FUN_00405140,unknown,,,2,0,,,
@@ -58,12 +58,12 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x409510,106,core,FUN_00409510,unknown,,,5,0,,,
 0x409580,196,core,FUN_00409580,unknown,,,8,0,,,
 0x409650,95,core,FUN_00409650,unknown,,,1,3,,,
-0x4096B0,17,core,str_Get,named,,,182,0,,,[likely] language string by index (LBF offset table)
-0x4096D0,26,core,dbg_Log,named,,,131,0,,,
-0x4096F0,47,core,FUN_004096f0,unknown,,,6,0,,,
-0x409720,450,core,res_LoadFile,named,,,98,12,MessageBoxA,Missing File %s | Info | Malloc Used %d From %d,"[sure] ""Missing File %s""; loads through the BDF or from disk"
-0x4098F0,30,core,FUN_004098f0,unknown,,,1,1,,,
-0x409910,99,core,mem_ReportUsage,named,,,10,1,,Malloc Used %d From %d,"[sure] ""Malloc Used %d From %d"""
+0x4096B0,17,core,str_Get,hooked,,,182,0,,,[likely] language string by index (LBF offset table)
+0x4096D0,26,core,dbg_Log,hooked,,,131,0,,,
+0x4096F0,47,core,mem_Reset,hooked,,,6,0,,,
+0x409720,450,core,res_LoadFile,hooked,,,98,12,MessageBoxA,Missing File %s | Info | Malloc Used %d From %d,"[sure] ""Missing File %s""; loads through the BDF or from disk"
+0x4098F0,30,core,res_LoadAlloc,hooked,,,1,1,,,
+0x409910,99,core,mem_Alloc,hooked,,,10,1,,Malloc Used %d From %d,"[sure] ""Malloc Used %d From %d"""
 0x409980,337,core,pcx_Load,named,,,2,9,MessageBoxA,PCX Missing File %s | Info,"[sure] ""PCX Missing File %s"""
 0x409AE0,133,core,dd_DriverCallback,named,,codeptr,0,4,DirectDrawCreate MessageBoxA,Fatal Error | DIRECT DRAW CREATION ERROR,[likely] DirectDrawEnumerate callback; DirectDrawCreate
 0x409B70,902,core,FUN_00409b70,unknown,,,4,0,,,
@@ -81,20 +81,20 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x40A6C0,459,core,in_ReadPlayerControls,named,,,6,1,,,[likely] fills the 10 control flags at 0x531A14-0x531A38 for one player
 0x40A890,305,core,FUN_0040a890,unknown,,,5,3,,,
 0x40A9D0,114,core,FUN_0040a9d0,unknown,,,2,3,,,
-0x40AA50,69,core,demo_LoadRec,named,,,2,2,,misc\game%d.rec,"[sure] loads misc\game%d.rec (200,000 bytes) through res_LoadFile"
-0x40AAA0,90,core,demo_SaveRec,named,,,2,4,,misc\game%d.rec,"[sure] fwrites the 200,000-byte input recording to misc\game%d.rec (the game can record demos)"
+0x40AA50,69,core,demo_LoadRec,hooked,,,2,2,,misc\game%d.rec,"[sure] loads misc\game%d.rec (200,000 bytes) through res_LoadFile"
+0x40AAA0,90,core,demo_SaveRec,hooked,,,2,4,,misc\game%d.rec,"[sure] fwrites the 200,000-byte input recording to misc\game%d.rec (the game can record demos)"
 0x40AB00,42,core,FUN_0040ab00,unknown,,,8,0,,,
 0x40AB30,276,core,font_LoadGameFont,named,,,6,2,,pcx\gamefont.pcx,"[sure] ""pcx\gamefont.pcx"""
 0x40AC50,49,core,txt_DrawString,named,,,224,1,,,"[likely] stores string, x, y, colour then renders; 224 callers"
-0x40AC90,23,core,sys_GetTime,named,TIME,,6,1,timeGetTime,,[sure] wraps timeGetTime
-0x40ACB0,37,core,FUN_0040acb0,unknown,,,2,2,,,
+0x40AC90,23,core,sys_GetTime,hooked,TIME,,6,1,timeGetTime,,[sure] wraps timeGetTime
+0x40ACB0,37,core,file_Exists,hooked,,,2,2,,,
 0x40ACE0,587,core,in_IsControlDown,named,,,32,2,,,[likely] key < 0x100 = keyboard state bit 7; higher codes = joystick/mouse
 0x40AF30,71,core,ff_TriggerEffect,named,,,31,2,,,[guess] force feedback; checks Joystick_FF_Toggle
 0x40AF80,1720,core,cfg_WriteConfigTxt,named,,,2,4,,config.txt | * --------------------------------   | * Expendable Generated Config File   | * V1.0----------------------------      ,
 0x40B640,141,core,FUN_0040b640,unknown,,,1,5,,,
 0x40B6D0,49,core,pcx_LoadPxPage,named,,,1,2,,pcx\px00%2.2d.pcx,"[sure] ""pcx\px00%2.2d.pcx"""
-0x40B710,63,core,rng_LoadTable,named,,,3,3,,misc\table2.rnd,"[sure] ""misc\table2.rnd"""
-0x40B750,56,core,rng_Next,named,,,193,0,,,[sure] next entry of the 8192-entry random table (fixed index when 0x49B834 set)
+0x40B710,63,core,rng_LoadTable,hooked,,,3,3,,misc\table2.rnd,"[sure] ""misc\table2.rnd"""
+0x40B750,56,core,rng_Next,hooked,,,193,0,,,[sure] next entry of the 8192-entry random table (fixed index when 0x49B834 set)
 0x40B790,38,core,FUN_0040b790,unknown,,,1,0,,,
 0x40B7C0,47,core,FUN_0040b7c0,unknown,,,1,1,,,
 0x40B7F0,207,core,dd_ClearSurface,named,,,18,2,,,[likely] Blt with DDBLT_COLORFILL

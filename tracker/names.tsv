@@ -22,7 +22,7 @@
 0x407BD0	tex_CalcPixelFormat	likely	"16bit wanted", "RGB CALC"
 0x408480	tex_LoadTexturePage	sure	.DDS / DXT reading with fallback
 0x409720	res_LoadFile	sure	"Missing File %s"; loads through the BDF or from disk
-0x409910	mem_ReportUsage	sure	"Malloc Used %d From %d"
+0x409910	mem_Alloc	sure	bump allocator, zero-fills, writes "Malloc Used %d From %d" (heap 9,000,000)
 0x409980	pcx_Load	sure	"PCX Missing File %s"
 0x409AE0	dd_DriverCallback	likely	DirectDrawEnumerate callback; DirectDrawCreate
 0x409F00	dd_LogPixelFormat	guess	"X%d r%d g%d b%d a%d"
@@ -175,3 +175,12 @@
 0x424C60	demo_StartPlayback	likely	sets g_demoMode = 2 (attract-mode demo)
 0x40A6C0	in_ReadPlayerControls	likely	fills the 10 control flags at 0x531A14-0x531A38 for one player
 0x4539C0	in_GetMouseState	sure	copies mouse x/y/z deltas and 4 button flags to the caller
+0x401000	mat3_RotY	sure	rotation about Y from radians (fsin/fcos)
+0x4013D0	mat3_Transpose	sure	swaps m[1]/m[3], m[2]/m[6], m[5]/m[7]
+0x401400	mat3_Scale	sure	diagonal matrix from 3 values
+0x401430	mat3_Flatten	sure	1,0,1 diagonal with -x/y, -z/y: flattens along a direction
+0x404F60	vec_DistXZ	sure	sqrt(dx*dx + dz*dz)
+0x4096D0	dbg_Log	sure	decompiled stage 9
+0x4096F0	mem_Reset	sure	resets heap pointer and two 2000-entry pointer tables to 0x1297E60
+0x4098F0	res_LoadAlloc	sure	res_LoadFile(name,2,0); *size = loaded size; returns the pointer
+0x40ACB0	file_Exists	sure	fopen test

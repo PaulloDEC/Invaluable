@@ -181,3 +181,26 @@ A port can run logic at exactly 15 ms per step and render at any rate with inter
 - Joystick axes are turned into the same digital flags when past a threshold (0x5319F8, from Joystick_Sensitivity); codes 0x100+ in `in_IsControlDown`. Mouse buttons are codes 0x126-0x129.
 - Mouse movement comes from `in_ReadMouse` (0x4538E0) as very small per-frame deltas (mostly 0 or +/-1, occasionally 4). Where these become turning is not traced yet (stage 13); the coarse deltas are the likely cause of the twitchy mouse.
 - Nothing in the original control path is analog.
+
+## Stage 9: core utilities
+
+### Floating-point rules
+
+The game's maths must be reproduced bit for bit or demos drift. Rules for decompiled float code:
+
+- **Grouping comes from the instructions, not from Ghidra.** Ghidra prints `a + b + c` for x87 code that really computes `a + (b + c)`, and floating-point addition isn't associative. `tools/x87sym.py go_start.exe ADDRESS[:LENGTH]` runs the instructions symbolically and prints each stored value fully parenthesised. Example: Ghidra's mat3_Multiply would have added in the wrong order.
+- **Register values are doubles; stored values are floats.** The original keeps intermediate values in x87 registers, which round to the FPU's precision setting (53 or 24 bits), so a C `double` holds them exactly. Where the original stores to a 32-bit float and reloads, the C code casts to `float` at the same point.
+- **Transcendental functions use the original's instructions** (`x87.h`: fsin, fcos, fpatan, fsqrt, fistp), not the C runtime's.
+- **Functions that leave an unrounded result in st(0)** return `double` (e.g. vec_DistXZ).
+- **Checking the compiled code.** CI prints the disassembly of core_math.obj; feeding it through x87sym shows MSVC only swaps operands of `+` and `*` (which doesn't change results) and keeps the grouping.
+
+### Batch 1 (28 functions, hooked 2026-11-20)
+
+- **math** (core_math.c): mat3_RotY, mat3_FromAngles (Rz·Rx·Ry), mat3_Transpose, mat3_Scale, mat3_Flatten, mat3_Multiply, mat3_TransformVec, vec_AnglesTo, vec_RotateX/Y/Z, vec_RotateXYZ, vec_MoveByAngles, vec_DistXZ.
+- **core** (core_sys.c): mem_Reset, mem_Alloc, bdf_OpenIndex, bdf_LoadEntry, res_LoadFile, res_LoadAlloc, file_Exists, str_Get, dbg_Log, sys_GetTime, rng_LoadTable, rng_Next, demo_LoadRec, demo_SaveRec.
+
+Findings:
+- **Memory** is a 9,000,000-byte bump allocator starting at 0x1297E60. `mem_Alloc` (was mem_ReportUsage) zero-fills and advances; nothing is freed until `mem_Reset`. "From %d" is the constant 9,000,000, not an address.
+- **bdf_LoadEntry bug:** it ignores fopen's result and reads through the closed master.dta handle. This works only because the runtime gives the freed FILE slot straight back. The decompiled version uses the new handle.
+- **The game's C runtime is called where FILE pointers are shared** (`crt.h`), so original and decompiled functions can be mixed through the ini switches.
+- `res_LoadAlloc` returns the loaded pointer by leaving it in eax; Ghidra shows it as void.

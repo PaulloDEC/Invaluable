@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage 9 batch 1: 28 core functions decompiled and hooked (maths, memory, files and the master.bdf archive, strings, timer, random table, demo files). `tools/x87sym.py` prints the original's floating-point expressions with exact grouping.
 - Window mode: `[window] windowed=1` makes the game open a normal centred window (size set by `width`/`height`) instead of a borderless window covering the desktop. Needs dgVoodoo set to Windowed.
 - Wishlist probes (stage 4b): `[probes] log=1` writes probes.log with per-frame timing, screen and projection values, and control input.
 - Demo-replay check (stage 4): test mode plays any recorded demo with no frame cap and writes a per-tick state fingerprint; `tools/demo_check.py` compares original and decompiled code and reports the first difference. Self-test passed on demo 30.
