@@ -194,7 +194,10 @@ The game's maths must be reproduced bit for bit or demos drift. Rules for decomp
 - **Functions that leave an unrounded result in st(0)** return `double` (e.g. vec_DistXZ).
 - **Checking the compiled code.** CI prints the disassembly of core_math.obj; feeding it through x87sym shows MSVC only swaps operands of `+` and `*` (which doesn't change results) and keeps the grouping.
 
-### Batch 1 (28 functions, hooked 2026-11-20)
+### Batch 1 (28 functions, verified 2026-11-20)
+
+Demo check: all six playable demos identical with the hooks on (62,949 ticks in total).
+
 
 - **math** (core_math.c): mat3_RotY, mat3_FromAngles (Rz·Rx·Ry), mat3_Transpose, mat3_Scale, mat3_Flatten, mat3_Multiply, mat3_TransformVec, vec_AnglesTo, vec_RotateX/Y/Z, vec_RotateXYZ, vec_MoveByAngles, vec_DistXZ.
 - **core** (core_sys.c): mem_Reset, mem_Alloc, bdf_OpenIndex, bdf_LoadEntry, res_LoadFile, res_LoadAlloc, file_Exists, str_Get, dbg_Log, sys_GetTime, rng_LoadTable, rng_Next, demo_LoadRec, demo_SaveRec.
