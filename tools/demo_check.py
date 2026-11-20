@@ -29,7 +29,7 @@ DEMOS = [1, 2, 3, 4, 30, 31]
 
 
 def extra_demos(folder):
-    """Demos recorded with tools/record_demo.py: loose misc\game<N>.rec files for other levels."""
+    """Demos recorded with tools/record_demo.py: loose misc\\game<N>.rec files for other levels."""
     found = []
     try:
         for name in os.listdir(os.path.join(folder, "misc")):
