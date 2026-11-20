@@ -1,0 +1,171 @@
+# address	name	confidence	evidence / note
+# confidence: sure = clear from strings, imports or code; likely = strong code evidence; guess = tentative, check before relying on it
+# --- math (sin/cos tables at 0x1F69C20 / 0x2129C80, indexed by 16-bit angle) ---
+0x401040	mat3_FromAngles	likely	builds a matrix from sin/cos of short angles
+0x401480	mat3_Multiply	sure	3x3 float matrix product
+0x4015B0	mat3_TransformVec	sure	3x3 matrix times vector
+0x4018E0	vec_AnglesTo	sure	atan2 between two points, writes 16-bit angles
+0x401B20	vec_RotateX	sure	rotates (y,z) by angle
+0x401B90	vec_RotateY	sure	rotates (x,z) by angle
+0x401C00	vec_RotateZ	sure	rotates (x,y) by angle
+0x401C70	vec_RotateXYZ	likely	three successive rotations
+0x401F20	cam_WorldToView	likely	subtracts camera position 0x20A9C40 and rotates by camera angles 0x2129C60
+0x402240	vec_MoveByAngles	sure	pos += direction(pitch,yaw) * distance
+0x449470	vec_TransformByAngles	sure	rotate Z,X,Y then add offset
+0x464090	math_RoundToInt	sure	ROUND(float); 264 callers
+# --- core ---
+0x404CE0	bdf_OpenIndex	sure	".\bdf\master.dta", "The BDF is missing"
+0x404E20	bdf_LoadEntry	sure	"master.bdf", "BDF-LOADING"; called by res_LoadFile
+0x407060	dd_ErrorString	sure	table of DDERR_* names
+0x407930	dd_PixelFormatCallback	likely	callback; "DX6 Pixel Format Found!"
+0x407A50	tex_SelectFormat	likely	"IN Format"/"Final Format"
+0x407BD0	tex_CalcPixelFormat	likely	"16bit wanted", "RGB CALC"
+0x408480	tex_LoadTexturePage	sure	.DDS / DXT reading with fallback
+0x409720	res_LoadFile	sure	"Missing File %s"; loads through the BDF or from disk
+0x409910	mem_ReportUsage	sure	"Malloc Used %d From %d"
+0x409980	pcx_Load	sure	"PCX Missing File %s"
+0x409AE0	dd_DriverCallback	likely	DirectDrawEnumerate callback; DirectDrawCreate
+0x409F00	dd_LogPixelFormat	guess	"X%d r%d g%d b%d a%d"
+0x40A350	dd_Flip	sure	IDirectDrawSurface::Flip (vtable +0x2C), retries on DDERR_SURFACELOST
+0x40AA50	demo_LoadRec	sure	loads misc\game%d.rec (200,000 bytes) through res_LoadFile
+0x40AB30	font_LoadGameFont	sure	"pcx\gamefont.pcx"
+0x40AC90	sys_GetTime	sure	wraps timeGetTime
+0x40ACE0	in_IsControlDown	likely	key < 0x100 = keyboard state bit 7; higher codes = joystick/mouse
+0x40AF30	ff_TriggerEffect	guess	force feedback; checks Joystick_FF_Toggle
+0x40B6D0	pcx_LoadPxPage	sure	"pcx\px00%2.2d.pcx"
+0x40B710	rng_LoadTable	sure	"misc\table2.rnd"
+0x40B750	rng_Next	sure	next entry of the 8192-entry random table (fixed index when 0x49B834 set)
+0x40B7F0	dd_ClearSurface	likely	Blt with DDBLT_COLORFILL
+0x40B8C0	dd_ClearSurfaceAndWait	guess	as dd_ClearSurface plus Sleep
+0x40BD70	dd_ValidateDevice	guess	"Ensure That This is a Hardware Device?"
+0x40C1E0	dd_Init	likely	DirectDrawEnumerate/Create, cursor
+0x40C560	dd_DisplaySetupScreen	likely	"x16\setup.p16", "%s @ %dx%dx%d"
+0x4096B0	str_Get	likely	language string by index (LBF offset table)
+# --- input / force feedback ---
+0x40DB20	in_InitDirectInput	sure	DirectInputCreateA
+0x40DEE0	ff_LoadEffects	sure	forcefeedback\*.frc
+0x42E4C0	in_CreateKeyboard	guess	IDirectInput::CreateDevice error strings
+0x42E630	in_JoystickCallback	likely	device enumeration callback (code pointer)
+0x42E8B0	in_CreateDirectInput	sure	"DirectInputCreate 3.0 FAILED"
+0x4537F0	in_CreateMouse	sure	"Mouse Dinput Failure"
+# --- game ---
+0x4192A0	td_FrameStats	sure	AVERAGE/MINIMUM/MAXIMUM FPS
+0x4193C0	dbg_DrawStatusOverlay	likely	"X%d Y%d Z%d", "CAM %d", "1UP LIVES %d"
+0x41A150	lvl_ShowLoadingScreen	sure	loadscr\*.p16
+0x41AF80	hud_DrawPlayerLabel	guess	"%dUP %s"
+0x41C850	dbg_SwitchKeys	guess	"FRIED DEATH", "SWITCH 1 ONB"
+0x4219A0	dbg_MemoryReport	guess	"%d AT %f", "%d BYTES"
+0x40EB20	map_QueryCell	guess	reads map layers at (x>>9, z>>9)
+0x40E8C0	map_GetHeightByte	guess	byte from map layer 0x1E1A380 at (x>>9, z>>9)
+# --- frontend ---
+0x424A60	hs_Load	sure	freads misc\hiscores.dta (100x8) and misc\savegame.dta (8x0x2C)
+0x424AD0	hs_Save	sure	fwrites misc\hiscores.dta and misc\savegame.dta
+0x424CE0	td_WriteReport	sure	timedemo.txt
+0x425760	fe_ShowAMDSplash	sure	"x16\amd.p16"
+0x4258E0	fe_ShowBootScreen	sure	"x16\bootqwik.p16"
+0x425D60	fe_Credits	sure	credits names
+0x428740	fe_LoadMenuBackgrounds	guess	x16\backg.p16, x16\new3.p16
+0x42A4A0	fe_AttractMode	likely	x16\attpic*.p16
+0x42DAF0	fe_MainMenu	sure	"1 - START GAME", "2 - NETWORK GAME SERVER"
+# --- sys (registry) ---
+0x42E020	reg_ReadDisplaySettings	sure	ResolutionX / ResolutionY
+0x42E3B0	reg_ReadOptions	sure	Software\Rage\Expendable\Options
+# --- level ---
+0x42EBA0	lvl_LoadFiles	sure	%s\%sobj.dta, obl, cam
+0x430640	lvl_Setup	likely	level names; calls scr_InitOpcodeTable
+0x43F1E0	lvl_CheckPositions	guess	"O:%3d POSITION ERROR"
+# --- app ---
+0x43FEB0	WinMain	sure
+0x440F80	dbg_InfoScreens	guess	"CHEATS ENABLED", "TRIANGLE INFO", "SOUND RAM INFO"
+0x4412F0	app_WndProc	sure	DefWindowProcA, "QUIT MESSAGE POSTED"
+0x4415B0	app_PumpMessages	sure	polls input, PeekMessage loop
+0x4417B0	cfg_ReadConfigTxt	sure	config key names (DISPLAYPOLYBBCLEAR ...)
+# --- models ---
+0x4494F0	mdl_ApplyChrome	sure	"APPLYING CHROME TO VERTS"
+0x4496D0	mdl_LoadModels	sure	tmd\models.dta
+0x449D3C	mdl_ParseTMD	likely	"Unknown primitive in model", "Extent %f"
+0x44A9F8	mdl_ParseTMDChrome	guess	"Unknown primitive in model", chrome strings
+# --- network ---
+0x453A60	net_SessionCallback	sure	"Session ->%s"
+0x453C80	net_EnumSessions	sure	"SESSION ENUMERATION"
+0x453D90	net_EnumProviders	likely	DirectPlayEnumerate (DPLAYX ordinal 2)
+0x453DB0	net_CreateDirectPlay	sure	DirectPlayCreate, "DP CREATE COM OBJ"
+0x453F20	net_OpenSession	sure	"OPEN SESSION SERVER", "JOINING Session"
+0x4542F0	net_SyncPlayers	sure	"SYNC-TIME %d"
+0x454BA0	net_StartSlaughtermatch	sure	"THE SLAUGHTERMATCH BEGINS"
+# --- Direct3D ---
+0x456DF0	d3d_Clear	sure	"CLEAR FAILED"
+0x456E80	d3d_BeginScene	sure	"BEGIN SCENE FAIL"
+0x457100	d3d_EndScene	sure	"END SCENE FAIL"
+0x457190	d3d_Release	sure	"Releasing D3D"
+0x457330	d3d_LogTextureMemory	sure	TotalTxtr / FreeTxtr
+0x457890	d3d_LoadBumpMaps	sure	bumpmaps\bump_%3.3d.pcx
+0x457A00	d3d_CreateMaterial	sure	"Material_creation"
+0x459D80	d3d_InitDevice	likely	capability checks, memory pools, texture modes
+0x45C750	d3d_Create	sure	"D3D4 Query Failed"
+# --- sound / music ---
+0x45D290	snd_CloseStream	sure	AIL_close_stream
+0x45D2C0	snd_StopAll	likely	closes stream, stops all 3D samples
+0x45D570	snd_SetEAXEnvironment	sure
+0x45D5A0	snd_SetEAXEffectVolume	sure
+0x45D5F0	snd_SetEAXDecayTime	sure
+0x45D640	snd_SetEAXDamping	sure
+0x45D6C0	snd_Open3DProvider	likely	provider attributes, EAX support
+0x45D9E0	snd_Init3D	guess	sfx\sbk0.bdf, "%s is selected", EAX
+0x45DB70	snd_InitDevice	likely	"audio.txt", "Device:"
+0x45E130	snd_SetMasterVolume	sure	AIL_set_digital_master_volume
+0x45E290	snd_LoadSoundBank	sure	"Missing Sound Bank"
+0x45F380	snd_PlayAt	likely	plays a sound bank effect at a 3D position; 101 callers
+0x4600C0	cd_Close	sure	AIL_redbook_close
+0x4600E0	cd_PlayTrackWav	likely	vcd2\%d.wav / vcd4\%d.wav: music tracks as WAV files ("virtual CD"), not in this archive
+0x460290	cd_LoadTrackList	sure	misc\cdtracks.txt
+# --- effects (0x460320-0x464260, provisional) ---
+0x4608D0	fx_SpawnParticle	guess	fills a 0x46-byte record from template table 0x4C21E0
+0x4609B0	fx_SpawnParticle2	guess	variant of fx_SpawnParticle
+0x460A90	fx_SpawnSprite	guess	pool at 0x11B8BA0, type table 0x4C44D0
+0x465BE0	fx_Spawn	guess	165 callers; type 0x87 spawns a ring of 0x85
+# --- video ---
+0x464A10	smk_NextFrame	sure	SmackDoFrame/NextFrame/ToBuffer/Wait
+0x464A90	smk_Close	sure	SmackClose
+0x464BD0	smk_Open	sure	SmackOpen
+0x464D00	vidwall_Open	sure	video\%d.smk
+0x464D80	bink_PlayFMV	sure	Bink playback
+0x4654D0	game_RestartScreen	guess	"1 PLAYER RESTART", name entry alphabet
+# --- batch 2 ---
+0x40AC50	txt_DrawString	likely	stores string, x, y, colour then renders; 224 callers
+0x404630	txt_Render	guess	called by txt_DrawString
+0x40BAD0	dd_GetCaps	likely	IDirectDraw::GetCaps (DDCAPS size 0x17C)
+0x40C4E0	dd_CreateForDevice	guess	enumeration callback that calls DirectDrawCreate
+0x418290	hud_ShowMessage	likely	formats a message, sets a 200-frame timer
+0x418830	hud_DrawPlayerPanel	guess	per-player text, player records 0x20E bytes at 0x1C6EBC0
+0x419F90	hud_AddScorePopup	guess	formats score values of 250+
+0x421E80	game_InitLevelState	guess	resets many globals, misc\table.rnd, "LEVEL:%d MAX"
+0x41E9F0	game_UpdatePlayers	guess	loops over players (count at 0x49E158)
+0x42ADE0	fe_SelectLevel	guess	steps a 1-10 selection with left/right
+0x42EA80	in_SelectJoystick	guess	unacquires device, sets the poll function pointer 0x4A1EC8
+0x4332D0	ang_TurnTowards	likely	turns a 16-bit angle toward a target by a step
+0x449690	mdl_GetVertex	likely	model array 0x1B31660, 12-byte vertices
+0x4538E0	net_Receive	guess	IDirectPlay Receive loop
+0x454970	net_EnumPlayers	likely	IDirectPlay::EnumPlayers with callback 0x453B00
+0x453B00	net_PlayerCallback	likely	EnumPlayers callback
+0x4550B0	net_DoNotUse	sure	only prints "DO NOT USE"
+0x459C50	d3d_ReleaseObjects	likely	calls Release (vtable +8) on D3D objects
+0x45D3F0	snd_StopAll3D	likely	stops playing 3D samples
+0x45D470	snd_ResumeAll3D	sure	resumes paused 3D samples
+0x45D4F0	snd_EndAll3D	likely	ends playing 3D samples
+0x45D690	snd_FreeSampleData	sure	AIL_mem_free_lock over the sample table
+0x45E3B0	snd_Init	likely	initialises device, allocates 2.2 MB or 4 MB sample memory
+0x45E440	snd_Shutdown	likely	frees samples and closes providers
+0x45ECC0	snd_Update	likely	per-frame timers and 3D updates
+0x45FC70	snd_UpdateFade	guess	volume ramp on one sample
+0x464260	vid_PlayFMVSequence	guess	clears surfaces, stops sound, plays video
+0x46B850	plr_TakeDamage	likely	subtracts from player health, clamps, updates percentage
+# --- stage 2 spot-check fixes ---
+0x40AAA0	demo_SaveRec	sure	fwrites the 200,000-byte input recording to misc\game%d.rec (the game can record demos)
+# --- MSVC runtime functions worth naming for readability ---
+0x47D020	_fopen	sure	called with file name and mode string
+0x47CEB0	_fread	sure	(buf, size, count, FILE*)
+0x47D320	_fwrite	sure	(buf, size, count, FILE*)
+0x47CE30	_fclose	sure	closes the FILE* from _fopen
+0x47CC80	_sprintf	sure	(buf, format, ...)
+0x47CD20	_exit	likely	called with 0 after fatal message boxes

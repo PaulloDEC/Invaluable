@@ -1,0 +1,18 @@
+Invaluable - hook DLL test build
+================================
+
+Installing (once)
+  1. Make a copy of your Expendable folder to test in.
+  2. In that folder, rename SMACKW32.DLL to smackw32_orig.dll
+  3. Copy smackw32.dll and invaluable.ini from this download into the folder.
+
+Running
+  Start go_start.exe directly. The -nocputest switch is no longer needed.
+  A log is written to invaluable.log in the game folder.
+
+Turning things off
+  Edit invaluable.ini. [hooks] enabled=0 makes the game run exactly as the original.
+  Any single hook can be set to 0 to use the original code for that function.
+
+Removing
+  Delete smackw32.dll and invaluable.ini, then rename smackw32_orig.dll back to SMACKW32.DLL.

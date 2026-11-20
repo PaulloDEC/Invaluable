@@ -1,0 +1,29 @@
+# build output
+build/
+out/
+*.dll
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.lib
+*.exp
+
+# never commit game files or analysis databases (they contain the game binary)
+game/
+*.gpr
+*.rep/
+*.gzf
+*.bdf
+*.BDF
+*.dta
+*.DTA
+*.rec
+
+# editor and OS clutter
+.vscode/
+.vs/
+__pycache__/
+Thumbs.db
+.DS_Store
+invaluable.log

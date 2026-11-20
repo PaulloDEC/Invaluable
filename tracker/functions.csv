@@ -1,0 +1,1505 @@
+address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
+0x401000,61,math,FUN_00401000,unknown,,codeptr,5,0,,,
+0x401040,446,math,mat3_FromAngles,named,,,12,1,,,[likely] builds a matrix from sin/cos of short angles
+0x401200,452,math,FUN_00401200,unknown,,,1,1,,,
+0x4013D0,41,math,FUN_004013d0,unknown,,,1,0,,,
+0x401400,45,math,FUN_00401400,unknown,,,7,0,,,
+0x401430,66,math,FUN_00401430,unknown,,,1,0,,,
+0x401480,303,math,mat3_Multiply,named,,,45,0,,,[sure] 3x3 float matrix product
+0x4015B0,105,math,mat3_TransformVec,named,,,16,0,,,[sure] 3x3 matrix times vector
+0x401620,692,math,FUN_00401620,unknown,,,2,3,,,
+0x4018E0,155,math,vec_AnglesTo,named,,,66,1,,,"[sure] atan2 between two points, writes 16-bit angles"
+0x401980,402,math,FUN_00401980,unknown,,,1,0,,,
+0x401B20,104,math,vec_RotateX,named,,,22,0,,,"[sure] rotates (y,z) by angle"
+0x401B90,102,math,vec_RotateY,named,,,48,0,,,"[sure] rotates (x,z) by angle"
+0x401C00,102,math,vec_RotateZ,named,,,28,0,,,"[sure] rotates (x,y) by angle"
+0x401C70,239,math,vec_RotateXYZ,named,,,31,0,,,[likely] three successive rotations
+0x401D60,243,math,FUN_00401d60,unknown,,,2,0,,,
+0x401E60,184,math,FUN_00401e60,unknown,,,7,0,,,
+0x401F20,398,math,cam_WorldToView,named,,,11,1,,,[likely] subtracts camera position 0x20A9C40 and rotates by camera angles 0x2129C60
+0x4020B0,398,math,FUN_004020b0,unknown,,,1,1,,,
+0x402240,88,math,vec_MoveByAngles,named,,,124,0,,,"[sure] pos += direction(pitch,yaw) * distance"
+0x4022A0,3555,math,FUN_004022a0,unknown,,,10,3,,,
+0x403090,620,math,FUN_00403090,unknown,3DNOW MMX,,1,1,,,
+0x403300,1176,math,FUN_00403300,unknown,3DNOW MMX,,1,2,,,
+0x4037A0,216,math,FUN_004037a0,unknown,,,1,0,,,
+0x403880,1094,math,FUN_00403880,unknown,3DNOW MMX,,3,2,,,
+0x403CD0,1119,math,FUN_00403cd0,unknown,3DNOW MMX,,2,3,,,
+0x404130,1275,core,cpu_Detect,named,,,1,3,GlobalMemoryStatus,%s MMX Active CPU Flags%d | %s  CPU Flags%d | CPU-type Original OEM Processor | CPU-type OverDrive(R) Processor,
+0x404630,1546,core,txt_Render,named,,,1,0,,,[guess] called by txt_DrawString
+0x404C70,97,core,cpu_HasExtFeatures,named,,,1,0,,,
+0x404CE0,308,core,bdf_OpenIndex,named,,,2,6,,.\bdf\master.dta | FATAL ERROR  The BDF is missing !,"[sure] "".\bdf\master.dta"", ""The BDF is missing"""
+0x404E20,313,core,bdf_LoadEntry,named,,,2,7,,master.bdf | BDF-LOADING,"[sure] ""master.bdf"", ""BDF-LOADING""; called by res_LoadFile"
+0x404F60,51,core,FUN_00404f60,unknown,,,9,0,,,
+0x404FA0,286,core,FUN_00404fa0,unknown,,,3,0,,,
+0x4050C0,123,core,FUN_004050c0,unknown,,,1,0,,,
+0x405140,1013,core,FUN_00405140,unknown,,,2,0,,,
+0x405540,778,core,FUN_00405540,unknown,,,4,2,,,
+0x405850,98,core,FUN_00405850,unknown,,,3,0,,,
+0x4058C0,20,core,FUN_004058c0,unknown,,,1,0,,,
+0x4058E0,1709,core,FUN_004058e0,unknown,,,1,4,,,
+0x405F90,382,core,FUN_00405f90,unknown,,,1,2,,,
+0x406110,3916,core,FUN_00406110,unknown,,,2,11,,,
+0x407060,2251,core,dd_ErrorString,named,,,7,2,,DDERR_ALREADYINITIALIZED | DDERR_CANNOTATTACHSURFACE | DDERR_CANNOTDETACHSURFACE | DDERR_CURRENTLYNOTAVAIL,[sure] table of DDERR_* names
+0x407930,143,core,dd_PixelFormatCallback,named,,codeptr,0,1,,ALPHA PIXELS FOUND | DX6 Pixel Format Found!,"[likely] callback; ""DX6 Pixel Format Found!"""
+0x4079C0,123,core,FUN_004079c0,unknown,,,2,0,,,
+0x407A40,1,core,dbg_DrawText,named,,codeptr objBehaviour scriptop,189,0,,,"script opcodes 105,199,200,214,215"
+0x407A50,370,core,tex_SelectFormat,named,,,1,2,wsprintfA,IN Format  '%d' | Final Format '%d' '%d',"[likely] ""IN Format""/""Final Format"""
+0x407BD0,1590,core,tex_CalcPixelFormat,named,,,1,6,wsprintfA,"16bit wanted,Mem | IN Format  '%d' | Final Format '%d' '%d' | RGB CALC","[likely] ""16bit wanted"", ""RGB CALC"""
+0x408210,86,core,FUN_00408210,unknown,,,1,0,,,
+0x408270,466,core,FUN_00408270,unknown,,,1,3,,,
+0x408450,26,core,FUN_00408450,unknown,,codeptr,0,0,,,
+0x408470,10,core,FUN_00408470,unknown,,,3,0,,,
+0x408480,3875,core,tex_LoadTexturePage,named,,,5,11,wsprintfA,"       ALREADY ALLOCATED       | .DDS | DXT reading | Failed to read DXT, falling back",[sure] .DDS / DXT reading with fallback
+0x4093B0,4,core,FUN_004093b0,unknown,,,13,0,,,
+0x4093C0,132,core,FUN_004093c0,unknown,,,5,0,,,
+0x409450,86,core,FUN_00409450,unknown,,,1,1,,,
+0x4094B0,85,core,FUN_004094b0,unknown,,,1,0,,,
+0x409510,106,core,FUN_00409510,unknown,,,5,0,,,
+0x409580,196,core,FUN_00409580,unknown,,,8,0,,,
+0x409650,95,core,FUN_00409650,unknown,,,1,3,,,
+0x4096B0,17,core,str_Get,named,,,182,0,,,[likely] language string by index (LBF offset table)
+0x4096D0,26,core,dbg_Log,named,,,131,0,,,
+0x4096F0,47,core,FUN_004096f0,unknown,,,6,0,,,
+0x409720,450,core,res_LoadFile,named,,,98,12,MessageBoxA,Missing File %s | Info | Malloc Used %d From %d,"[sure] ""Missing File %s""; loads through the BDF or from disk"
+0x4098F0,30,core,FUN_004098f0,unknown,,,1,1,,,
+0x409910,99,core,mem_ReportUsage,named,,,10,1,,Malloc Used %d From %d,"[sure] ""Malloc Used %d From %d"""
+0x409980,337,core,pcx_Load,named,,,2,9,MessageBoxA,PCX Missing File %s | Info,"[sure] ""PCX Missing File %s"""
+0x409AE0,133,core,dd_DriverCallback,named,,codeptr,0,4,DirectDrawCreate MessageBoxA,Fatal Error | DIRECT DRAW CREATION ERROR,[likely] DirectDrawEnumerate callback; DirectDrawCreate
+0x409B70,902,core,FUN_00409b70,unknown,,,4,0,,,
+0x409F00,973,core,dd_LogPixelFormat,named,,,2,1,,X%d r%d g%d b%d  a%d  %d,"[guess] ""X%d r%d g%d b%d a%d"""
+0x40A2D0,33,core,FUN_0040a2d0,unknown,,,7,0,,,
+0x40A300,52,core,FUN_0040a300,unknown,,,2,0,,,
+0x40A340,15,core,FUN_0040a340,unknown,,,1,0,,,
+0x40A350,109,core,dd_Flip,named,,,32,1,,,"[sure] IDirectDrawSurface::Flip (vtable +0x2C), retries on DDERR_SURFACELOST"
+0x40A3C0,61,core,FUN_0040a3c0,unknown,,,1,0,,,
+0x40A400,83,core,FUN_0040a400,unknown,,,1,0,,,
+0x40A460,207,core,FUN_0040a460,unknown,,,8,0,,,
+0x40A530,81,core,FUN_0040a530,unknown,,,9,0,,,
+0x40A590,207,core,FUN_0040a590,unknown,,,2,0,,,
+0x40A660,81,core,FUN_0040a660,unknown,,,2,0,,,
+0x40A6C0,459,core,FUN_0040a6c0,unknown,,,6,1,,,
+0x40A890,305,core,FUN_0040a890,unknown,,,5,3,,,
+0x40A9D0,114,core,FUN_0040a9d0,unknown,,,2,3,,,
+0x40AA50,69,core,demo_LoadRec,named,,,2,2,,misc\game%d.rec,"[sure] loads misc\game%d.rec (200,000 bytes) through res_LoadFile"
+0x40AAA0,90,core,demo_SaveRec,named,,,2,4,,misc\game%d.rec,"[sure] fwrites the 200,000-byte input recording to misc\game%d.rec (the game can record demos)"
+0x40AB00,42,core,FUN_0040ab00,unknown,,,8,0,,,
+0x40AB30,276,core,font_LoadGameFont,named,,,6,2,,pcx\gamefont.pcx,"[sure] ""pcx\gamefont.pcx"""
+0x40AC50,49,core,txt_DrawString,named,,,224,1,,,"[likely] stores string, x, y, colour then renders; 224 callers"
+0x40AC90,23,core,sys_GetTime,named,TIME,,6,1,timeGetTime,,[sure] wraps timeGetTime
+0x40ACB0,37,core,FUN_0040acb0,unknown,,,2,2,,,
+0x40ACE0,587,core,in_IsControlDown,named,,,32,2,,,[likely] key < 0x100 = keyboard state bit 7; higher codes = joystick/mouse
+0x40AF30,71,core,ff_TriggerEffect,named,,,31,2,,,[guess] force feedback; checks Joystick_FF_Toggle
+0x40AF80,1720,core,cfg_WriteConfigTxt,named,,,2,4,,config.txt | * --------------------------------   | * Expendable Generated Config File   | * V1.0----------------------------      ,
+0x40B640,141,core,FUN_0040b640,unknown,,,1,5,,,
+0x40B6D0,49,core,pcx_LoadPxPage,named,,,1,2,,pcx\px00%2.2d.pcx,"[sure] ""pcx\px00%2.2d.pcx"""
+0x40B710,63,core,rng_LoadTable,named,,,3,3,,misc\table2.rnd,"[sure] ""misc\table2.rnd"""
+0x40B750,56,core,rng_Next,named,,,193,0,,,[sure] next entry of the 8192-entry random table (fixed index when 0x49B834 set)
+0x40B790,38,core,FUN_0040b790,unknown,,,1,0,,,
+0x40B7C0,47,core,FUN_0040b7c0,unknown,,,1,1,,,
+0x40B7F0,207,core,dd_ClearSurface,named,,,18,2,,,[likely] Blt with DDBLT_COLORFILL
+0x40B8C0,527,core,dd_ClearSurfaceAndWait,named,,,17,3,Sleep,,[guess] as dd_ClearSurface plus Sleep
+0x40BAD0,370,core,dd_GetCaps,named,,,1,4,MessageBoxA,,[likely] IDirectDraw::GetCaps (DDCAPS size 0x17C)
+0x40BC50,279,core,FUN_0040bc50,unknown,,,1,1,,,
+0x40BD70,1124,core,dd_ValidateDevice,named,,,1,11,MessageBoxA,Info | Ensure That This is a Hardware Device?,"[guess] ""Ensure That This is a Hardware Device?"""
+0x40C1E0,487,core,dd_Init,named,,,2,10,DirectDrawCreate DirectDrawEnumerateA MessageBoxA SetCursor,Info,"[likely] DirectDrawEnumerate/Create, cursor"
+0x40C3D0,70,core,FUN_0040c3d0,unknown,,,4,0,,,
+0x40C420,73,core,FUN_0040c420,unknown,,codeptr,0,0,,,
+0x40C470,101,core,FUN_0040c470,unknown,,codeptr,0,0,,,
+0x40C4E0,115,core,dd_CreateForDevice,named,,codeptr,0,3,DirectDrawCreate MessageBoxA,,[guess] enumeration callback that calls DirectDrawCreate
+0x40C560,5065,core,dd_DisplaySetupScreen,named,,,1,22,DirectDrawCreate DirectDrawEnumerateA DispatchMessageA GetCursorPos GetMessageA MessageBoxA PeekMessageA SetBkMode SetCursor SetTextColor TextOutA TranslateMessage wsprintfA,Info | x16\setup.p16 | %d x %d x %d | %s @ %dx%dx%d,"[likely] ""x16\setup.p16"", ""%s @ %dx%dx%d"""
+0x40D930,338,core,FUN_0040d930,unknown,,,1,2,,,
+0x40DA90,139,core,FUN_0040da90,unknown,,codeptr,0,0,,,
+0x40DB20,649,input,in_InitDirectInput,named,INPUT,,1,2,DirectInputCreateA GetModuleHandleA,,[sure] DirectInputCreateA
+0x40DDB0,51,input,FUN_0040ddb0,unknown,,codeptr,0,0,,,
+0x40DDF0,235,input,FUN_0040ddf0,unknown,,,1,0,,,
+0x40DEE0,130,input,ff_LoadEffects,named,,,1,3,,forcefeedback\chainsaw.frc | forcefeedback\dribble1.frc,[sure] forcefeedback\*.frc
+0x40DF70,200,input,FUN_0040df70,unknown,,,1,0,,,
+0x40E040,95,game,FUN_0040e040,unknown,,,2,0,,,
+0x40E0A0,26,game,FUN_0040e0a0,unknown,,,1,0,,,
+0x40E0C0,288,game,FUN_0040e0c0,unknown,,,1,1,,,
+0x40E1E0,278,game,FUN_0040e1e0,unknown,,,3,1,,,
+0x40E300,197,game,FUN_0040e300,unknown,,,1,1,,,
+0x40E3D0,319,game,FUN_0040e3d0,unknown,,,3,2,,,
+0x40E510,129,game,FUN_0040e510,unknown,,,2,1,,,
+0x40E5A0,198,game,FUN_0040e5a0,unknown,,,26,1,,,
+0x40E670,198,game,FUN_0040e670,unknown,,,1,1,,,
+0x40E740,374,game,FUN_0040e740,unknown,,,1,3,,,
+0x40E8C0,42,game,map_GetHeightByte,named,,,25,1,,,"[guess] byte from map layer 0x1E1A380 at (x>>9, z>>9)"
+0x40E8F0,62,game,FUN_0040e8f0,unknown,,,1,1,,,
+0x40E930,268,game,FUN_0040e930,unknown,,,1,0,,,
+0x40EA40,212,game,FUN_0040ea40,unknown,,,1,3,,,
+0x40EB20,633,game,map_QueryCell,named,,,30,1,,,"[guess] reads map layers at (x>>9, z>>9)"
+0x40EDA0,567,game,FUN_0040eda0,unknown,,,14,1,,,
+0x40EFE0,347,game,FUN_0040efe0,unknown,,,1,0,,,
+0x40F140,315,game,FUN_0040f140,unknown,,,1,2,,,
+0x40F280,418,game,FUN_0040f280,unknown,,,1,3,,,
+0x40F430,771,game,FUN_0040f430,unknown,,,1,4,,,
+0x40F740,544,game,FUN_0040f740,unknown,,,12,1,,,
+0x40F960,504,game,FUN_0040f960,unknown,,,1,5,,,
+0x40FB60,626,game,FUN_0040fb60,unknown,,,46,1,,,
+0x40FDE0,608,game,FUN_0040fde0,unknown,,,3,1,,,
+0x410040,608,game,obj_DefaultBehaviour,named,,codeptr objBehaviour,0,1,,,
+0x4102A0,757,game,FUN_004102a0,unknown,,,45,1,,,
+0x4105A0,310,game,objb_001,named,,objBehaviour,0,3,,,
+0x4106E0,310,game,objb_002,named,,objBehaviour,0,3,,,
+0x410820,310,game,objb_003,named,,objBehaviour,0,3,,,
+0x410960,310,game,objb_004,named,,objBehaviour,0,3,,,
+0x410AA0,310,game,objb_005,named,,objBehaviour,0,3,,,
+0x410BE0,310,game,objb_006,named,,objBehaviour,0,3,,,
+0x410D20,316,game,objb_007,named,,objBehaviour,0,3,,,
+0x410E60,310,game,objb_008,named,,objBehaviour,0,3,,,
+0x410FA0,310,game,objb_009,named,,objBehaviour,0,3,,,
+0x4110E0,310,game,objb_010,named,,objBehaviour,0,3,,,
+0x411220,316,game,objb_011,named,,objBehaviour,0,3,,,
+0x411360,310,game,objb_012,named,,objBehaviour,0,3,,,
+0x4114A0,316,game,objb_013,named,,objBehaviour,0,3,,,
+0x4115E0,316,game,objb_014,named,,objBehaviour,0,3,,,
+0x411720,300,game,objb_015,named,,objBehaviour,0,3,,,
+0x411850,616,game,objb_016,named,,objBehaviour,0,1,,,
+0x411AC0,182,game,objb_017,named,,objBehaviour,0,4,,,
+0x411B80,189,game,objb_018,named,,objBehaviour,0,4,,,
+0x411C40,697,game,objb_029,named,,objBehaviour,0,1,,,
+0x411F00,709,game,objb_030,named,,objBehaviour,0,1,,,
+0x4121D0,1729,game,FUN_004121d0,unknown,,,64,3,,,
+0x4128A0,11,game,objb_032,named,,objBehaviour,0,1,,,
+0x4128B0,11,game,objb_033,named,,objBehaviour,0,1,,,
+0x4128C0,11,game,objb_034,named,,objBehaviour,0,1,,,
+0x4128D0,11,game,objb_035,named,,objBehaviour,0,1,,,
+0x4128E0,11,game,objb_036,named,,objBehaviour,0,1,,,
+0x4128F0,11,game,objb_037,named,,objBehaviour,0,1,,,
+0x412900,11,game,objb_038,named,,objBehaviour,0,1,,,
+0x412910,11,game,objb_039,named,,objBehaviour,0,1,,,
+0x412920,11,game,objb_040,named,,objBehaviour,0,1,,,
+0x412930,11,game,objb_041,named,,objBehaviour,0,1,,,
+0x412940,11,game,objb_042,named,,objBehaviour,0,1,,,
+0x412950,11,game,objb_043,named,,objBehaviour,0,1,,,
+0x412960,11,game,objb_044,named,,objBehaviour,0,1,,,
+0x412970,11,game,objb_045,named,,objBehaviour,0,1,,,
+0x412980,11,game,objb_046,named,,objBehaviour,0,1,,,
+0x412990,11,game,objb_047,named,,objBehaviour,0,1,,,
+0x4129A0,11,game,objb_048,named,,objBehaviour,0,1,,,
+0x4129B0,11,game,objb_049,named,,objBehaviour,0,1,,,
+0x4129C0,11,game,objb_050,named,,objBehaviour,0,1,,,
+0x4129D0,11,game,objb_051,named,,objBehaviour,0,1,,,
+0x4129E0,11,game,objb_052,named,,objBehaviour,0,1,,,
+0x4129F0,11,game,objb_053,named,,objBehaviour,0,1,,,
+0x412A00,11,game,objb_054,named,,objBehaviour,0,1,,,
+0x412A10,11,game,objb_055,named,,objBehaviour,0,1,,,
+0x412A20,11,game,objb_056,named,,objBehaviour,0,1,,,
+0x412A30,11,game,objb_057,named,,objBehaviour,0,1,,,
+0x412A40,11,game,objb_058,named,,objBehaviour,0,1,,,
+0x412A50,11,game,objb_059,named,,objBehaviour,0,1,,,
+0x412A60,11,game,objb_060,named,,objBehaviour,0,1,,,
+0x412A70,11,game,objb_061,named,,objBehaviour,0,1,,,
+0x412A80,11,game,objb_062,named,,objBehaviour,0,1,,,
+0x412A90,11,game,objb_063,named,,objBehaviour,0,1,,,
+0x412AA0,11,game,objb_064,named,,objBehaviour,0,1,,,
+0x412AB0,11,game,objb_065,named,,objBehaviour,0,1,,,
+0x412AC0,11,game,objb_066,named,,objBehaviour,0,1,,,
+0x412AD0,11,game,objb_067,named,,objBehaviour,0,1,,,
+0x412AE0,11,game,objb_068,named,,objBehaviour,0,1,,,
+0x412AF0,11,game,objb_069,named,,objBehaviour,0,1,,,
+0x412B00,11,game,objb_070,named,,objBehaviour,0,1,,,
+0x412B10,11,game,objb_071,named,,objBehaviour,0,1,,,
+0x412B20,11,game,objb_072,named,,objBehaviour,0,1,,,
+0x412B30,11,game,objb_073,named,,objBehaviour,0,1,,,
+0x412B40,11,game,objb_074,named,,objBehaviour,0,1,,,
+0x412B50,11,game,objb_075,named,,objBehaviour,0,1,,,
+0x412B60,11,game,objb_076,named,,objBehaviour,0,1,,,
+0x412B70,11,game,objb_077,named,,objBehaviour,0,1,,,
+0x412B80,11,game,objb_078,named,,objBehaviour,0,1,,,
+0x412B90,11,game,objb_079,named,,objBehaviour,0,1,,,
+0x412BA0,11,game,objb_080,named,,objBehaviour,0,1,,,
+0x412BB0,11,game,objb_081,named,,objBehaviour,0,1,,,
+0x412BC0,11,game,objb_082,named,,objBehaviour,0,1,,,
+0x412BD0,11,game,objb_083,named,,objBehaviour,0,1,,,
+0x412BE0,11,game,objb_084,named,,objBehaviour,0,1,,,
+0x412BF0,11,game,objb_085,named,,objBehaviour,0,1,,,
+0x412C00,11,game,objb_086,named,,objBehaviour,0,1,,,
+0x412C10,11,game,objb_087,named,,objBehaviour,0,1,,,
+0x412C20,11,game,objb_088,named,,objBehaviour,0,1,,,
+0x412C30,11,game,objb_089,named,,objBehaviour,0,1,,,
+0x412C40,11,game,objb_090,named,,objBehaviour,0,1,,,
+0x412C50,11,game,objb_091,named,,objBehaviour,0,1,,,
+0x412C60,11,game,objb_092,named,,objBehaviour,0,1,,,
+0x412C70,11,game,objb_093,named,,objBehaviour,0,1,,,
+0x412C80,11,game,objb_094,named,,objBehaviour,0,1,,,
+0x412C90,11,game,objb_095,named,,objBehaviour,0,1,,,
+0x412CA0,5,game,objb_096,named,,objBehaviour,0,1,,,
+0x412CB0,279,game,objb_097,named,,objBehaviour,0,3,,,
+0x412DD0,279,game,objb_098,named,,objBehaviour,0,3,,,
+0x412EF0,259,game,objb_099,named,,objBehaviour,0,3,,,
+0x413000,279,game,objb_100,named,,objBehaviour,0,3,,,
+0x413120,259,game,objb_101,named,,objBehaviour,0,3,,,
+0x413230,259,game,objb_102,named,,objBehaviour,0,3,,,
+0x413340,239,game,objb_103,named,,objBehaviour,0,3,,,
+0x413430,279,game,objb_104,named,,objBehaviour,0,3,,,
+0x413550,259,game,objb_105,named,,objBehaviour,0,3,,,
+0x413660,259,game,objb_106,named,,objBehaviour,0,3,,,
+0x413770,239,game,objb_107,named,,objBehaviour,0,3,,,
+0x413860,259,game,objb_108,named,,objBehaviour,0,3,,,
+0x413970,239,game,objb_109,named,,objBehaviour,0,3,,,
+0x413A60,242,game,objb_110,named,,objBehaviour,0,3,,,
+0x413B60,293,game,objb_111,named,,objBehaviour,0,3,,,
+0x413C90,279,game,objb_113,named,,objBehaviour,0,3,,,
+0x413DB0,279,game,objb_114,named,,objBehaviour,0,3,,,
+0x413ED0,259,game,objb_115,named,,objBehaviour,0,3,,,
+0x413FE0,279,game,objb_116,named,,objBehaviour,0,3,,,
+0x414100,259,game,objb_117,named,,objBehaviour,0,3,,,
+0x414210,259,game,objb_118,named,,objBehaviour,0,3,,,
+0x414320,239,game,objb_119,named,,objBehaviour,0,3,,,
+0x414410,279,game,objb_120,named,,objBehaviour,0,3,,,
+0x414530,259,game,objb_121,named,,objBehaviour,0,3,,,
+0x414640,259,game,objb_122,named,,objBehaviour,0,3,,,
+0x414750,239,game,objb_123,named,,objBehaviour,0,3,,,
+0x414840,259,game,objb_124,named,,objBehaviour,0,3,,,
+0x414950,239,game,objb_125,named,,objBehaviour,0,3,,,
+0x414A40,242,game,objb_126,named,,objBehaviour,0,3,,,
+0x414B40,293,game,objb_127,named,,objBehaviour,0,3,,,
+0x414C70,1417,game,FUN_00414c70,unknown,,,1,3,,,
+0x415200,4997,game,FUN_00415200,unknown,,,1,2,,,
+0x416650,7153,game,FUN_00416650,unknown,,,1,1,,,
+0x418290,29,game,hud_ShowMessage,named,,,23,1,,,"[likely] formats a message, sets a 200-frame timer"
+0x4182B0,183,game,FUN_004182b0,unknown,,,2,0,,,
+0x418370,174,game,FUN_00418370,unknown,,,6,0,,,
+0x418420,297,game,FUN_00418420,unknown,,,1,3,,,
+0x418550,727,game,FUN_00418550,unknown,,,1,5,,,
+0x418830,1979,game,hud_DrawPlayerPanel,named,,,2,4,,%3.3d,"[guess] per-player text, player records 0x20E bytes at 0x1C6EBC0"
+0x418FF0,685,game,FUN_00418ff0,unknown,,,1,4,,,
+0x4192A0,277,game,td_FrameStats,named,,,1,2,,AVERAGE FPS %f | MINIMUM FPS %d | MAXIMUM FPS %d | CURRENT FPS %d,[sure] AVERAGE/MINIMUM/MAXIMUM FPS
+0x4193C0,2870,game,dbg_DrawStatusOverlay,named,,,1,9,,X%d Y%d Z%d | CAM %d | CAM2 %d  | 1UP  LIVES %d NX %d RX %d RZ %d RD %d,"[likely] ""X%d Y%d Z%d"", ""CAM %d"", ""1UP LIVES %d"""
+0x419F00,16,game,FUN_00419f00,unknown,,,1,0,,,
+0x419F10,117,game,FUN_00419f10,unknown,,,1,0,,,
+0x419F90,112,game,hud_AddScorePopup,named,,,10,1,,,[guess] formats score values of 250+
+0x41A000,331,game,FUN_0041a000,unknown,,dataptr,1,3,,,
+0x41A150,342,game,lvl_ShowLoadingScreen,named,,,1,2,,CAVE1 | loadscr\pyra.p16 | loadscr\city.p16 | loadscr\xxxx.p16,[sure] loadscr\*.p16
+0x41A2B0,354,game,FUN_0041a2b0,unknown,,,1,3,,,
+0x41A420,135,game,FUN_0041a420,unknown,,,2,0,,,
+0x41A4B0,142,game,FUN_0041a4b0,unknown,,,1,0,,,
+0x41A540,628,game,FUN_0041a540,unknown,,,1,2,,,
+0x41A7C0,182,game,FUN_0041a7c0,unknown,,,1,0,,,
+0x41A880,946,game,FUN_0041a880,unknown,,,21,3,,,
+0x41AC40,824,game,FUN_0041ac40,unknown,,,1,5,,,
+0x41AF80,312,game,hud_DrawPlayerLabel,named,,,1,4,,%dUP %s,"[guess] ""%dUP %s"""
+0x41B0C0,1009,game,FUN_0041b0c0,unknown,,,2,3,,,
+0x41B4C0,303,game,FUN_0041b4c0,unknown,,,1,3,,,
+0x41B5F0,451,game,FUN_0041b5f0,unknown,,,1,3,,,
+0x41B7C0,2673,game,FUN_0041b7c0,unknown,,,1,13,,,
+0x41C240,1429,game,FUN_0041c240,unknown,,,2,9,,,
+0x41C7E0,51,game,FUN_0041c7e0,unknown,,,2,1,,,
+0x41C820,47,game,FUN_0041c820,unknown,,,9,1,,,
+0x41C850,2424,game,dbg_SwitchKeys,named,,,2,10,,FRIED DEATH | SWITCH 1 ONB | SWITCH 1 OFF | SWITCH 2 ON,"[guess] ""FRIED DEATH"", ""SWITCH 1 ONB"""
+0x41D1D0,1597,game,FUN_0041d1d0,unknown,,,1,7,,SWITCH 1 ONA | SWITCH 1 OFF | SWITCH 2 ON | SWITCH 2 OFF,
+0x41D810,369,game,FUN_0041d810,unknown,,,3,7,,,
+0x41D990,311,game,FUN_0041d990,unknown,,,1,4,,,
+0x41DAD0,799,game,FUN_0041dad0,unknown,,,2,8,,,
+0x41DDF0,2421,game,FUN_0041ddf0,unknown,,,1,4,,,
+0x41E890,58,game,FUN_0041e890,unknown,,,20,1,,,
+0x41E8D0,20,game,FUN_0041e8d0,unknown,,,18,1,,,
+0x41E8F0,30,game,FUN_0041e8f0,unknown,,,6,1,,,
+0x41E910,33,game,FUN_0041e910,unknown,,,1,1,,,
+0x41E940,169,game,FUN_0041e940,unknown,,,7,5,,,
+0x41E9F0,10263,game,game_UpdatePlayers,named,,,1,27,,STUCKS VILLE 20 | MAGIC SPLATTER | STUCKS VILLE,[guess] loops over players (count at 0x49E158)
+0x4212F0,21,game,FUN_004212f0,unknown,,,2,0,,,
+0x421310,512,game,FUN_00421310,unknown,,,3,0,,,
+0x421510,1166,game,FUN_00421510,unknown,,,1,8,,,
+0x4219A0,1246,game,dbg_MemoryReport,named,,,4,38,SetCursor,%d AT %f | %d BYTES,"[guess] ""%d AT %f"", ""%d BYTES"""
+0x421E80,9772,game,game_InitLevelState,named,TIME,,1,119,GetTickCount SetCursor,misc\table.rnd | LEVEL:%d MAX %d                          | NUM OBJ:%d   NUM OBLIST:%d | NEW_CAM STUFF,"[guess] resets many globals, misc\table.rnd, ""LEVEL:%d MAX"""
+0x4244B0,148,fe,FUN_004244b0,unknown,,,1,0,,,
+0x424550,175,fe,FUN_00424550,unknown,,,1,0,,,
+0x424600,204,fe,FUN_00424600,unknown,,,3,2,,,
+0x4246D0,337,fe,FUN_004246d0,unknown,,,1,2,,,
+0x424830,555,fe,FUN_00424830,unknown,,,1,1,,BOYO ONE        | BOYO ZERO       ,
+0x424A60,97,fe,hs_Load,decompiled,,,1,3,,misc\hiscores.dta | misc\savegame.dta,[sure] freads misc\hiscores.dta (100x8) and misc\savegame.dta (8x0x2C)
+0x424AD0,97,fe,hs_Save,decompiled,,,1,3,,misc\hiscores.dta | misc\savegame.dta,[sure] fwrites misc\hiscores.dta and misc\savegame.dta
+0x424B40,145,fe,FUN_00424b40,unknown,,,2,1,,,
+0x424BE0,128,fe,FUN_00424be0,unknown,,,1,0,,,
+0x424C60,123,fe,FUN_00424c60,unknown,,,1,0,,,
+0x424CE0,175,fe,td_WriteReport,named,,,1,5,,Expendable Timedemo Report Total Time - %d Seconds Gameframes - %d Lowest FPS -  | timedemo.txt | Expendable Timedemo Report  --------------------------  Running at  - %d x %d x ,[sure] timedemo.txt
+0x424D90,296,fe,FUN_00424d90,unknown,,,1,1,,,
+0x424EC0,789,fe,FUN_00424ec0,unknown,,,23,4,,,
+0x4251E0,66,fe,FUN_004251e0,unknown,,,1,0,,,
+0x425230,150,fe,FUN_00425230,unknown,,,1,0,,,
+0x4252D0,847,fe,FUN_004252d0,unknown,TIME,,18,6,GetTickCount,%d %d %d %d %d %d,
+0x425620,229,fe,FUN_00425620,unknown,,,59,0,,,
+0x425710,66,fe,FUN_00425710,unknown,,,1,1,,,
+0x425760,382,fe,fe_ShowAMDSplash,named,,,1,3,,x16\amd.p16,"[sure] ""x16\amd.p16"""
+0x4258E0,174,fe,fe_ShowBootScreen,named,,,1,3,,x16\bootqwik.p16,"[sure] ""x16\bootqwik.p16"""
+0x425990,284,fe,FUN_00425990,unknown,,,11,1,,,
+0x425AB0,344,fe,FUN_00425ab0,unknown,,,12,1,,,
+0x425C10,329,fe,FUN_00425c10,unknown,,,12,1,,,
+0x425D60,2950,fe,fe_Credits,named,,,1,7,,x16\credback.p16 | PHIL SCOTT | KEVIN FRANKLIN | STEVE WARD,[sure] credits names
+0x426920,324,fe,FUN_00426920,unknown,,,1,3,,,
+0x426A70,355,fe,FUN_00426a70,unknown,,,1,3,,,
+0x426BE0,1857,fe,FUN_00426be0,unknown,,,1,4,,,
+0x427330,1198,fe,FUN_00427330,unknown,,,1,5,,,
+0x4277E0,1012,fe,FUN_004277e0,unknown,,,1,3,,,
+0x427BE0,571,fe,FUN_00427be0,unknown,,,1,1,,,
+0x427E20,241,fe,FUN_00427e20,unknown,,,1,1,,,
+0x427F20,275,fe,FUN_00427f20,unknown,,,1,0,,,
+0x428040,603,fe,FUN_00428040,unknown,,,1,2,,,
+0x4282A0,420,fe,FUN_004282a0,unknown,,,1,0,,,
+0x428450,439,fe,FUN_00428450,unknown,,,1,2,,,
+0x428610,297,fe,FUN_00428610,unknown,,,1,1,,,
+0x428740,952,fe,fe_LoadMenuBackgrounds,named,,,14,1,,x16\backg.p16 | x16\new3.p16 | x16\decay4.pic | x16\decay5.pic,"[guess] x16\backg.p16, x16\new3.p16"
+0x428B00,2162,fe,FUN_00428b00,unknown,,,2,2,,,
+0x429380,477,fe,FUN_00429380,unknown,,,2,3,,,
+0x429560,1434,fe,FUN_00429560,unknown,,,2,27,,misc\circmask.dta,
+0x429B20,481,fe,FUN_00429b20,unknown,,,1,9,,x16\backg.p16 | x16\new3.p16 | x16\decay4.pic,
+0x429D10,1923,fe,FUN_00429d10,unknown,TIME,,1,16,GetTickCount,,
+0x42A4A0,1693,fe,fe_AttractMode,named,,,4,6,,x16\attpic1.p16 | x16\decay4.pic | x16\attpic2.p16 | SCORPIUS,[likely] x16\attpic*.p16
+0x42AB40,665,fe,FUN_0042ab40,unknown,,,1,3,,LEVEL 1 (NOVOCASTRIA) | %s. %dUP.,
+0x42ADE0,392,fe,fe_SelectLevel,named,,,1,3,,misc\hiscores.dta | misc\savegame.dta,[guess] steps a 1-10 selection with left/right
+0x42AF70,545,fe,FUN_0042af70,unknown,,,1,3,,LEVEL 1 (NOVOCASTRIA) | %s. %dUP.,
+0x42B1A0,2859,fe,FUN_0042b1a0,unknown,,,1,19,,misc\circmask.dta | X 10 | X 100 | X 500,
+0x42BCD0,901,fe,FUN_0042bcd0,unknown,,,1,17,,misc\circmask.dta,
+0x42C060,1874,fe,FUN_0042c060,unknown,,,1,20,,misc\circmask.dta | %d X 250,
+0x42C7C0,4902,fe,FUN_0042c7c0,unknown,TIME,,2,36,GetTickCount,bloot | misc\circmask.dta | x16\new1.p16 | x16\new3.p16,
+0x42DAF0,1272,fe,fe_MainMenu,named,,,1,27,,x16\new1.p16 | ESC - QUIT | 1 - START GAME (X) | 2 - NETWORK GAME SERVER,"[sure] ""1 - START GAME"", ""2 - NETWORK GAME SERVER"""
+0x42DFF0,24,fe,FUN_0042dff0,unknown,,dataptr,0,2,,,
+0x42E010,10,sys,FUN_0042e010,unknown,,codeptr,0,1,,,
+0x42E020,441,sys,reg_ReadDisplaySettings,named,,,1,2,RegQueryValueExA,Driver | Primary | ResolutionX | ResolutionY,[sure] ResolutionX / ResolutionY
+0x42E1E0,26,sys,FUN_0042e1e0,unknown,,,1,1,,,
+0x42E200,265,sys,FUN_0042e200,unknown,,,1,3,,,
+0x42E310,119,sys,FUN_0042e310,unknown,,,3,0,,,
+0x42E390,24,sys,FUN_0042e390,unknown,,,1,0,,,
+0x42E3B0,175,sys,reg_ReadOptions,named,,,1,5,RegCloseKey RegCreateKeyExA RegQueryValueExA wsprintfA,Software\Rage\Expendable\Options | Sound | Driver %d Xres %d Yres %d BPP %d,[sure] Software\Rage\Expendable\Options
+0x42E460,12,sys,FUN_0042e460,unknown,,,1,1,,,
+0x42E470,9,sys,FUN_0042e470,unknown,,,3,0,,,
+0x42E480,58,sys,FUN_0042e480,unknown,,,1,0,,,
+0x42E4C0,367,sys,in_CreateKeyboard,named,,,1,3,GetMenu GetSubMenu OutputDebugStringA,IDirectInput::CreateDevice FAILED  | IDirectInputDevice::SetDataFormat FAILED  | IDirectInputDevice::SetCooperativeLevel FAILED  | IDirectInputDevice::SetProperty(DIPH_DEVICE) FAILED ,[guess] IDirectInput::CreateDevice error strings
+0x42E630,628,sys,in_JoystickCallback,named,,codeptr,0,3,GetMenu GetSubMenu OutputDebugStringA,IDirectInput::CreateDevice FAILED  | IDirectInputDevice::SetDataFormat FAILED  | IDirectInputDevice::SetCooperativeLevel FAILED  | IDirectInputDevice::SetProperty(DIPH_RANGE) FAILED ,[likely] device enumeration callback (code pointer)
+0x42E8B0,244,sys,in_CreateDirectInput,named,INPUT,,1,3,DirectInputCreateA OutputDebugStringA,DirectInputCreate 3.0 FAILED  | DirectInputCreate 5.0 FAILED - no joystick support ,"[sure] ""DirectInputCreate 3.0 FAILED"""
+0x42E9B0,67,sys,FUN_0042e9b0,unknown,,,2,0,,,
+0x42EA00,3,sys,FUN_0042ea00,unknown,,codeptr dataptr,8,0,,,
+0x42EA10,107,sys,FUN_0042ea10,unknown,,codeptr,0,0,,,
+0x42EA80,86,sys,in_SelectJoystick,named,,,10,0,,,"[guess] unacquires device, sets the poll function pointer 0x4A1EC8"
+0x42EAE0,161,sys,FUN_0042eae0,unknown,,,2,0,,,
+0x42EB90,16,sys,FUN_0042eb90,unknown,,,1,0,,,
+0x42EBA0,632,lvl,lvl_LoadFiles,named,,,1,3,,CAVE1 | %s\%sobj.dta | %s\%sobl.dta | %s\%scam.dta,"[sure] %s\%sobj.dta, obl, cam"
+0x42EE20,49,lvl,FUN_0042ee20,unknown,,,2,0,,,
+0x42EE60,2505,lvl,FUN_0042ee60,unknown,,,1,16,,,
+0x42F830,422,lvl,FUN_0042f830,unknown,,,3,1,,,
+0x42F9E0,16,lvl,FUN_0042f9e0,unknown,,,3,0,,,
+0x42F9F0,16,lvl,FUN_0042f9f0,unknown,,,3,0,,,
+0x42FA00,215,lvl,FUN_0042fa00,unknown,,dataptr,2,0,,,
+0x42FAE0,2002,lvl,FUN_0042fae0,unknown,,,4,5,,,
+0x4302C0,506,lvl,FUN_004302c0,unknown,,,2,4,,,
+0x4304C0,383,lvl,FUN_004304c0,unknown,,,1,5,,,
+0x430640,6603,lvl,lvl_Setup,named,,,1,7,,DAMP2,[likely] level names; calls scr_InitOpcodeTable
+0x432010,635,lvl,FUN_00432010,unknown,,,6,0,,,
+0x432290,79,lvl,FUN_00432290,unknown,,,2,1,,,
+0x4322E0,876,lvl,FUN_004322e0,unknown,,,1,4,,,
+0x432650,273,lvl,FUN_00432650,unknown,,,1,1,,,
+0x432770,265,lvl,FUN_00432770,unknown,,,1,0,,,
+0x432880,171,lvl,FUN_00432880,unknown,,,1,2,,,
+0x432930,512,lvl,FUN_00432930,unknown,,,1,0,,,
+0x432B30,256,lvl,FUN_00432b30,unknown,,,29,0,,,
+0x432C30,395,lvl,FUN_00432c30,unknown,,,1,0,,,
+0x432DC0,719,lvl,FUN_00432dc0,unknown,,,1,8,,,
+0x433090,562,lvl,FUN_00433090,unknown,,,13,1,,,
+0x4332D0,159,lvl,ang_TurnTowards,named,,,14,1,,,[likely] turns a 16-bit angle toward a target by a step
+0x433370,556,lvl,FUN_00433370,unknown,,,1,1,,,
+0x4335A0,462,lvl,FUN_004335a0,unknown,,,5,1,,,
+0x433770,343,lvl,FUN_00433770,unknown,,,5,1,,,
+0x4338D0,127,lvl,FUN_004338d0,unknown,,,2,1,,,
+0x433950,2586,lvl,FUN_00433950,unknown,,,2,2,,,
+0x434370,793,lvl,FUN_00434370,unknown,,,6,2,,,
+0x434690,231,lvl,FUN_00434690,unknown,,,1,1,,,
+0x434780,474,lvl,FUN_00434780,unknown,,,9,0,,,
+0x434952,103,lvl,FUN_00434952,unknown,,dataptr,0,0,,,
+0x4349D0,1496,lvl,FUN_004349d0,unknown,,,1,0,,,
+0x434FB0,772,lvl,FUN_00434fb0,unknown,,,1,0,,,
+0x4352C0,389,lvl,FUN_004352c0,unknown,,,1,0,,,
+0x435450,551,lvl,FUN_00435450,unknown,,,1,0,,,
+0x435680,410,lvl,FUN_00435680,unknown,,,1,2,,,
+0x435820,272,lvl,FUN_00435820,unknown,,,1,1,,,
+0x435930,1058,lvl,FUN_00435930,unknown,,,1,7,,,
+0x435D60,367,lvl,FUN_00435d60,unknown,,,1,6,,,
+0x435ED0,739,lvl,FUN_00435ed0,unknown,,,2,2,,,
+0x4361C0,208,lvl,FUN_004361c0,unknown,,,1,2,,,
+0x436290,1195,lvl,FUN_00436290,unknown,,,1,7,,,
+0x436740,502,lvl,FUN_00436740,unknown,,,1,5,,,
+0x436940,490,lvl,FUN_00436940,unknown,,,1,5,,,
+0x436B30,490,lvl,FUN_00436b30,unknown,,,1,5,,,
+0x436D20,1411,lvl,FUN_00436d20,unknown,,,1,10,,,
+0x4372B0,526,lvl,FUN_004372b0,unknown,,,3,2,,,
+0x4374C0,867,lvl,FUN_004374c0,unknown,,,10,4,,,
+0x437830,713,lvl,FUN_00437830,unknown,,,7,1,,,
+0x437A00,10,lvl,FUN_00437a00,unknown,,dataptr,0,0,,,
+0x437B10,930,lvl,FUN_00437b10,unknown,,,1,5,,,
+0x437EC0,1066,lvl,FUN_00437ec0,unknown,,,1,5,,,
+0x4382F0,431,lvl,FUN_004382f0,unknown,,,1,4,,,
+0x4384A0,1072,lvl,FUN_004384a0,unknown,,,1,6,,,
+0x4388D0,448,lvl,FUN_004388d0,unknown,,,1,4,,,
+0x438A90,1038,lvl,FUN_00438a90,unknown,,,1,3,,,
+0x438EA0,880,lvl,FUN_00438ea0,unknown,,,1,4,,,
+0x439210,353,lvl,FUN_00439210,unknown,,,1,3,,,
+0x439380,655,lvl,FUN_00439380,unknown,,,1,4,,,
+0x439610,270,lvl,FUN_00439610,unknown,,,1,1,,,
+0x439720,226,lvl,FUN_00439720,unknown,,,1,5,,,
+0x439810,385,lvl,FUN_00439810,unknown,,,1,0,,,
+0x4399A0,711,lvl,FUN_004399a0,unknown,,,1,5,,,
+0x439C70,444,lvl,FUN_00439c70,unknown,,,1,4,,,
+0x439E30,235,lvl,FUN_00439e30,unknown,,,1,1,,,
+0x439F20,560,lvl,FUN_00439f20,unknown,,,1,5,,,
+0x43A150,2172,lvl,FUN_0043a150,unknown,,,6,12,,,
+0x43AA10,301,lvl,FUN_0043aa10,unknown,,,1,3,,,
+0x43AB40,1499,lvl,FUN_0043ab40,unknown,,,1,9,,@T J,
+0x43B120,1808,lvl,FUN_0043b120,unknown,,,1,6,,,
+0x43B830,293,lvl,FUN_0043b830,unknown,,,1,0,,,
+0x43B960,183,lvl,FUN_0043b960,unknown,,dataptr,0,1,,,
+0x43BA20,183,lvl,FUN_0043ba20,unknown,,dataptr,0,1,,,
+0x43BAE0,45,lvl,FUN_0043bae0,unknown,,dataptr,0,0,,,
+0x43BB10,115,lvl,FUN_0043bb10,unknown,,dataptr,0,1,,,
+0x43BB90,872,lvl,FUN_0043bb90,unknown,,dataptr,0,10,,,
+0x43BF00,207,lvl,FUN_0043bf00,unknown,,dataptr,0,2,,,
+0x43BFD0,374,lvl,FUN_0043bfd0,unknown,,dataptr,0,2,,,
+0x43C150,796,lvl,FUN_0043c150,unknown,,dataptr,0,6,,,
+0x43C470,199,lvl,FUN_0043c470,unknown,,dataptr,0,1,,@T J,
+0x43C540,383,lvl,FUN_0043c540,unknown,,dataptr,0,3,,,
+0x43C6C0,79,lvl,FUN_0043c6c0,unknown,,dataptr,0,0,,,
+0x43C710,484,lvl,FUN_0043c710,unknown,,dataptr,0,10,,,
+0x43C900,160,lvl,FUN_0043c900,unknown,,dataptr,0,1,,,
+0x43C9A0,624,lvl,FUN_0043c9a0,unknown,,dataptr,0,4,,,
+0x43CC10,725,lvl,FUN_0043cc10,unknown,,dataptr,0,4,,,
+0x43CEF0,716,lvl,FUN_0043cef0,unknown,,dataptr,0,9,,,
+0x43D1C0,199,lvl,FUN_0043d1c0,unknown,,dataptr,0,2,,,
+0x43D290,680,lvl,FUN_0043d290,unknown,,dataptr,0,4,,,
+0x43D540,90,lvl,FUN_0043d540,unknown,,dataptr,0,1,,,
+0x43D5A0,246,lvl,FUN_0043d5a0,unknown,,dataptr,0,4,,,
+0x43D6A0,167,lvl,FUN_0043d6a0,unknown,,dataptr,0,4,,,
+0x43D750,128,lvl,FUN_0043d750,unknown,,dataptr,0,4,,,
+0x43D7D0,12,lvl,FUN_0043d7d0,unknown,,dataptr,0,0,,,
+0x43D7E0,24,lvl,FUN_0043d7e0,unknown,,dataptr,0,3,,,
+0x43D800,633,lvl,FUN_0043d800,unknown,,dataptr,0,8,,,
+0x43DA80,758,lvl,FUN_0043da80,unknown,,dataptr,0,11,,,
+0x43DD80,1046,lvl,FUN_0043dd80,unknown,,dataptr,0,5,,,
+0x43E1A0,402,lvl,FUN_0043e1a0,unknown,,dataptr,0,6,,,
+0x43E340,394,lvl,FUN_0043e340,unknown,,dataptr,0,9,,,
+0x43E4D0,1556,lvl,FUN_0043e4d0,unknown,,dataptr,0,12,,,
+0x43EAF0,606,lvl,FUN_0043eaf0,unknown,,dataptr,0,6,,,
+0x43ED50,321,lvl,scr_RunObjectScript,named,,,1,0,,,
+0x43EEA0,822,lvl,FUN_0043eea0,unknown,,,1,1,,,
+0x43F1E0,3087,lvl,lvl_CheckPositions,named,,,1,45,,O:%3d  POSITION ERROR,"[guess] ""O:%3d POSITION ERROR"""
+0x43FE60,64,lvl,FUN_0043fe60,unknown,,,2,1,,,
+0x43FEA0,5,lvl,FUN_0043fea0,unknown,,,1,0,,,
+0x43FEB0,4297,app,WinMain,named,,,1,69,CreateWindowExA GetStockObject GetSystemMetrics LoadCursorFromFileA LoadIconA RegisterClassA SetCursor UpdateWindow WinExec,EXP_ICON | Expendable | config.dat | misc\pointer.cur,[sure]
+0x440F80,872,app,dbg_InfoScreens,named,,,1,3,,CHEATS ENABLED | TRIZ | TRIANGLE INFO | SOUND RAM INFO,"[guess] ""CHEATS ENABLED"", ""TRIANGLE INFO"", ""SOUND RAM INFO"""
+0x4412F0,693,app,app_WndProc,named,,codeptr,0,21,DefWindowProcA GetClientRect MessageBoxA SetCursor,RND3D System | QUIT MESSAGE POSTED | Frontbuffer | Backbuffer,"[sure] DefWindowProcA, ""QUIT MESSAGE POSTED"""
+0x4415B0,293,app,app_PumpMessages,named,,,47,9,DispatchMessageA GetMessageA PeekMessageA TranslateMessage,,"[sure] polls input, PeekMessage loop"
+0x4416E0,69,app,FUN_004416e0,unknown,,,2,2,,,
+0x441730,122,app,FUN_00441730,unknown,,,1,2,,,
+0x4417B0,2603,app,cfg_ReadConfigTxt,named,,,2,4,,DISPLAYPOLYBBCLEAR | DISPLAYGAMMARED | DISPLAYGAMMAGREEN | DISPLAYGAMMABLUE,[sure] config key names (DISPLAYPOLYBBCLEAR ...)
+0x4421E0,76,rnd,FUN_004421e0,unknown,,dataptr,0,0,,,
+0x442230,151,rnd,FUN_00442230,unknown,,dataptr,0,0,,,
+0x4422D0,76,rnd,FUN_004422d0,unknown,,dataptr,0,0,,,
+0x442320,76,rnd,FUN_00442320,unknown,,dataptr,0,0,,,
+0x442370,148,rnd,FUN_00442370,unknown,,dataptr,0,0,,,
+0x442410,151,rnd,FUN_00442410,unknown,,dataptr,0,0,,,
+0x4424B0,224,rnd,FUN_004424b0,unknown,,dataptr,0,0,,,
+0x442590,441,rnd,t42_36,named,,table42,0,1,,,
+0x442750,374,rnd,t42_37,named,,table42,0,1,,,
+0x4428D0,473,rnd,t42_38,named,,table42,0,1,,,
+0x442AB0,416,rnd,t42_39,named,,table42,0,1,,,
+0x442C50,822,rnd,FUN_00442c50,unknown,SSE,,3,7,,,
+0x442FB0,903,rnd,FUN_00442fb0,unknown,SSE,,6,6,,,
+0x443350,483,rnd,FUN_00443350,unknown,,,1,3,,,
+0x443540,817,rnd,FUN_00443540,unknown,,,2,6,,,
+0x443880,4,rnd,FUN_00443880,unknown,,,0,0,,,
+0x443884,527,rnd,FUN_00443884,unknown,,,4,2,,,
+0x443AA0,59,rnd,FUN_00443aa0,unknown,,,6,1,,,
+0x443AE0,11,rnd,FUN_00443ae0,unknown,,,3,0,,,
+0x443AF0,272,rnd,FUN_00443af0,unknown,,,5,0,,,
+0x443C10,12,rnd,FUN_00443c10,unknown,,,0,0,,,
+0x443C1C,658,rnd,FUN_00443c1c,unknown,,,3,3,,,
+0x443EB0,900,rnd,FUN_00443eb0,unknown,SSE,,1,5,,,
+0x444240,12,rnd,FUN_00444240,unknown,,,6,0,,,
+0x44424C,526,rnd,FUN_0044424c,unknown,,,6,2,,,
+0x444460,10,rnd,FUN_00444460,unknown,,,3,0,,,
+0x444470,1662,rnd,FUN_00444470,unknown,,,3,0,,,
+0x444B90,8,rnd,FUN_00444b90,unknown,,,0,0,,,
+0x444B98,1071,rnd,FUN_00444b98,unknown,,,1,5,,,
+0x444FD0,8,rnd,FUN_00444fd0,unknown,,,0,0,,,
+0x444FD8,1532,rnd,FUN_00444fd8,unknown,,,6,5,,,
+0x4455F0,1,rnd,nullsub_ret,named,,table42,1,0,,,
+0x445600,767,rnd,t42_01,named,,codeptr table42,0,1,,,
+0x445900,516,rnd,t42_02,named,,table42,0,1,,,
+0x445B10,609,rnd,t42_03,named,,table42,0,1,,,
+0x445D80,732,rnd,t42_04,named,,table42,0,1,,,
+0x446060,514,rnd,t42_22,named,,table42,0,1,,,
+0x446270,496,rnd,t42_23,named,,table42,0,1,,,
+0x446460,574,rnd,t42_24,named,,table42,0,1,,,
+0x4466A0,518,rnd,t42_25,named,,table42,0,1,,,
+0x4468B0,498,rnd,t42_29,named,,table42,0,1,,,
+0x446AB0,507,rnd,t42_30,named,,table42,0,1,,,
+0x446CB0,478,rnd,t42_31,named,,table42,0,1,,,
+0x446E90,478,rnd,t42_32,named,,table42,0,1,,,
+0x447070,587,rnd,t42_08,named,,table42,0,1,,,
+0x4472C0,515,rnd,t42_09,named,,table42,0,1,,,
+0x4474D0,546,rnd,t42_11,named,,table42,0,1,,,
+0x447700,14,rnd,t42_06,named,,table42,0,0,,,
+0x447710,579,rnd,t42_15,named,,table42,0,1,,,
+0x447960,530,rnd,t42_10,named,,table42,0,1,,,
+0x447B80,546,rnd,t42_18,named,,table42,0,1,,,
+0x447DB0,14,rnd,t42_05,named,,table42,0,0,,,
+0x447DC0,60,rnd,FUN_00447dc0,unknown,,,4,0,,,
+0x447E00,1528,rnd,FUN_00447e00,unknown,MMX SSE,,2,6,,,
+0x448400,8,rnd,FUN_00448400,unknown,,,0,0,,,
+0x448408,1257,rnd,FUN_00448408,unknown,,,2,3,,,
+0x448900,2726,rnd,FUN_00448900,unknown,,,11,10,,,
+0x449430,4,rnd,FUN_00449430,unknown,,,0,0,,,
+0x449434,45,rnd,FUN_00449434,unknown,,,2,0,,,
+0x449470,122,rnd,vec_TransformByAngles,named,,,32,3,,,"[sure] rotate Z,X,Y then add offset"
+0x4494F0,257,rnd,mdl_ApplyChrome,named,,,0,1,,APPLYING CHROME TO VERTS | APPLYING CHROME TO NORMS | APPLYING CHROME TO PRIMS,"[sure] ""APPLYING CHROME TO VERTS"""
+0x449600,29,rnd,caseD_2,unknown,,dataptr,1,0,,,
+0x449650,52,rnd,FUN_00449650,unknown,,,4,0,,,
+0x449690,52,rnd,mdl_GetVertex,named,,,10,0,,,"[likely] model array 0x1B31660, 12-byte vertices"
+0x4496D0,1613,rnd,mdl_LoadModels,named,,,1,7,,tmd\models.dta | CAVE1 | %s\models.dta | TMD\12345678.9AB,[sure] tmd\models.dta
+0x449D30,12,rnd,FUN_00449d30,unknown,,,0,0,,,
+0x449D3C,2929,rnd,mdl_ParseTMD,named,,,1,6,,Extent %f | Unknown primitive in model,"[likely] ""Unknown primitive in model"", ""Extent %f"""
+0x44A9F0,8,rnd,FUN_0044a9f0,unknown,,,0,0,,,
+0x44A9F8,943,rnd,mdl_ParseTMDChrome,named,,,1,3,,Unknown primitive in model | APPLYING CHROME | APPLYING CHROME TO VERTS | APPLYING CHROME TO NORMS,"[guess] ""Unknown primitive in model"", chrome strings"
+0x44AE10,12,rnd,FUN_0044ae10,unknown,,,0,0,,,
+0x44AE1C,469,rnd,FUN_0044ae1c,unknown,,,1,2,,,
+0x44B000,22,rnd,FUN_0044b000,unknown,,,2,0,,,
+0x44B020,549,rnd,FUN_0044b020,unknown,,,129,0,,,
+0x44B260,558,rnd,FUN_0044b260,unknown,,,1,1,,,
+0x44B4A0,2840,rnd,FUN_0044b4a0,unknown,,,1,1,,,
+0x44BFC0,912,rnd,FUN_0044bfc0,unknown,,,1,2,,,
+0x44C350,16,rnd,FUN_0044c350,unknown,,,0,0,,,
+0x44C360,1047,rnd,FUN_0044c360,unknown,,,16,3,,,
+0x44C780,238,rnd,FUN_0044c780,unknown,,,1,0,,,
+0x44C870,1022,rnd,FUN_0044c870,unknown,,,1,5,,,
+0x44CCA0,16,rnd,FUN_0044cca0,unknown,,,0,0,,,
+0x44CCB0,1799,rnd,FUN_0044ccb0,unknown,SSE,,2,9,,,
+0x44D3F0,16,rnd,FUN_0044d3f0,unknown,,,8,0,,,
+0x44D400,2887,rnd,FUN_0044d400,unknown,SSE,,2,13,,,
+0x44DFC0,16,rnd,FUN_0044dfc0,unknown,,,11,0,,,
+0x44DFD0,1693,rnd,FUN_0044dfd0,unknown,SSE,,1,8,,,
+0x44E6A0,13610,rnd,FUN_0044e6a0,unknown,,,2,10,,,
+0x451C40,4,rnd,FUN_00451c40,unknown,,dataptr,0,0,,,
+0x451C44,1510,rnd,FUN_00451c44,unknown,,,5,0,,,
+0x452240,16,rnd,FUN_00452240,unknown,,,64,0,,,
+0x452250,4569,rnd,FUN_00452250,unknown,,,14,6,,,
+0x453460,339,rnd,FUN_00453460,unknown,,,1,4,,,
+0x4535D0,279,rnd,FUN_004535d0,unknown,,,1,4,,,
+0x4536F0,172,rnd,FUN_004536f0,unknown,,,1,0,,,
+0x4537C0,40,rnd,FUN_004537c0,unknown,,,1,0,,,
+0x4537F0,181,input,in_CreateMouse,named,INPUT,,1,2,DirectInputCreateA,Mouse Dinput Failure | Mouse Create Device Failure | Mouse Set Data Format Failure | Mouse Co operative level set Failure,"[sure] ""Mouse Dinput Failure"""
+0x4538B0,43,input,FUN_004538b0,unknown,,,1,0,,,
+0x4538E0,224,net,net_Receive,named,,,1,1,lstrcmpA,,[guess] IDirectPlay Receive loop
+0x4539C0,83,net,FUN_004539c0,unknown,,,1,0,,,
+0x453A20,64,net,FUN_00453a20,unknown,,,1,0,,,
+0x453A60,153,net,net_SessionCallback,named,,codeptr,0,1,,Session ->%s Flags   ->%d Max Plrs->%d Cur Plrs->%d ,"[sure] ""Session ->%s"""
+0x453B00,214,net,net_PlayerCallback,named,,codeptr,0,0,,,[likely] EnumPlayers callback
+0x453BE0,152,net,FUN_00453be0,unknown,,,2,1,,,
+0x453C80,135,net,net_EnumSessions,named,,,1,0,,SESSION ENUMERATION | ION ENUMERATION,"[sure] ""SESSION ENUMERATION"""
+0x453D10,122,net,FUN_00453d10,unknown,,codeptr,0,0,,,
+0x453D90,27,net,net_EnumProviders,named,,,1,1,Ordinal_2,,[likely] DirectPlayEnumerate (DPLAYX ordinal 2)
+0x453DB0,361,net,net_CreateDirectPlay,named,,,2,1,Ordinal_1,DP CREATE COM OBJ | REATE COM OBJ | E COM OBJ | M OBJ,"[sure] DirectPlayCreate, ""DP CREATE COM OBJ"""
+0x453F20,654,net,net_OpenSession,named,,,2,1,,OPEN SESSION SERVER |  SESSION SERVER | %s GAME | JOINING Session,"[sure] ""OPEN SESSION SERVER"", ""JOINING Session"""
+0x4541B0,51,net,FUN_004541b0,unknown,,,6,0,,,
+0x4541F0,254,net,FUN_004541f0,unknown,,,1,0,,,
+0x4542F0,1664,net,net_SyncPlayers,named,TIME,,1,4,GetTickCount,"SYNC-TIME %d, Waiting players  %d | SYNC-TIME %d,Waiting for server","[sure] ""SYNC-TIME %d"""
+0x454970,405,net,net_EnumPlayers,named,,,3,4,,%s %d %d %d MEEEE | HELLO BIGWORLD | %s %d %d %d | %d t plrs,[likely] IDirectPlay::EnumPlayers with callback 0x453B00
+0x454B10,19,net,FUN_00454b10,unknown,,,4,0,,,
+0x454B30,12,net,FUN_00454b30,unknown,,,2,0,,,
+0x454B40,90,net,FUN_00454b40,unknown,,,2,0,,,
+0x454BA0,116,net,net_StartSlaughtermatch,named,,,1,2,,THE SLAUGHTERMATCH BEGINS,"[sure] ""THE SLAUGHTERMATCH BEGINS"""
+0x454C20,19,net,FUN_00454c20,unknown,,,2,0,,,
+0x454C40,74,net,FUN_00454c40,unknown,,,1,0,,,
+0x454C90,104,net,FUN_00454c90,unknown,,,1,0,,,
+0x454D00,65,net,FUN_00454d00,unknown,,,11,0,,,
+0x454D41,148,net,FUN_00454d41,unknown,,dataptr,0,0,,,
+0x454DE0,35,net,FUN_00454de0,unknown,,dataptr,0,0,,,
+0x454E10,29,net,FUN_00454e10,unknown,,,0,0,,,
+0x454E30,26,net,FUN_00454e30,unknown,,,0,0,,,
+0x454E4F,22,net,FUN_00454e4f,unknown,,dataptr,0,0,,,
+0x454E70,86,net,FUN_00454e70,unknown,,,0,1,,,
+0x454ED0,86,net,FUN_00454ed0,unknown,,dataptr,0,1,,,
+0x454F30,86,net,FUN_00454f30,unknown,,,0,1,,,
+0x454F90,86,net,FUN_00454f90,unknown,,,0,1,,,
+0x454FF0,77,net,FUN_00454ff0,unknown,,,0,0,,,
+0x455041,101,net,FUN_00455041,unknown,,dataptr,0,1,,,
+0x4550B0,14,net,net_DoNotUse,named,,,0,1,,DO NOT USE,"[sure] only prints ""DO NOT USE"""
+0x4550C0,52,net,FUN_004550c0,unknown,,,0,0,,,
+0x455100,59,net,FUN_00455100,unknown,,,0,1,,,
+0x455140,59,net,FUN_00455140,unknown,,dataptr,0,1,,,
+0x455180,94,net,FUN_00455180,unknown,,,0,2,,,
+0x4551E0,53,net,FUN_004551e0,unknown,,,0,0,,,
+0x455220,29,net,FUN_00455220,unknown,,,0,0,,,
+0x455240,14,net,FUN_00455240,unknown,,dataptr,0,1,,,
+0x455250,14,net,FUN_00455250,unknown,,,0,1,,,
+0x455260,14,net,FUN_00455260,unknown,,,0,1,,,
+0x455270,14,net,FUN_00455270,unknown,,,0,1,,,
+0x455280,14,net,FUN_00455280,unknown,,dataptr,0,1,,,
+0x455290,14,net,FUN_00455290,unknown,,,0,1,,,
+0x4552A0,14,net,FUN_004552a0,unknown,,,0,1,,,
+0x4552B0,14,net,FUN_004552b0,unknown,,,0,1,,,
+0x4552C0,14,net,FUN_004552c0,unknown,,dataptr,0,1,,,
+0x4552D0,14,net,FUN_004552d0,unknown,,,0,1,,,
+0x4552E0,14,net,FUN_004552e0,unknown,,,0,1,,,
+0x4552F0,14,net,FUN_004552f0,unknown,,,0,1,,,
+0x455300,14,net,FUN_00455300,unknown,,dataptr,0,1,,,
+0x455310,14,net,FUN_00455310,unknown,,,0,1,,,
+0x455320,14,net,FUN_00455320,unknown,,,0,1,,,
+0x455330,14,net,FUN_00455330,unknown,,,0,1,,,
+0x455340,14,net,FUN_00455340,unknown,,dataptr,0,1,,,
+0x455350,5,net,FUN_00455350,unknown,,,0,0,,,
+0x455355,9,net,FUN_00455355,unknown,,dataptr,0,1,,,
+0x455360,14,net,FUN_00455360,unknown,,,0,1,,,
+0x455370,14,net,FUN_00455370,unknown,,,0,1,,,
+0x455380,14,net,FUN_00455380,unknown,,dataptr,0,1,,,
+0x455390,14,net,FUN_00455390,unknown,,,0,1,,,
+0x4553A0,14,net,FUN_004553a0,unknown,,,0,1,,,
+0x4553B0,14,net,FUN_004553b0,unknown,,,0,1,,,
+0x4553C0,14,net,FUN_004553c0,unknown,,dataptr,0,1,,,
+0x4553D0,87,net,FUN_004553d0,unknown,,,0,1,,,
+0x455430,16,net,FUN_00455430,unknown,,,0,0,,,
+0x455441,70,net,FUN_00455441,unknown,,dataptr,0,1,,,
+0x455490,86,net,FUN_00455490,unknown,,dataptr,0,1,,,
+0x4554F0,86,net,FUN_004554f0,unknown,,,0,1,,,
+0x455550,86,net,FUN_00455550,unknown,,,0,1,,,
+0x4555B0,86,net,FUN_004555b0,unknown,,dataptr,0,1,,,
+0x455610,75,net,FUN_00455610,unknown,,,0,0,,,
+0x455660,82,net,FUN_00455660,unknown,,,0,0,,,
+0x4556C0,83,net,FUN_004556c0,unknown,,,0,0,,,
+0x455720,80,net,FUN_00455720,unknown,,dataptr,0,0,,,
+0x455770,40,net,FUN_00455770,unknown,,,0,0,,,
+0x4557A0,29,net,FUN_004557a0,unknown,,,0,0,,,
+0x4557C0,28,net,FUN_004557c0,unknown,,,0,0,,,
+0x4557E0,78,net,FUN_004557e0,unknown,,,0,1,,,
+0x455830,78,net,FUN_00455830,unknown,,dataptr,0,1,,,
+0x455880,78,net,FUN_00455880,unknown,,,0,1,,,
+0x4558D0,704,net,FUN_004558d0,unknown,,,14,3,,,
+0x455B90,299,net,FUN_00455b90,unknown,,,1,0,,,
+0x455CC0,1004,net,FUN_00455cc0,unknown,,,1,8,,,
+0x4560B0,1109,d3d,FUN_004560b0,unknown,,,1,10,,,
+0x456510,33,d3d,FUN_00456510,unknown,,dataptr,0,0,,,
+0x456540,33,d3d,FUN_00456540,unknown,,dataptr,0,0,,,
+0x456570,36,d3d,FUN_00456570,unknown,,dataptr,0,0,,,
+0x4565A0,42,d3d,FUN_004565a0,unknown,,,1,0,,,
+0x4565D0,33,d3d,FUN_004565d0,unknown,,dataptr,0,0,,,
+0x456600,39,d3d,FUN_00456600,unknown,,dataptr,0,1,,,
+0x456630,1,d3d,FUN_00456630,unknown,,dataptr,0,0,,,
+0x456640,1,d3d,FUN_00456640,unknown,,dataptr,0,0,,,
+0x456650,39,d3d,FUN_00456650,unknown,,,3,0,,,
+0x456680,10,d3d,FUN_00456680,unknown,,,1,0,,,
+0x456690,688,d3d,FUN_00456690,unknown,,,1,2,,,
+0x456940,3,d3d,FUN_00456940,unknown,,codeptr,0,0,,,
+0x456950,42,d3d,FUN_00456950,unknown,,,1,0,,,
+0x456980,195,d3d,FUN_00456980,unknown,,,1,0,,,
+0x456A50,780,d3d,FUN_00456a50,unknown,,,1,0,,,
+0x456D60,107,d3d,FUN_00456d60,unknown,,,3,1,,,
+0x456DD0,20,d3d,FUN_00456dd0,unknown,,,2,0,,,
+0x456DF0,127,d3d,d3d_Clear,named,,,1,2,,CLEAR FAILED,"[sure] ""CLEAR FAILED"""
+0x456E70,10,d3d,FUN_00456e70,unknown,,,1,0,,,
+0x456E80,628,d3d,d3d_BeginScene,named,,,1,1,,BEGIN SCENE FAIL,"[sure] ""BEGIN SCENE FAIL"""
+0x457100,38,d3d,d3d_EndScene,named,,,4,1,,END SCENE FAIL,"[sure] ""END SCENE FAIL"""
+0x457130,15,d3d,FUN_00457130,unknown,,,2,0,,,
+0x457140,52,d3d,FUN_00457140,unknown,,,1,1,,,
+0x457180,11,d3d,FUN_00457180,unknown,,,1,0,,,
+0x457190,345,d3d,d3d_Release,named,,,3,3,,T pages | Releasing Viewports | Releasing D3D | Releasing Mat3,"[sure] ""Releasing D3D"""
+0x4572F0,10,d3d,FUN_004572f0,unknown,,,1,0,,,
+0x457300,41,d3d,FUN_00457300,unknown,,,1,3,,,
+0x457330,1376,d3d,d3d_LogTextureMemory,named,,,22,5,wsprintfA,TotalTxtr %d   | FreeTxtr %d   | TotalVid %d   | FreeVid %d  ,[sure] TotalTxtr / FreeTxtr
+0x457890,302,d3d,d3d_LoadBumpMaps,named,,,1,3,wsprintfA,BUMP MAPPY THING KICKED IN | bumpmaps\bump_%3.3d.pcx | bumpmaps\lite_%3.3d.pcx | pcx\chrome.pcx,[sure] bumpmaps\bump_%3.3d.pcx
+0x4579C0,61,d3d,FUN_004579c0,unknown,,,1,2,,,
+0x457A00,520,d3d,d3d_CreateMaterial,named,,,1,3,MessageBoxA,FAIL | Material_creation | Set Material | Get Material,"[sure] ""Material_creation"""
+0x457C10,75,d3d,FUN_00457c10,unknown,,,2,0,,,
+0x457C60,1522,d3d,FUN_00457c60,unknown,,,10,1,,,
+0x458260,217,d3d,FUN_00458260,unknown,,dataptr,3,1,,,
+0x458340,215,d3d,FUN_00458340,unknown,,dataptr,1,1,,,
+0x458420,217,d3d,FUN_00458420,unknown,,dataptr,3,1,,,
+0x458500,278,d3d,FUN_00458500,unknown,,dataptr,0,1,,,
+0x458620,279,d3d,FUN_00458620,unknown,,dataptr,0,1,,,
+0x458740,278,d3d,FUN_00458740,unknown,,dataptr,0,1,,,
+0x458860,14,d3d,FUN_00458860,unknown,,dataptr,0,1,,,
+0x458870,79,d3d,FUN_00458870,unknown,,,21,3,,,
+0x4588C0,1450,d3d,FUN_004588c0,unknown,,,1,1,,,
+0x458E70,403,d3d,FUN_00458e70,unknown,,,68,5,,,
+0x459010,10,d3d,FUN_00459010,unknown,,,1,0,,,
+0x459020,33,d3d,FUN_00459020,unknown,,,3,0,,,
+0x459050,3063,d3d,FUN_00459050,unknown,,,7,4,,,
+0x459C50,136,d3d,d3d_ReleaseObjects,named,,,11,1,,,[likely] calls Release (vtable +8) on D3D objects
+0x459CE0,158,d3d,FUN_00459ce0,unknown,,,1,0,,,
+0x459D80,10692,d3d,d3d_InitDevice,named,,,1,3,wsprintfA,STIPPLE DOOD | ALPHA DOOD | NO ANTIALIASING SUPPORT | TotalTxtr %d  ,"[likely] capability checks, memory pools, texture modes"
+0x45C750,2292,d3d,d3d_Create,named,,,1,12,MessageBoxA wsprintfA,FATAL ERROR | D3D4 Query Failed | FAILED TO CREATE | ERROR,"[sure] ""D3D4 Query Failed"""
+0x45D050,54,d3d,FUN_0045d050,unknown,,,2,0,,,
+0x45D090,25,d3d,FUN_0045d090,unknown,,,3,0,,,
+0x45D0B0,25,d3d,FUN_0045d0b0,unknown,,,3,0,,,
+0x45D0D0,10,d3d,FUN_0045d0d0,unknown,,,1,0,,,
+0x45D0E0,6,d3d,FUN_0045d0e0,unknown,,,1,0,,,
+0x45D0F0,6,d3d,FUN_0045d0f0,unknown,,,1,0,,,
+0x45D100,6,d3d,FUN_0045d100,unknown,,,1,0,,,
+0x45D110,6,d3d,FUN_0045d110,unknown,,,1,0,,,
+0x45D120,14,d3d,FUN_0045d120,unknown,,,5,0,,,
+0x45D130,248,d3d,FUN_0045d130,unknown,,,1,0,,,
+0x45D290,36,snd,snd_CloseStream,named,MEDIA,,2,1,_AIL_close_stream@4,,[sure] AIL_close_stream
+0x45D2C0,167,snd,snd_StopAll,named,MEDIA,,12,5,_AIL_3D_sample_status@4 _AIL_close_stream@4 _AIL_end_3D_sample@4 _AIL_end_sample@4 _AIL_sample_status@4,,"[likely] closes stream, stops all 3D samples"
+0x45D370,117,snd,FUN_0045d370,unknown,MEDIA,,1,4,_AIL_3D_sample_status@4 _AIL_end_3D_sample@4 _AIL_end_sample@4 _AIL_sample_status@4,,
+0x45D3F0,116,snd,snd_StopAll3D,named,MEDIA,,2,4,_AIL_3D_sample_status@4 _AIL_sample_status@4 _AIL_stop_3D_sample@4 _AIL_stop_sample@4,,[likely] stops playing 3D samples
+0x45D470,116,snd,snd_ResumeAll3D,named,MEDIA,,2,4,_AIL_3D_sample_status@4 _AIL_resume_3D_sample@4 _AIL_resume_sample@4 _AIL_sample_status@4,,[sure] resumes paused 3D samples
+0x45D4F0,128,snd,snd_EndAll3D,named,MEDIA,,1,4,_AIL_3D_sample_status@4 _AIL_end_3D_sample@4 _AIL_end_sample@4 _AIL_sample_status@4,,[likely] ends playing 3D samples
+0x45D570,37,snd,snd_SetEAXEnvironment,named,MEDIA,,1,1,_AIL_set_3D_provider_preference@12,EAX environment selection,[sure]
+0x45D5A0,69,snd,snd_SetEAXEffectVolume,named,MEDIA,,1,1,_AIL_set_3D_provider_preference@12,EAX effect volume,[sure]
+0x45D5F0,71,snd,snd_SetEAXDecayTime,named,MEDIA,,1,1,_AIL_set_3D_provider_preference@12,EAX decay time,[sure]
+0x45D640,71,snd,snd_SetEAXDamping,named,MEDIA,,1,1,_AIL_set_3D_provider_preference@12,EAX damping,[sure]
+0x45D690,42,snd,snd_FreeSampleData,named,MEDIA,,2,1,_AIL_mem_free_lock@4,,[sure] AIL_mem_free_lock over the sample table
+0x45D6C0,798,snd,snd_Open3DProvider,named,MEDIA,,1,11,_AIL_3D_provider_attribute@12 _AIL_3D_sample_status@4 _AIL_close_3D_provider@4 _AIL_close_stream@4 _AIL_end_3D_sample@4 _AIL_end_sample@4 _AIL_mem_free_lock@4 _AIL_open_3D_provider@4 _AIL_release_3D_sample_handle@4 _AIL_sample_status@4,Maximum supported samples | EAX environment selection | %s is usable with EAX supported | %s is usable with no EAX support,"[likely] provider attributes, EAX support"
+0x45D9E0,392,snd,snd_Init3D,named,MEDIA,,1,7,_AIL_mem_alloc_lock@4,sfx\sbk0.bdf | %s is selected | EAX ABILITY | LOOPS IN 3D Commin at ya!,"[guess] sfx\sbk0.bdf, ""%s is selected"", EAX"
+0x45DB70,1096,snd,snd_InitDevice,named,MEDIA,,1,22,_AIL_allocate_3D_sample_handle@4 _AIL_allocate_sample_handle@4 _AIL_close_3D_provider@4 _AIL_digital_configuration@16 _AIL_enumerate_3D_providers@12 _AIL_get_preference@4 _AIL_open_3D_provider@4 _AIL_release_3D_sample_handle@4 _AIL_set_3D_provider_preference@12 _AIL_set_preference@8 _AIL_shutdown@0 _AIL_startup@0 _AIL_waveOutClose@4 _AIL_waveOutOpen@16,Device:  | ce:  | Emulated | audio.txt,"[likely] ""audio.txt"", ""Device:"""
+0x45DFC0,14,snd,FUN_0045dfc0,unknown,,,3,0,,,
+0x45DFD0,54,snd,FUN_0045dfd0,unknown,,,2,1,,,
+0x45E010,280,snd,FUN_0045e010,unknown,MEDIA,,15,6,_AIL_redbook_set_volume@8 _AIL_sample_status@4 _AIL_set_digital_master_volume@8 _AIL_set_sample_volume@8,,
+0x45E130,48,snd,snd_SetMasterVolume,named,MEDIA,,1,2,_AIL_set_digital_master_volume@8,,[sure] AIL_set_digital_master_volume
+0x45E160,270,snd,FUN_0045e160,unknown,,,69,2,,,
+0x45E270,30,snd,FUN_0045e270,unknown,,,2,1,,sfx\sbk0.bdf,
+0x45E290,280,snd,snd_LoadSoundBank,named,MEDIA,,3,7,MessageBoxA _AIL_mem_free_lock@4,sfx\sbk0.bdf | FATAL ERROR | Missing Sound Bank  | Incompatible Sound Bank Format Format BDF5 Required ,"[sure] ""Missing Sound Bank"""
+0x45E3B0,140,snd,snd_Init,named,MEDIA,,1,3,_AIL_mem_alloc_lock@4,,"[likely] initialises device, allocates 2.2 MB or 4 MB sample memory"
+0x45E440,604,snd,snd_Shutdown,named,MEDIA,,2,11,_AIL_3D_sample_status@4 _AIL_close_3D_provider@4 _AIL_close_stream@4 _AIL_end_3D_sample@4 _AIL_end_sample@4 _AIL_mem_free_lock@4 _AIL_release_3D_sample_handle@4 _AIL_release_sample_handle@4 _AIL_sample_status@4 _AIL_shutdown@0,,[likely] frees samples and closes providers
+0x45E6A0,259,snd,FUN_0045e6a0,unknown,MEDIA,,16,9,_AIL_end_sample@4 _AIL_sample_playback_rate@4 _AIL_sample_status@4 _AIL_set_sample_file@12 _AIL_set_sample_pan@8 _AIL_set_sample_playback_rate@8 _AIL_set_sample_volume@8 _AIL_start_sample@4,,
+0x45E7B0,270,snd,FUN_0045e7b0,unknown,MEDIA,,6,8,_AIL_end_sample@4 _AIL_sample_status@4 _AIL_set_sample_file@12 _AIL_set_sample_pan@8 _AIL_set_sample_playback_rate@8 _AIL_set_sample_volume@8 _AIL_start_sample@4,,
+0x45E8C0,72,snd,FUN_0045e8c0,unknown,MEDIA,,1,2,_AIL_end_sample@4 _AIL_sample_status@4,,
+0x45E910,410,snd,FUN_0045e910,unknown,MEDIA,,2,7,_AIL_sample_status@4 _AIL_set_sample_file@12 _AIL_set_sample_pan@8 _AIL_set_sample_playback_rate@8 _AIL_set_sample_volume@8 _AIL_start_sample@4,,
+0x45EAB0,519,snd,FUN_0045eab0,unknown,MEDIA,,1,9,_AIL_3D_sample_distances@20 _AIL_3D_sample_status@4 _AIL_end_3D_sample@4 _AIL_set_3D_position@16 _AIL_set_3D_sample_distances@20 _AIL_set_3D_sample_file@8 _AIL_set_3D_sample_volume@8 _AIL_start_3D_sample@4,,
+0x45ECC0,1716,snd,snd_Update,named,MEDIA,,1,9,_AIL_3D_sample_status@4 _AIL_end_3D_sample@4 _AIL_end_sample@4 _AIL_sample_status@4 _AIL_set_3D_position@16 _AIL_set_sample_pan@8 _AIL_set_sample_volume@8,,[likely] per-frame timers and 3D updates
+0x45F380,1247,snd,snd_PlayAt,named,MEDIA,,101,10,_AIL_end_sample@4 _AIL_sample_status@4 _AIL_set_sample_file@12 _AIL_set_sample_volume@8 _AIL_start_sample@4,sfx\sbk0.bdf,[likely] plays a sound bank effect at a 3D position; 101 callers
+0x45F860,912,snd,FUN_0045f860,unknown,MEDIA,,3,19,_AIL_3D_sample_status@4 _AIL_end_3D_sample@4 _AIL_end_sample@4 _AIL_sample_status@4 _AIL_set_3D_position@16 _AIL_set_3D_sample_distances@20 _AIL_set_3D_sample_file@8 _AIL_set_3D_sample_loop_count@8 _AIL_set_3D_sample_volume@8 _AIL_set_sample_file@12 _AIL_set_sample_loop_count@8 _AIL_set_sample_volume@8 _AIL_start_3D_sample@4 _AIL_start_sample@4,sfx\sbk0.bdf,
+0x45FBF0,115,snd,FUN_0045fbf0,unknown,MEDIA,,2,4,_AIL_3D_sample_status@4 _AIL_end_3D_sample@4 _AIL_end_sample@4 _AIL_sample_status@4,,
+0x45FC70,240,snd,snd_UpdateFade,named,MEDIA,,3,2,_AIL_end_sample@4 _AIL_set_sample_volume@8,,[guess] volume ramp on one sample
+0x45FD60,548,snd,FUN_0045fd60,unknown,MEDIA,,1,10,_AIL_end_sample@4 _AIL_init_sample@4 _AIL_set_sample_file@12 _AIL_set_sample_loop_count@8 _AIL_set_sample_volume@8 _AIL_start_sample@4,sfx\sbk0.bdf,
+0x45FF90,297,snd,FUN_0045ff90,unknown,MEDIA,,1,10,_AIL_end_sample@4 _AIL_init_sample@4 _AIL_set_sample_file@12 _AIL_set_sample_loop_count@8 _AIL_set_sample_volume@8 _AIL_start_sample@4,sfx\sbk0.bdf,
+0x4600C0,27,snd,cd_Close,named,MEDIA,,5,1,_AIL_redbook_close@4,,[sure] AIL_redbook_close
+0x4600E0,253,snd,cd_PlayTrackWav,named,MEDIA,,12,9,_AIL_end_sample@4 _AIL_sample_status@4 _AIL_set_sample_file@12 _AIL_set_sample_loop_count@8 _AIL_set_sample_volume@8 _AIL_start_sample@4,vcd4\%d.wav | vcd2\%d.wav,"[likely] vcd2\%d.wav / vcd4\%d.wav: music tracks as WAV files (""virtual CD""), not in this archive"
+0x4601E0,33,snd,FUN_004601e0,unknown,MEDIA,,3,2,_AIL_sample_status@4 _AIL_set_stream_loop_count@8,,
+0x460210,73,snd,FUN_00460210,unknown,MEDIA,,6,2,_AIL_sample_status@4 _AIL_set_sample_loop_count@8,,
+0x460260,31,snd,FUN_00460260,unknown,MEDIA,,7,2,_AIL_end_sample@4 _AIL_sample_status@4,,
+0x460280,15,snd,FUN_00460280,unknown,,,2,1,,,
+0x460290,139,snd,cd_LoadTrackList,named,,,1,4,,misc\cdtracks.txt | CD_AUDIOTRACK_%d,[sure] misc\cdtracks.txt
+0x460320,801,fx,FUN_00460320,unknown,,,2,7,,,
+0x460650,268,fx,FUN_00460650,unknown,,,2,2,,,
+0x460760,242,fx,FUN_00460760,unknown,,,1,2,,,
+0x460860,101,fx,FUN_00460860,unknown,,,1,1,,,
+0x4608D0,214,fx,fx_SpawnParticle,named,,,113,1,,,[guess] fills a 0x46-byte record from template table 0x4C21E0
+0x4609B0,219,fx,fx_SpawnParticle2,named,,,13,1,,,[guess] variant of fx_SpawnParticle
+0x460A90,82,fx,fx_SpawnSprite,named,,,45,0,,,"[guess] pool at 0x11B8BA0, type table 0x4C44D0"
+0x460AF0,245,fx,FUN_00460af0,unknown,,,1,0,,,
+0x460BF0,20,fx,FUN_00460bf0,unknown,,,2,0,,,
+0x460C10,20,fx,FUN_00460c10,unknown,,,1,0,,,
+0x460C30,18,fx,FUN_00460c30,unknown,,,9,0,,,
+0x460C50,857,fx,FUN_00460c50,unknown,,,11,2,,,
+0x460FB0,2001,fx,FUN_00460fb0,unknown,,,17,4,,,
+0x461790,49,fx,FUN_00461790,unknown,,,5,1,,,
+0x4617D0,420,fx,FUN_004617d0,unknown,,,1,3,,,
+0x461980,673,fx,FUN_00461980,unknown,,,1,2,,,
+0x461C30,76,fx,FUN_00461c30,unknown,,,3,1,,,
+0x461C80,237,fx,FUN_00461c80,unknown,,,1,4,,,
+0x461D70,260,fx,FUN_00461d70,unknown,,,4,1,,,
+0x461E80,21,fx,FUN_00461e80,unknown,,,2,0,,,
+0x461EA0,417,fx,FUN_00461ea0,unknown,,,1,1,,,
+0x462050,575,fx,FUN_00462050,unknown,,,1,3,,,
+0x462290,41,fx,FUN_00462290,unknown,,,1,0,,,
+0x4622C0,41,fx,FUN_004622c0,unknown,,,1,0,,,
+0x4622F0,186,fx,FUN_004622f0,unknown,,,4,0,,,
+0x4623B0,73,fx,FUN_004623b0,unknown,,,1,0,,,
+0x462400,199,fx,FUN_00462400,unknown,,,1,0,,,
+0x4624D0,580,fx,FUN_004624d0,unknown,,,22,1,,,
+0x462720,1175,fx,FUN_00462720,unknown,,,54,2,,,
+0x462BC0,444,fx,FUN_00462bc0,unknown,,,2,1,,,
+0x462D80,52,fx,FUN_00462d80,unknown,,,1,1,,,
+0x462DC0,344,fx,FUN_00462dc0,unknown,,,2,4,,,
+0x462F20,1483,fx,FUN_00462f20,unknown,,,1,7,,,
+0x4634F0,436,fx,FUN_004634f0,unknown,,,2,1,,,
+0x4636B0,1038,fx,FUN_004636b0,unknown,,,2,4,,,
+0x463AC0,128,fx,FUN_00463ac0,unknown,,,2,0,,,
+0x463B40,26,fx,FUN_00463b40,unknown,,,1,0,,,
+0x463B60,173,fx,FUN_00463b60,unknown,,,1,1,,,
+0x463C10,728,fx,FUN_00463c10,unknown,,,1,4,,,
+0x463EF0,123,fx,FUN_00463ef0,unknown,,,1,4,,,
+0x463F70,155,fx,FUN_00463f70,unknown,,,25,4,,,
+0x464010,81,fx,FUN_00464010,unknown,,,1,1,,,
+0x464070,21,fx,FUN_00464070,unknown,,,1,1,,,
+0x464090,19,fx,math_RoundToInt,named,,,264,0,,,[sure] ROUND(float); 264 callers
+0x4640B0,421,fx,FUN_004640b0,unknown,,,1,1,,,
+0x464260,1960,vid,vid_PlayFMVSequence,named,MEDIA TIME,,6,29,GetTickCount Sleep _AIL_get_DirectSound_info@12 _SmackClose@4 _SmackDoFrame@4 _SmackNextFrame@4 _SmackOpen@12 _SmackSoundUseMSS@4 _SmackToBuffer@28 _SmackUseMMX@4 _SmackVolumePan@16 _SmackWait@4,%s\%s,"[guess] clears surfaces, stops sound, plays video"
+0x464A10,114,vid,smk_NextFrame,named,MEDIA,,1,4,_SmackDoFrame@4 _SmackNextFrame@4 _SmackToBuffer@28 _SmackWait@4,,[sure] SmackDoFrame/NextFrame/ToBuffer/Wait
+0x464A90,27,vid,smk_Close,named,MEDIA,,1,1,_SmackClose@4,,[sure] SmackClose
+0x464AB0,273,vid,FUN_00464ab0,unknown,,,1,0,,,
+0x464BD0,302,vid,smk_Open,named,MEDIA,,3,10,_SmackClose@4 _SmackDoFrame@4 _SmackNextFrame@4 _SmackOpen@12 _SmackToBuffer@28 _SmackUseMMX@4,,[sure] SmackOpen
+0x464D00,113,vid,vidwall_Open,named,,,1,4,,video\%d.smk | video\0.smk,[sure] video\%d.smk
+0x464D80,521,vid,bink_PlayFMV,named,MEDIA,,5,19,Sleep _BinkBufferClose@4 _BinkClose@4 _BinkCopyToBuffer@28 _BinkDDSurfaceType@4 _BinkDoFrame@4 _BinkNextFrame@4 _BinkOpen@8 _BinkSetSoundSystem@8 _BinkWait@4,,[sure] Bink playback
+0x464F90,427,vid,FUN_00464f90,unknown,,,2,2,,,
+0x465140,781,vid,FUN_00465140,unknown,,,4,1,,,
+0x465450,122,vid,FUN_00465450,unknown,,,2,0,,,
+0x4654D0,1624,flow,game_RestartScreen,named,,,1,12,,1 PLAYER RESTART | 2 PLAYER RESTART | %d %d | ABCDEFGHIJKLMNOPQRSTUVWXYZ de,"[guess] ""1 PLAYER RESTART"", name entry alphabet"
+0x465B30,167,flow,FUN_00465b30,unknown,,,1,1,,,
+0x465BE0,1167,flow,fx_Spawn,named,,,165,5,,,[guess] 165 callers; type 0x87 spawns a ring of 0x85
+0x466070,11434,flow,FUN_00466070,unknown,,,2,19,,,
+0x468DD0,7148,flow,FUN_00468dd0,unknown,,,2,26,,,
+0x46A9D0,1589,flow,FUN_0046a9d0,unknown,,,1,11,,,
+0x46B030,450,flow,FUN_0046b030,unknown,,,2,1,,,
+0x46B200,37,flow,FUN_0046b200,unknown,,,4,0,,,
+0x46B230,177,flow,FUN_0046b230,unknown,,,26,0,,,
+0x46B2F0,27,flow,FUN_0046b2f0,unknown,,,4,0,,,
+0x46B310,889,flow,FUN_0046b310,unknown,,,1,5,,,
+0x46B690,381,flow,FUN_0046b690,unknown,,,1,1,,,
+0x46B850,351,flow,plr_TakeDamage,named,,,32,2,,,"[likely] subtracts from player health, clamps, updates percentage"
+0x46B9B0,11318,flow,FUN_0046b9b0,unknown,,,1,13,,,
+0x46E6A0,480,flow,FUN_0046e6a0,unknown,,,1,3,,,
+0x46E880,240,flow,FUN_0046e880,unknown,,,1,1,,,
+0x46E970,1054,flow,FUN_0046e970,unknown,,,2,10,,,
+0x46ED90,360,flow,FUN_0046ed90,unknown,,,1,4,,,
+0x46EF00,167,flow,FUN_0046ef00,unknown,,,2,5,,,
+0x46EFB0,227,flow,FUN_0046efb0,unknown,,,1,5,,,
+0x46F0A0,255,flow,FUN_0046f0a0,unknown,,,1,6,,,
+0x46F1A0,55,scr,FUN_0046f1a0,unknown,,,1,0,,,
+0x46F1E0,49,scr,scr_op000,named,,codeptr scriptop,0,0,,,script opcodes 0
+0x46F220,11,scr,scr_op001,named,,codeptr scriptop,0,0,,,script opcodes 1
+0x46F230,29,scr,scr_op003,named,,codeptr scriptop,0,0,,,script opcodes 3
+0x46F250,62,scr,scr_op004,named,,codeptr scriptop,0,0,,,script opcodes 4
+0x46F290,94,scr,scr_op005,named,,codeptr scriptop,0,0,,,script opcodes 5
+0x46F2F0,108,scr,scr_op006,named,,codeptr scriptop,0,0,,,script opcodes 6
+0x46F360,83,scr,scr_op007,named,,codeptr scriptop,0,0,,,script opcodes 7
+0x46F3C0,10,scr,scr_op008,named,,codeptr scriptop,0,0,,,script opcodes 8
+0x46F3D0,10,scr,scr_op009,named,,codeptr scriptop,0,0,,,script opcodes 9
+0x46F3E0,93,scr,scr_op010,named,,codeptr scriptop,0,1,,,script opcodes 10
+0x46F440,10,scr,scr_op011,named,,codeptr scriptop,0,0,,,script opcodes 11
+0x46F450,35,scr,scr_op012,named,,codeptr scriptop,0,0,,,script opcodes 12
+0x46F480,35,scr,scr_op013,named,,codeptr scriptop,0,0,,,script opcodes 13
+0x46F4B0,35,scr,scr_op014,named,,codeptr scriptop,0,0,,,script opcodes 14
+0x46F4E0,35,scr,scr_op015,named,,codeptr scriptop,0,0,,,script opcodes 15
+0x46F510,35,scr,scr_op016,named,,codeptr scriptop,0,0,,,script opcodes 16
+0x46F540,20,scr,scr_op314,named,,codeptr scriptop,0,0,,,script opcodes 314
+0x46F560,20,scr,scr_op315,named,,codeptr scriptop,0,0,,,script opcodes 315
+0x46F580,24,scr,scr_op317,named,,codeptr scriptop,0,1,,,script opcodes 317
+0x46F5A0,24,scr,scr_op318,named,,codeptr scriptop,0,1,,,script opcodes 318
+0x46F5C0,24,scr,scr_op319,named,,codeptr scriptop,0,1,,,script opcodes 319
+0x46F5E0,598,scr,FUN_0046f5e0,unknown,,,2,0,,,
+0x46F840,420,scr,FUN_0046f840,unknown,,,4,3,,,
+0x46F9F0,625,scr,FUN_0046f9f0,unknown,,,2,2,,,
+0x46FC70,450,scr,FUN_0046fc70,unknown,,,2,2,,,
+0x46FE40,11,scr,scr_op017,named,,codeptr scriptop,0,1,,,script opcodes 17
+0x46FE50,11,scr,scr_op018,named,,codeptr scriptop,0,1,,,script opcodes 18
+0x46FE60,11,scr,scr_op020,named,,codeptr scriptop,0,1,,,script opcodes 20
+0x46FE70,11,scr,scr_op021,named,,codeptr scriptop,0,1,,,script opcodes 21
+0x46FE80,36,scr,scr_op235,named,,codeptr scriptop,0,0,,,script opcodes 235
+0x46FEB0,1270,scr,FUN_0046feb0,unknown,,,2,2,,,
+0x4703B0,11,scr,scr_op234,named,,codeptr scriptop,0,1,,,script opcodes 234
+0x4703C0,11,scr,scr_op236,named,,codeptr scriptop,0,1,,,script opcodes 236
+0x4703D0,68,scr,scr_op019,named,,codeptr scriptop,0,0,,,script opcodes 19
+0x470420,84,scr,scr_op023,named,,codeptr scriptop,0,0,,,script opcodes 23
+0x470480,16,scr,scr_op024,named,,codeptr scriptop,0,0,,,script opcodes 24
+0x470490,13,scr,scr_op025,named,,codeptr scriptop,0,0,,,script opcodes 25
+0x4704A0,115,scr,scr_op026,named,,codeptr scriptop,0,2,,,script opcodes 26
+0x470520,75,scr,scr_op027,named,,codeptr scriptop,0,0,,,script opcodes 27
+0x470570,75,scr,scr_op028,named,,codeptr scriptop,0,0,,,script opcodes 28
+0x4705C0,75,scr,scr_op029,named,,codeptr scriptop,0,0,,,script opcodes 29
+0x470610,75,scr,scr_op030,named,,codeptr scriptop,0,0,,,script opcodes 30
+0x470660,75,scr,scr_op348,named,,codeptr scriptop,0,0,,,script opcodes 348
+0x4706B0,75,scr,scr_op349,named,,codeptr scriptop,0,0,,,script opcodes 349
+0x470700,14,scr,scr_op032,named,,codeptr scriptop,0,0,,,script opcodes 32
+0x470710,14,scr,scr_op033,named,,codeptr scriptop,0,0,,,script opcodes 33
+0x470720,14,scr,scr_op034,named,,codeptr scriptop,0,0,,,script opcodes 34
+0x470730,14,scr,scr_op035,named,,codeptr scriptop,0,0,,,script opcodes 35
+0x470740,14,scr,scr_op036,named,,codeptr scriptop,0,0,,,script opcodes 36
+0x470750,14,scr,scr_op037,named,,codeptr scriptop,0,0,,,script opcodes 37
+0x470760,282,scr,FUN_00470760,unknown,,,6,0,,,
+0x470880,269,scr,FUN_00470880,unknown,,,6,0,,,
+0x470990,32,scr,scr_op038,named,,codeptr scriptop,0,1,,,script opcodes 38
+0x4709B0,32,scr,scr_op039,named,,codeptr scriptop,0,1,,,script opcodes 39
+0x4709D0,32,scr,scr_op040,named,,codeptr scriptop,0,1,,,script opcodes 40
+0x4709F0,32,scr,scr_op041,named,,codeptr scriptop,0,1,,,script opcodes 41
+0x470A10,32,scr,scr_op042,named,,codeptr scriptop,0,1,,,script opcodes 42
+0x470A30,32,scr,scr_op043,named,,codeptr scriptop,0,1,,,script opcodes 43
+0x470A50,32,scr,scr_op111,named,,codeptr scriptop,0,1,,,script opcodes 111
+0x470A70,32,scr,scr_op112,named,,codeptr scriptop,0,1,,,script opcodes 112
+0x470A90,32,scr,scr_op113,named,,codeptr scriptop,0,1,,,script opcodes 113
+0x470AB0,32,scr,scr_op114,named,,codeptr scriptop,0,1,,,script opcodes 114
+0x470AD0,32,scr,scr_op115,named,,codeptr scriptop,0,1,,,script opcodes 115
+0x470AF0,32,scr,scr_op116,named,,codeptr scriptop,0,1,,,script opcodes 116
+0x470B10,639,scr,scr_op233,named,,codeptr scriptop,0,5,,,script opcodes 233
+0x470D90,296,scr,scr_op046,named,,codeptr scriptop,0,0,,,script opcodes 46
+0x470EC0,302,scr,scr_op047,named,,codeptr scriptop,0,0,,,script opcodes 47
+0x470FF0,298,scr,scr_op066,named,,codeptr scriptop,0,0,,,script opcodes 66
+0x471120,298,scr,scr_op121,named,,codeptr scriptop,0,0,,,script opcodes 121
+0x471250,81,scr,scr_op048,named,,codeptr scriptop,0,0,,,script opcodes 48
+0x4712B0,81,scr,scr_op120,named,,codeptr scriptop,0,0,,,script opcodes 120
+0x471310,124,scr,scr_op050,named,,codeptr scriptop,0,0,,,script opcodes 50
+0x471390,127,scr,scr_op126,named,,codeptr scriptop,0,0,,,script opcodes 126
+0x471410,94,scr,scr_op049,named,,codeptr scriptop,0,0,,,script opcodes 49
+0x471470,94,scr,scr_op207,named,,codeptr scriptop,0,0,,,script opcodes 207
+0x4714D0,128,scr,scr_op382,named,,codeptr scriptop,0,0,,,script opcodes 382
+0x471550,128,scr,scr_op383,named,,codeptr scriptop,0,0,,,script opcodes 383
+0x4715D0,95,scr,scr_op208,named,,codeptr scriptop,0,0,,,script opcodes 208
+0x471630,95,scr,scr_op209,named,,codeptr scriptop,0,0,,,script opcodes 209
+0x471690,55,scr,scr_op210,named,,codeptr scriptop,0,0,,,script opcodes 210
+0x4716D0,55,scr,scr_op211,named,,codeptr scriptop,0,0,,,script opcodes 211
+0x471710,87,scr,scr_op218,named,,codeptr scriptop,0,0,,,script opcodes 218
+0x471770,87,scr,scr_op219,named,,codeptr scriptop,0,0,,,script opcodes 219
+0x4717D0,67,scr,scr_op384,named,,codeptr scriptop,0,0,,,script opcodes 384
+0x471820,151,scr,scr_op052,named,,codeptr scriptop,0,0,,,script opcodes 52
+0x4718C0,39,scr,scr_op414,named,,codeptr scriptop,0,0,,,script opcodes 414
+0x4718F0,110,scr,scr_op232,named,,codeptr scriptop,0,0,,,script opcodes 232
+0x471960,49,scr,scr_op053,named,,codeptr scriptop,0,1,,,script opcodes 53
+0x4719A0,49,scr,scr_op389,named,,codeptr scriptop,0,1,,,script opcodes 389
+0x4719E0,35,scr,scr_op054,named,,codeptr scriptop,0,0,,,script opcodes 54
+0x471A10,35,scr,scr_op293,named,,codeptr scriptop,0,0,,,script opcodes 293
+0x471A40,20,scr,scr_op285,named,,codeptr scriptop,0,0,,,script opcodes 285
+0x471A60,20,scr,scr_op286,named,,codeptr scriptop,0,0,,,script opcodes 286
+0x471A80,20,scr,scr_op287,named,,codeptr scriptop,0,0,,,script opcodes 287
+0x471AA0,20,scr,scr_op288,named,,codeptr scriptop,0,0,,,script opcodes 288
+0x471AC0,43,scr,scr_op294,named,,codeptr scriptop,0,0,,,script opcodes 294
+0x471AF0,43,scr,scr_op299,named,,codeptr scriptop,0,0,,,script opcodes 299
+0x471B20,46,scr,scr_op295,named,,codeptr scriptop,0,0,,,script opcodes 295
+0x471B50,46,scr,scr_op300,named,,codeptr scriptop,0,0,,,script opcodes 300
+0x471B80,35,scr,scr_op296,named,,codeptr scriptop,0,0,,,script opcodes 296
+0x471BB0,35,scr,scr_op301,named,,codeptr scriptop,0,0,,,script opcodes 301
+0x471BE0,35,scr,scr_op297,named,,codeptr scriptop,0,0,,,script opcodes 297
+0x471C10,35,scr,scr_op302,named,,codeptr scriptop,0,0,,,script opcodes 302
+0x471C40,46,scr,scr_op298,named,,codeptr scriptop,0,0,,,script opcodes 298
+0x471C70,46,scr,scr_op303,named,,codeptr scriptop,0,0,,,script opcodes 303
+0x471CA0,28,scr,scr_op304,named,,codeptr scriptop,0,0,,,script opcodes 304
+0x471CC0,28,scr,scr_op305,named,,codeptr scriptop,0,0,,,script opcodes 305
+0x471CE0,41,scr,scr_op306,named,,codeptr scriptop,0,0,,,script opcodes 306
+0x471D10,41,scr,scr_op307,named,,codeptr scriptop,0,0,,,script opcodes 307
+0x471D40,20,scr,scr_op308,named,,codeptr scriptop,0,0,,,script opcodes 308
+0x471D60,20,scr,scr_op309,named,,codeptr scriptop,0,0,,,script opcodes 309
+0x471D80,20,scr,scr_op310,named,,codeptr scriptop,0,0,,,script opcodes 310
+0x471DA0,20,scr,scr_op311,named,,codeptr scriptop,0,0,,,script opcodes 311
+0x471DC0,41,scr,scr_op312,named,,codeptr scriptop,0,0,,,script opcodes 312
+0x471DF0,41,scr,scr_op313,named,,codeptr scriptop,0,0,,,script opcodes 313
+0x471E20,68,scr,scr_op055,named,,codeptr scriptop,0,0,,,script opcodes 55
+0x471E70,68,scr,scr_op284,named,,codeptr scriptop,0,0,,,script opcodes 284
+0x471EC0,68,scr,scr_op289,named,,codeptr scriptop,0,0,,,script opcodes 289
+0x471F10,68,scr,scr_op290,named,,codeptr scriptop,0,0,,,script opcodes 290
+0x471F60,192,scr,scr_op056,named,,codeptr scriptop,0,0,,,script opcodes 56
+0x472020,394,scr,scr_op059,named,,codeptr scriptop,0,0,,,script opcodes 59
+0x4721B0,378,scr,scr_op227,named,,codeptr scriptop,0,0,,,script opcodes 227
+0x472330,13,scr,scr_op060,named,,codeptr scriptop,0,0,,,script opcodes 60
+0x472340,102,scr,scr_op061,named,,codeptr scriptop,0,0,,,script opcodes 61
+0x4723B0,70,scr,scr_op062,named,,codeptr scriptop,0,0,,,script opcodes 62
+0x472400,248,scr,scr_op353,named,,codeptr scriptop,0,1,,,script opcodes 353
+0x472500,11,scr,scr_op354,named,,codeptr scriptop,0,0,,,script opcodes 354
+0x472510,142,scr,scr_op369,named,,codeptr scriptop,0,1,,,script opcodes 369
+0x4725A0,11,scr,scr_op370,named,,codeptr scriptop,0,0,,,script opcodes 370
+0x4725B0,113,scr,scr_op063,named,,codeptr scriptop,0,0,,,script opcodes 63
+0x472630,81,scr,scr_op064,named,,codeptr scriptop,0,0,,,script opcodes 64
+0x472690,102,scr,scr_op065,named,,codeptr scriptop,0,0,,,script opcodes 65
+0x472700,102,scr,scr_op256,named,,codeptr scriptop,0,0,,,script opcodes 256
+0x472770,102,scr,scr_op387,named,,codeptr scriptop,0,0,,,script opcodes 387
+0x4727E0,102,scr,scr_op388,named,,codeptr scriptop,0,0,,,script opcodes 388
+0x472850,50,scr,scr_op069,named,,codeptr scriptop,0,0,,,script opcodes 69
+0x472890,50,scr,scr_op070,named,,codeptr scriptop,0,0,,,script opcodes 70
+0x4728D0,50,scr,scr_op071,named,,codeptr scriptop,0,0,,,script opcodes 71
+0x472910,50,scr,scr_op072,named,,codeptr scriptop,0,0,,,script opcodes 72
+0x472950,50,scr,scr_op141,named,,codeptr scriptop,0,0,,,script opcodes 141
+0x472990,50,scr,scr_op142,named,,codeptr scriptop,0,0,,,script opcodes 142
+0x4729D0,50,scr,scr_op143,named,,codeptr scriptop,0,0,,,script opcodes 143
+0x472A10,50,scr,scr_op144,named,,codeptr scriptop,0,0,,,script opcodes 144
+0x472A50,32,scr,scr_op073,named,,codeptr scriptop,0,1,,,script opcodes 73
+0x472A70,64,scr,scr_op373,named,,codeptr scriptop,0,1,,,script opcodes 373
+0x472AB0,31,scr,scr_op374,named,,codeptr scriptop,0,1,,,script opcodes 374
+0x472AD0,81,scr,scr_op074,named,,codeptr scriptop,0,0,,,script opcodes 74
+0x472B30,121,scr,scr_op435,named,,codeptr scriptop,0,0,,,script opcodes 435
+0x472BB0,58,scr,scr_op422,named,,codeptr scriptop,0,0,,,script opcodes 422
+0x472BF0,79,scr,scr_op423,named,,codeptr scriptop,0,0,,,script opcodes 423
+0x472C40,35,scr,scr_op075,named,,codeptr scriptop,0,0,,,"script opcodes 75,352"
+0x472C70,31,scr,scr_op076,named,,codeptr scriptop,0,0,,,script opcodes 76
+0x472C90,35,scr,scr_op401,named,,codeptr scriptop,0,0,,,script opcodes 401
+0x472CC0,35,scr,scr_op402,named,,codeptr scriptop,0,0,,,script opcodes 402
+0x472CF0,176,scr,scr_op077,named,,codeptr scriptop,0,0,,,script opcodes 77
+0x472DA0,180,scr,scr_op078,named,,codeptr scriptop,0,0,,,script opcodes 78
+0x472E60,210,scr,scr_op079,named,,codeptr scriptop,0,0,,,script opcodes 79
+0x472F40,42,scr,scr_op081,named,,codeptr scriptop,0,0,,,script opcodes 81
+0x472F70,107,scr,scr_op084,named,,codeptr scriptop,0,0,,,script opcodes 84
+0x472FE0,84,scr,scr_op085,named,,codeptr scriptop,0,0,,,script opcodes 85
+0x473040,21,scr,scr_op086,named,,codeptr scriptop,0,0,,,script opcodes 86
+0x473060,11,scr,scr_op087,named,,codeptr scriptop,0,0,,,script opcodes 87
+0x473070,61,scr,scr_op088,named,,codeptr scriptop,0,0,,,script opcodes 88
+0x4730B0,61,scr,scr_op089,named,,codeptr scriptop,0,0,,,script opcodes 89
+0x4730F0,61,scr,scr_op350,named,,codeptr scriptop,0,0,,,script opcodes 350
+0x473130,61,scr,scr_op351,named,,codeptr scriptop,0,0,,,script opcodes 351
+0x473170,131,scr,scr_op090,named,,codeptr scriptop,0,0,,,script opcodes 90
+0x473200,129,scr,scr_op123,named,,codeptr scriptop,0,0,,,script opcodes 123
+0x473290,194,scr,scr_op128,named,,codeptr scriptop,0,0,,,script opcodes 128
+0x473360,92,scr,scr_op091,named,,codeptr scriptop,0,1,,,script opcodes 91
+0x4733C0,38,scr,scr_op092,named,,codeptr scriptop,0,0,,,script opcodes 92
+0x4733F0,18,scr,scr_op093,named,,codeptr scriptop,0,0,,,script opcodes 93
+0x473410,51,scr,scr_op094,named,,codeptr scriptop,0,0,,,script opcodes 94
+0x473450,50,scr,scr_op095,named,,codeptr scriptop,0,0,,,script opcodes 95
+0x473490,51,scr,scr_op391,named,,codeptr scriptop,0,0,,,script opcodes 391
+0x4734D0,50,scr,scr_op392,named,,codeptr scriptop,0,0,,,script opcodes 392
+0x473510,58,scr,scr_op096,named,,codeptr scriptop,0,0,,,script opcodes 96
+0x473550,58,scr,scr_op097,named,,codeptr scriptop,0,0,,,script opcodes 97
+0x473590,50,scr,scr_op098,named,,codeptr scriptop,0,0,,,script opcodes 98
+0x4735D0,50,scr,scr_op099,named,,codeptr scriptop,0,0,,,script opcodes 99
+0x473610,50,scr,scr_op404,named,,codeptr scriptop,0,0,,,script opcodes 404
+0x473650,50,scr,scr_op405,named,,codeptr scriptop,0,0,,,script opcodes 405
+0x473690,51,scr,scr_op406,named,,codeptr scriptop,0,0,,,script opcodes 406
+0x4736D0,51,scr,scr_op407,named,,codeptr scriptop,0,0,,,script opcodes 407
+0x473710,51,scr,scr_op408,named,,codeptr scriptop,0,0,,,script opcodes 408
+0x473750,51,scr,scr_op409,named,,codeptr scriptop,0,0,,,script opcodes 409
+0x473790,51,scr,scr_op410,named,,codeptr scriptop,0,0,,,script opcodes 410
+0x4737D0,55,scr,scr_op411,named,,codeptr scriptop,0,0,,,script opcodes 411
+0x473810,93,scr,scr_op320,named,,codeptr scriptop,0,1,,,script opcodes 320
+0x473870,82,scr,scr_op321,named,,codeptr scriptop,0,0,,,script opcodes 321
+0x4738D0,82,scr,scr_op390,named,,codeptr scriptop,0,1,,,script opcodes 390
+0x473930,68,scr,scr_op100,named,,codeptr scriptop,0,0,,,script opcodes 100
+0x473980,68,scr,scr_op101,named,,codeptr scriptop,0,0,,,script opcodes 101
+0x4739D0,68,scr,scr_op291,named,,codeptr scriptop,0,0,,,script opcodes 291
+0x473A20,68,scr,scr_op292,named,,codeptr scriptop,0,0,,,script opcodes 292
+0x473A70,86,scr,scr_op102,named,,codeptr scriptop,0,0,,,script opcodes 102
+0x473AD0,77,scr,scr_op104,named,,codeptr scriptop,0,0,,,script opcodes 104
+0x473B20,306,scr,scr_op106,named,,codeptr scriptop,0,0,,,script opcodes 106
+0x473C60,903,scr,scr_op080,named,,codeptr scriptop,0,0,,,script opcodes 80
+0x473FF0,172,scr,scr_op131,named,,codeptr scriptop,0,0,,,script opcodes 131
+0x4740A0,176,scr,scr_op216,named,,codeptr scriptop,0,0,,,script opcodes 216
+0x474150,231,scr,scr_op217,named,,codeptr scriptop,0,0,,,script opcodes 217
+0x474240,118,scr,scr_op415,named,,codeptr scriptop,0,0,,,script opcodes 415
+0x4742C0,117,scr,scr_op416,named,,codeptr scriptop,0,0,,,script opcodes 416
+0x474340,120,scr,scr_op417,named,,codeptr scriptop,0,0,,,script opcodes 417
+0x4743C0,120,scr,scr_op418,named,,codeptr scriptop,0,0,,,script opcodes 418
+0x474440,119,scr,scr_op082,named,,codeptr scriptop,0,0,,,script opcodes 82
+0x4744C0,119,scr,scr_op083,named,,codeptr scriptop,0,0,,,script opcodes 83
+0x474540,40,scr,scr_op192,named,,codeptr scriptop,0,0,,,script opcodes 192
+0x474570,40,scr,scr_op193,named,,codeptr scriptop,0,0,,,script opcodes 193
+0x4745A0,23,scr,scr_op194,named,,codeptr scriptop,0,0,,,script opcodes 194
+0x4745C0,23,scr,scr_op195,named,,codeptr scriptop,0,0,,,script opcodes 195
+0x4745E0,452,scr,scr_op196,named,,codeptr scriptop,0,0,,,script opcodes 196
+0x4747B0,900,scr,scr_op197,named,,codeptr scriptop,0,0,,,script opcodes 197
+0x474B40,639,scr,FUN_00474b40,unknown,,,3,3,,,
+0x474DC0,23,scr,scr_op107,named,,codeptr scriptop,0,1,,,script opcodes 107
+0x474DE0,48,scr,scr_op224,named,,codeptr scriptop,0,1,,,script opcodes 224
+0x474E10,23,scr,scr_op329,named,,codeptr scriptop,0,1,,,script opcodes 329
+0x474E30,343,scr,scr_op231,named,,codeptr scriptop,0,1,,,script opcodes 231
+0x474F90,590,scr,FUN_00474f90,unknown,,,8,1,,,
+0x4751E0,38,scr,scr_op278,named,,codeptr scriptop,0,1,,,script opcodes 278
+0x475210,38,scr,scr_op279,named,,codeptr scriptop,0,1,,,script opcodes 279
+0x475240,38,scr,scr_op397,named,,codeptr scriptop,0,1,,,script opcodes 397
+0x475270,38,scr,scr_op398,named,,codeptr scriptop,0,1,,,script opcodes 398
+0x4752A0,38,scr,scr_op399,named,,codeptr scriptop,0,1,,,script opcodes 399
+0x4752D0,38,scr,scr_op400,named,,codeptr scriptop,0,1,,,script opcodes 400
+0x475300,38,scr,scr_op330,named,,codeptr scriptop,0,1,,,script opcodes 330
+0x475330,38,scr,scr_op331,named,,codeptr scriptop,0,1,,,script opcodes 331
+0x475360,171,scr,scr_op108,named,,codeptr scriptop,0,1,,,script opcodes 108
+0x475410,40,scr,scr_op044,named,,codeptr scriptop,0,0,,,script opcodes 44
+0x475440,50,scr,scr_op045,named,,codeptr scriptop,0,1,,,script opcodes 45
+0x475480,49,scr,scr_op051,named,,codeptr scriptop,0,1,,,script opcodes 51
+0x4754C0,42,scr,scr_op067,named,,codeptr scriptop,0,1,,,script opcodes 67
+0x4754F0,109,scr,scr_op068,named,,codeptr scriptop,0,0,,,script opcodes 68
+0x475560,92,scr,scr_op103,named,,codeptr scriptop,0,0,,,script opcodes 103
+0x4755C0,68,scr,scr_op155,named,,codeptr scriptop,0,0,,,script opcodes 155
+0x475610,66,scr,scr_op156,named,,codeptr scriptop,0,0,,,script opcodes 156
+0x475660,68,scr,scr_op323,named,,codeptr scriptop,0,0,,,script opcodes 323
+0x4756B0,67,scr,scr_op419,named,,codeptr scriptop,0,0,,,script opcodes 419
+0x475700,35,scr,scr_op316,named,,codeptr scriptop,0,0,,,script opcodes 316
+0x475730,34,scr,scr_op157,named,,codeptr scriptop,0,0,,,script opcodes 157
+0x475752,76,scr,FUN_00475752,unknown,,dataptr,0,0,,,
+0x4757A0,93,scr,scr_op158,named,,codeptr scriptop,0,0,,,script opcodes 158
+0x475800,42,scr,scr_op322,named,,codeptr scriptop,0,1,,,script opcodes 322
+0x475830,234,scr,scr_op326,named,,codeptr scriptop,0,1,,,script opcodes 326
+0x475920,92,scr,scr_op338,named,,codeptr scriptop,0,0,,,script opcodes 338
+0x475980,92,scr,scr_op339,named,,codeptr scriptop,0,0,,,script opcodes 339
+0x4759E0,299,scr,scr_op327,named,,codeptr scriptop,0,1,,,script opcodes 327
+0x475B10,79,scr,scr_op328,named,,codeptr scriptop,0,1,,,script opcodes 328
+0x475B60,98,scr,scr_op109,named,,codeptr scriptop,0,0,,,script opcodes 109
+0x475BD0,124,scr,scr_op277,named,,codeptr scriptop,0,0,,,script opcodes 277
+0x475C50,10,scr,scr_op110,named,,codeptr scriptop,0,0,,,script opcodes 110
+0x475C60,124,scr,scr_op378,named,,codeptr scriptop,0,0,,,script opcodes 378
+0x475CE0,90,scr,scr_op379,named,,codeptr scriptop,0,0,,,script opcodes 379
+0x475D40,90,scr,scr_op380,named,,codeptr scriptop,0,0,,,script opcodes 380
+0x475DA0,34,scr,scr_op117,named,,codeptr scriptop,0,0,,,script opcodes 117
+0x475DD0,51,scr,scr_op118,named,,codeptr scriptop,0,3,,,script opcodes 118
+0x475E10,35,scr,scr_op119,named,,codeptr scriptop,0,2,,,script opcodes 119
+0x475E40,124,scr,scr_op122,named,,codeptr scriptop,0,1,,,script opcodes 122
+0x475EC0,41,scr,scr_op124,named,,codeptr scriptop,0,0,,,script opcodes 124
+0x475EF0,44,scr,scr_op403,named,,codeptr scriptop,0,0,,,script opcodes 403
+0x475F20,125,scr,scr_op125,named,,codeptr scriptop,0,0,,,script opcodes 125
+0x475FA0,82,scr,scr_op022,named,,codeptr scriptop,0,1,,,script opcodes 22
+0x476000,56,scr,scr_op127,named,,codeptr scriptop,0,0,,,script opcodes 127
+0x476040,36,scr,scr_op031,named,,codeptr scriptop,0,0,,,script opcodes 31
+0x476070,13,scr,scr_op057,named,,codeptr scriptop,0,0,,,script opcodes 57
+0x476080,13,scr,scr_op058,named,,codeptr scriptop,0,0,,,script opcodes 58
+0x476090,86,scr,scr_op129,named,,codeptr scriptop,0,0,,,script opcodes 129
+0x4760F0,86,scr,scr_op281,named,,codeptr scriptop,0,0,,,script opcodes 281
+0x476150,188,scr,scr_op324,named,,codeptr scriptop,0,1,,,script opcodes 324
+0x476210,188,scr,scr_op325,named,,codeptr scriptop,0,1,,,script opcodes 325
+0x4762D0,23,scr,scr_op130,named,,codeptr scriptop,0,0,,,script opcodes 130
+0x4762F0,64,scr,scr_op132,named,,codeptr scriptop,0,0,,,script opcodes 132
+0x476330,60,scr,scr_op133,named,,codeptr scriptop,0,0,,,script opcodes 133
+0x476370,64,scr,scr_op134,named,,codeptr scriptop,0,0,,,script opcodes 134
+0x4763B0,59,scr,scr_op135,named,,codeptr scriptop,0,0,,,script opcodes 135
+0x4763F0,47,scr,scr_op136,named,,codeptr scriptop,0,0,,,script opcodes 136
+0x476420,44,scr,scr_op137,named,,codeptr scriptop,0,0,,,script opcodes 137
+0x476450,44,scr,scr_op138,named,,codeptr scriptop,0,0,,,script opcodes 138
+0x476480,90,scr,scr_op139,named,,codeptr scriptop,0,0,,,script opcodes 139
+0x4764E0,78,scr,scr_op140,named,,codeptr scriptop,0,0,,,script opcodes 140
+0x476530,58,scr,scr_op145,named,,codeptr scriptop,0,0,,,script opcodes 145
+0x476570,55,scr,scr_op146,named,,codeptr scriptop,0,0,,,script opcodes 146
+0x4765B0,55,scr,scr_op147,named,,codeptr scriptop,0,0,,,script opcodes 147
+0x4765F0,79,scr,scr_op148,named,,codeptr scriptop,0,1,,,script opcodes 148
+0x476640,56,scr,scr_op149,named,,codeptr scriptop,0,1,,,script opcodes 149
+0x476680,81,scr,scr_op150,named,,codeptr scriptop,0,1,,,script opcodes 150
+0x4766E0,139,scr,scr_op151,named,,codeptr scriptop,0,0,,,script opcodes 151
+0x476770,227,scr,scr_op152,named,,codeptr scriptop,0,0,,,script opcodes 152
+0x476860,213,scr,scr_op223,named,,codeptr scriptop,0,0,,,script opcodes 223
+0x476940,147,scr,scr_op225,named,,codeptr scriptop,0,1,,,script opcodes 225
+0x4769E0,32,scr,scr_op259,named,,codeptr scriptop,0,0,,,script opcodes 259
+0x476A00,80,scr,scr_op260,named,,codeptr scriptop,0,0,,,script opcodes 260
+0x476A50,227,scr,scr_op226,named,,codeptr scriptop,0,0,,,script opcodes 226
+0x476B40,196,scr,scr_op230,named,,codeptr scriptop,0,0,,,script opcodes 230
+0x476C10,259,scr,scr_op229,named,,codeptr scriptop,0,0,,,script opcodes 229
+0x476D20,206,scr,scr_op153,named,,codeptr scriptop,0,1,,,script opcodes 153
+0x476DF0,150,scr,scr_op154,named,,codeptr scriptop,0,1,,,script opcodes 154
+0x476E90,74,scr,FUN_00476e90,unknown,,,2,0,,,
+0x476EE0,228,scr,FUN_00476ee0,unknown,,,3,0,,,
+0x476FD0,163,scr,FUN_00476fd0,unknown,,,2,3,,,
+0x477080,517,scr,scr_op159,named,,codeptr scriptop,0,4,,,script opcodes 159
+0x477290,1035,scr,FUN_00477290,unknown,,,2,5,,,
+0x4776A0,51,scr,scr_op362,named,,codeptr scriptop,0,2,,,script opcodes 362
+0x4776E0,5,scr,scr_op375,named,,codeptr scriptop,0,0,,,script opcodes 375
+0x4776F0,92,scr,scr_op160,named,,codeptr scriptop,0,0,,,script opcodes 160
+0x477750,31,scr,scr_op424,named,,codeptr scriptop,0,0,,,script opcodes 424
+0x477770,126,scr,scr_op186,named,,codeptr scriptop,0,0,,,script opcodes 186
+0x4777F0,60,scr,scr_op161,named,,codeptr scriptop,0,0,,,script opcodes 161
+0x477830,153,scr,scr_op162,named,,codeptr scriptop,0,0,,,script opcodes 162
+0x4778D0,23,scr,scr_op163,named,,codeptr scriptop,0,0,,,script opcodes 163
+0x4778F0,25,scr,scr_op377,named,,codeptr scriptop,0,0,,,script opcodes 377
+0x477910,59,scr,scr_op381,named,,codeptr scriptop,0,0,,,script opcodes 381
+0x477950,41,scr,scr_op412,named,,codeptr scriptop,0,0,,,script opcodes 412
+0x477980,41,scr,scr_op413,named,,codeptr scriptop,0,0,,,script opcodes 413
+0x4779B0,61,scr,scr_op164,named,,codeptr scriptop,0,0,,,script opcodes 164
+0x4779F0,61,scr,scr_op165,named,,codeptr scriptop,0,0,,,script opcodes 165
+0x477A30,113,scr,scr_op166,named,,codeptr scriptop,0,0,,,script opcodes 166
+0x477AB0,113,scr,scr_op167,named,,codeptr scriptop,0,0,,,script opcodes 167
+0x477B30,111,scr,scr_op168,named,,codeptr scriptop,0,0,,,script opcodes 168
+0x477BA0,111,scr,scr_op169,named,,codeptr scriptop,0,0,,,script opcodes 169
+0x477C10,113,scr,scr_op170,named,,codeptr scriptop,0,0,,,script opcodes 170
+0x477C90,113,scr,scr_op171,named,,codeptr scriptop,0,0,,,script opcodes 171
+0x477D10,96,scr,FUN_00477d10,unknown,,codeptr,0,0,,,
+0x477D70,96,scr,FUN_00477d70,unknown,,codeptr,0,0,,,
+0x477DD0,113,scr,scr_op427,named,,codeptr scriptop,0,0,,,script opcodes 427
+0x477E50,113,scr,scr_op428,named,,codeptr scriptop,0,0,,,script opcodes 428
+0x477ED0,113,scr,scr_op429,named,,codeptr scriptop,0,0,,,script opcodes 429
+0x477F50,113,scr,scr_op430,named,,codeptr scriptop,0,0,,,script opcodes 430
+0x477FD0,113,scr,scr_op431,named,,codeptr scriptop,0,0,,,script opcodes 431
+0x478050,113,scr,scr_op432,named,,codeptr scriptop,0,0,,,script opcodes 432
+0x4780D0,84,scr,scr_op172,named,,codeptr scriptop,0,0,,,script opcodes 172
+0x478130,84,scr,scr_op173,named,,codeptr scriptop,0,0,,,script opcodes 173
+0x478190,82,scr,scr_op174,named,,codeptr scriptop,0,0,,,script opcodes 174
+0x4781F0,82,scr,scr_op175,named,,codeptr scriptop,0,0,,,script opcodes 175
+0x478250,84,scr,scr_op176,named,,codeptr scriptop,0,0,,,script opcodes 176
+0x4782B0,84,scr,scr_op177,named,,codeptr scriptop,0,0,,,script opcodes 177
+0x478310,227,scr,scr_op178,named,,codeptr scriptop,0,0,,,script opcodes 178
+0x478400,227,scr,scr_op179,named,,codeptr scriptop,0,0,,,script opcodes 179
+0x4784F0,61,scr,scr_op180,named,,codeptr scriptop,0,0,,,script opcodes 180
+0x478530,61,scr,scr_op181,named,,codeptr scriptop,0,0,,,script opcodes 181
+0x478570,126,scr,scr_op182,named,,codeptr scriptop,0,0,,,script opcodes 182
+0x4785F0,23,scr,scr_op183,named,,codeptr scriptop,0,0,,,script opcodes 183
+0x478610,8,scr,scr_op206,named,,codeptr scriptop,0,0,,,"script opcodes 206,283"
+0x478620,360,scr,scr_op184,named,,codeptr scriptop,0,0,,,script opcodes 184
+0x478790,360,scr,scr_op185,named,,codeptr scriptop,0,0,,,script opcodes 185
+0x478900,148,scr,scr_op187,named,,codeptr scriptop,0,0,,,script opcodes 187
+0x4789A0,148,scr,scr_op188,named,,codeptr scriptop,0,0,,,script opcodes 188
+0x478A40,148,scr,scr_op189,named,,codeptr scriptop,0,0,,,script opcodes 189
+0x478AE0,148,scr,scr_op190,named,,codeptr scriptop,0,0,,,script opcodes 190
+0x478B80,148,scr,scr_op191,named,,codeptr scriptop,0,0,,,script opcodes 191
+0x478C20,141,scr,scr_op198,named,,codeptr scriptop,0,0,,,script opcodes 198
+0x478CB0,116,scr,scr_op201,named,,codeptr scriptop,0,1,,,script opcodes 201
+0x478D30,116,scr,scr_op202,named,,codeptr scriptop,0,1,,,script opcodes 202
+0x478DB0,103,scr,scr_op203,named,,codeptr scriptop,0,1,,,script opcodes 203
+0x478E20,103,scr,scr_op204,named,,codeptr scriptop,0,1,,,script opcodes 204
+0x478E90,23,scr,scr_op205,named,,codeptr scriptop,0,0,,,script opcodes 205
+0x478EB0,8,scr,scr_op334,named,,codeptr scriptop,0,0,,,script opcodes 334
+0x478EC0,8,scr,scr_op335,named,,codeptr scriptop,0,0,,,script opcodes 335
+0x478ED0,8,scr,scr_op336,named,,codeptr scriptop,0,0,,,script opcodes 336
+0x478EE0,8,scr,scr_op337,named,,codeptr scriptop,0,0,,,script opcodes 337
+0x478EF0,50,scr,scr_op212,named,,codeptr scriptop,0,0,,,script opcodes 212
+0x478F30,50,scr,scr_op213,named,,codeptr scriptop,0,0,,,script opcodes 213
+0x478F70,296,scr,scr_op220,named,,codeptr scriptop,0,0,,,script opcodes 220
+0x4790A0,126,scr,scr_op221,named,,codeptr scriptop,0,0,,,script opcodes 221
+0x479120,41,scr,scr_op222,named,,codeptr scriptop,0,0,,,script opcodes 222
+0x479150,293,scr,scr_op228,named,,codeptr scriptop,0,0,,,script opcodes 228
+0x479280,61,scr,scr_op237,named,,codeptr scriptop,0,0,,,script opcodes 237
+0x4792C0,61,scr,scr_op238,named,,codeptr scriptop,0,0,,,script opcodes 238
+0x479300,58,scr,scr_op420,named,,codeptr scriptop,0,0,,,script opcodes 420
+0x479340,58,scr,scr_op421,named,,codeptr scriptop,0,0,,,script opcodes 421
+0x479380,58,scr,scr_op239,named,,codeptr scriptop,0,0,,,script opcodes 239
+0x4793C0,11,scr,scr_op246,named,,codeptr scriptop,0,0,,,script opcodes 246
+0x4793D0,11,scr,scr_op247,named,,codeptr scriptop,0,0,,,script opcodes 247
+0x4793E0,11,scr,scr_op340,named,,codeptr scriptop,0,0,,,script opcodes 340
+0x4793F0,11,scr,scr_op341,named,,codeptr scriptop,0,0,,,script opcodes 341
+0x479400,55,scr,scr_op248,named,,codeptr scriptop,0,0,,,script opcodes 248
+0x479440,55,scr,scr_op249,named,,codeptr scriptop,0,0,,,script opcodes 249
+0x479480,56,scr,scr_op250,named,,codeptr scriptop,0,0,,,script opcodes 250
+0x4794C0,56,scr,scr_op251,named,,codeptr scriptop,0,0,,,script opcodes 251
+0x479500,62,scr,scr_op257,named,,codeptr scriptop,0,0,,,script opcodes 257
+0x479540,34,scr,scr_op372,named,,codeptr scriptop,0,1,,,script opcodes 372
+0x479570,44,scr,scr_op252,named,,codeptr scriptop,0,1,,,script opcodes 252
+0x4795A0,44,scr,scr_op253,named,,codeptr scriptop,0,1,,,script opcodes 253
+0x4795D0,50,scr,scr_op254,named,,codeptr scriptop,0,1,,,script opcodes 254
+0x479610,46,scr,scr_op255,named,,codeptr scriptop,0,1,,,script opcodes 255
+0x479640,58,scr,scr_op258,named,,codeptr scriptop,0,0,,,script opcodes 258
+0x479680,55,scr,scr_op261,named,,codeptr scriptop,0,0,,,script opcodes 261
+0x4796C0,55,scr,scr_op262,named,,codeptr scriptop,0,0,,,script opcodes 262
+0x479700,160,scr,scr_op263,named,,codeptr scriptop,0,1,,,script opcodes 263
+0x4797A0,148,scr,scr_op264,named,,codeptr scriptop,0,1,,,script opcodes 264
+0x479840,57,scr,scr_op265,named,,codeptr scriptop,0,1,,,script opcodes 265
+0x479880,105,scr,scr_op266,named,,codeptr scriptop,0,1,,,script opcodes 266
+0x4798F0,93,scr,scr_op267,named,,codeptr scriptop,0,1,,,script opcodes 267
+0x479950,219,scr,scr_op268,named,,codeptr scriptop,0,0,,,script opcodes 268
+0x479A30,88,scr,scr_op269,named,,codeptr scriptop,0,0,,,script opcodes 269
+0x479A90,88,scr,scr_op270,named,,codeptr scriptop,0,0,,,script opcodes 270
+0x479AF0,79,scr,scr_op425,named,,codeptr scriptop,0,0,,,script opcodes 425
+0x479B40,79,scr,scr_op426,named,,codeptr scriptop,0,0,,,script opcodes 426
+0x479B90,81,scr,scr_op271,named,,codeptr scriptop,0,0,,,script opcodes 271
+0x479BF0,81,scr,scr_op272,named,,codeptr scriptop,0,0,,,script opcodes 272
+0x479C50,81,scr,scr_op273,named,,codeptr scriptop,0,0,,,script opcodes 273
+0x479CB0,58,scr,scr_op274,named,,codeptr scriptop,0,0,,,script opcodes 274
+0x479CF0,84,scr,scr_op275,named,,codeptr scriptop,0,1,,,script opcodes 275
+0x479D50,252,scr,scr_op276,named,,codeptr scriptop,0,2,,,script opcodes 276
+0x479E50,35,scr,scr_op280,named,,codeptr scriptop,0,0,,,script opcodes 280
+0x479E80,159,scr,scr_op282,named,,codeptr scriptop,0,0,,,script opcodes 282
+0x479F20,85,scr,scr_op332,named,,codeptr scriptop,0,0,,,script opcodes 332
+0x479F80,93,scr,scr_op342,named,,codeptr scriptop,0,0,,,script opcodes 342
+0x479FE0,93,scr,scr_op343,named,,codeptr scriptop,0,0,,,script opcodes 343
+0x47A040,112,scr,scr_op394,named,,codeptr scriptop,0,0,,,script opcodes 394
+0x47A0B0,112,scr,scr_op395,named,,codeptr scriptop,0,0,,,script opcodes 395
+0x47A120,61,scr,scr_op355,named,,codeptr scriptop,0,0,,,script opcodes 355
+0x47A160,61,scr,scr_op356,named,,codeptr scriptop,0,0,,,script opcodes 356
+0x47A1A0,61,scr,scr_op357,named,,codeptr scriptop,0,0,,,script opcodes 357
+0x47A1E0,61,scr,scr_op364,named,,codeptr scriptop,0,0,,,script opcodes 364
+0x47A220,61,scr,scr_op365,named,,codeptr scriptop,0,0,,,script opcodes 365
+0x47A260,61,scr,scr_op366,named,,codeptr scriptop,0,0,,,script opcodes 366
+0x47A2A0,50,scr,scr_op385,named,,codeptr scriptop,0,0,,,script opcodes 385
+0x47A2E0,50,scr,scr_op386,named,,codeptr scriptop,0,0,,,script opcodes 386
+0x47A320,63,scr,scr_op358,named,,codeptr scriptop,0,0,,,script opcodes 358
+0x47A360,11,scr,scr_op359,named,,codeptr scriptop,0,0,,,script opcodes 359
+0x47A370,23,scr,scr_op396,named,,codeptr scriptop,0,0,,,script opcodes 396
+0x47A390,26,scr,scr_op360,named,,codeptr scriptop,0,1,,,script opcodes 360
+0x47A3B0,144,scr,scr_op361,named,,codeptr scriptop,0,0,,,script opcodes 361
+0x47A440,58,scr,scr_op363,named,,codeptr scriptop,0,0,,,script opcodes 363
+0x47A480,88,scr,scr_op367,named,,codeptr scriptop,0,0,,,script opcodes 367
+0x47A4E0,88,scr,scr_op368,named,,codeptr scriptop,0,0,,,script opcodes 368
+0x47A540,58,scr,scr_op371,named,,codeptr scriptop,0,1,,,script opcodes 371
+0x47A580,63,scr,scr_op376,named,,codeptr scriptop,0,0,,,script opcodes 376
+0x47A5C0,63,scr,scr_op438,named,,codeptr scriptop,0,0,,,script opcodes 438
+0x47A600,63,scr,scr_op439,named,,codeptr scriptop,0,0,,,script opcodes 439
+0x47A640,21,scr,scr_op393,named,,codeptr scriptop,0,1,,,script opcodes 393
+0x47A660,96,scr,scr_op433,named,,codeptr scriptop,0,0,,,script opcodes 433
+0x47A6C0,96,scr,scr_op434,named,,codeptr scriptop,0,0,,,script opcodes 434
+0x47A720,58,scr,scr_op436,named,,codeptr scriptop,0,0,,,script opcodes 436
+0x47A760,26,scr,scr_op437,named,,codeptr scriptop,0,1,,,script opcodes 437
+0x47A780,4324,scr,scr_InitOpcodeTable,named,,,1,0,,,
+0x47B870,6,lib,DirectDrawCreate,skip-thunk,,,4,0,DirectDrawCreate,,
+0x47B876,6,lib,DirectDrawEnumerateA,skip-thunk,,,3,0,DirectDrawEnumerateA,,
+0x47BB58,6,lib,DirectInputCreateA,skip-thunk,,,4,0,DirectInputCreateA,,
+0x47CC08,6,lib,Ordinal_1,skip-thunk,,,1,0,Ordinal_1,,
+0x47CC0E,6,lib,Ordinal_2,skip-thunk,,,1,0,Ordinal_2,,
+0x47CC20,23,crt,__fpmath,skip-crt,,,1,3,,,
+0x47CC40,56,crt,FUN_0047cc40,skip-crt,,,1,0,,,
+0x47CC80,104,crt,_sprintf,skip-crt,,,215,2,,,"[sure] (buf, format, ...)"
+0x47CCF0,48,crt,FUN_0047ccf0,skip-crt,,,1,2,,,
+0x47CD20,18,crt,_exit,skip-crt,,,44,1,,,[likely] called with 0 after fatal message boxes
+0x47CD40,18,crt,__exit,skip-crt,,,3,1,,,
+0x47CD60,164,crt,FUN_0047cd60,skip-crt,,,2,4,ExitProcess GetCurrentProcess TerminateProcess,,
+0x47CE10,32,crt,FUN_0047ce10,skip-crt,,,4,0,,,
+0x47CE30,119,crt,_fclose,skip-crt,,,30,4,,,[sure] closes the FILE* from _fopen
+0x47CEB0,316,crt,_fread,skip-crt,,,36,2,,,"[sure] (buf, size, count, FILE*)"
+0x47CFF0,35,crt,FUN_0047cff0,skip-crt,,,1,2,,,
+0x47D020,21,crt,_fopen,skip-crt,,,29,1,,,[sure] called with file name and mode string
+0x47D040,150,crt,FUN_0047d040,skip-crt,,,15,3,,,
+0x47D0E0,39,crt,__ftol,skip-crt,,,306,0,,,
+0x47D110,42,crt,FUN_0047d110,skip-crt,,,489,0,,,
+0x47D140,39,crt,_strrchr,skip-crt,,,1,0,,,
+0x47D170,417,crt,FUN_0047d170,skip-crt,,,4,1,,,
+0x47D320,326,crt,_fwrite,skip-crt,,,5,3,,,"[sure] (buf, size, count, FILE*)"
+0x47D470,55,crt,FUN_0047d470,skip-crt,,,86,3,,,
+0x47D4B0,74,crt,FUN_0047d4b0,skip-crt,,,29,3,HeapFree,,
+0x47D500,20,crt,FUN_0047d500,skip-crt,,,31,1,,,
+0x47D520,68,crt,FUN_0047d520,skip-crt,,,1,2,,,
+0x47D570,56,crt,FUN_0047d570,skip-crt,,,1,2,HeapAlloc,,
+0x47D5B0,126,crt,FUN_0047d5b0,skip-crt,,,1,2,,,
+0x47D630,21,crt,FUN_0047d630,skip-crt,,,1,1,,,
+0x47D690,14,crt,FUN_0047d690,skip-crt,,,1,1,,,
+0x47D6A0,45,crt,FUN_0047d6a0,skip-crt,,,1,0,,,
+0x47D6E0,7,crt,FUN_0047d6e0,skip-crt,,,3,0,,,
+0x47D6F0,86,crt,FUN_0047d6f0,skip-crt,,,2,1,RtlUnwind,,
+0x47D750,60,crt,FUN_0047d750,skip-crt,,,1,1,,,
+0x47D790,91,crt,FUN_0047d790,skip-crt,,,1,1,,,
+0x47D7F0,42,crt,FUN_0047d7f0,skip-crt,,,0,1,,,
+0x47D820,202,crt,FUN_0047d820,skip-crt,,,1,0,,,
+0x47D8F0,124,crt,FUN_0047d8f0,skip-crt,,,0,2,,,
+0x47D980,127,crt,FUN_0047d980,skip-crt,,,2,1,,,
+0x47DA00,32,crt,__global_unwind2,skip-crt,,,1,1,RtlUnwind,,
+0x47DA42,104,crt,__local_unwind2,skip-crt,,,3,1,,,
+0x47DAAA,35,crt,__abnormal_termination,skip-crt,,,1,0,,,
+0x47DACD,9,crt,__NLG_Notify1,skip-crt,,,2,0,,,
+0x47DAD6,24,crt,FUN_0047dad6,skip-crt,,,2,0,,,
+0x47DAF0,56,crt,_strncmp,skip-crt,,,21,0,,,
+0x47DB30,30,crt,FUN_0047db30,skip-crt,,,3,2,,,
+0x47DB50,300,crt,FUN_0047db50,skip-crt,,,3,4,GetLocalTime GetSystemTime GetTimeZoneInformation,,
+0x47DC80,153,crt,FUN_0047dc80,skip-crt,,,4,1,,,
+0x47DD20,14,crt,FUN_0047dd20,skip-crt,,,57,1,,,
+0x47DD30,133,crt,FUN_0047dd30,skip-crt,,,1,0,,,
+0x47DDB0,372,crt,entry,skip-crt,,,0,15,GetCommandLineA GetModuleHandleA GetStartupInfoA GetVersion,,
+0x47DF50,38,crt,__amsg_exit,skip-crt,,,6,3,,,
+0x47DF80,38,crt,FUN_0047df80,skip-crt,,,1,3,ExitProcess,,
+0x47DFB0,19,crt,__setdefaultprecision,skip-crt,,,1,1,,,
+0x47DFD0,80,crt,FUN_0047dfd0,skip-crt,,,1,0,,,
+0x47E020,41,crt,FUN_0047e020,skip-crt,,,1,3,GetModuleHandleA GetProcAddress,KERNEL32 | IsProcessorFeaturePresent,
+0x47E050,93,crt,FUN_0047e050,skip-crt,,,0,2,,,
+0x47E1A0,316,crt,FUN_0047e1a0,skip-crt,,,2,3,,e+000,
+0x47E2E0,249,crt,FUN_0047e2e0,skip-crt,,,2,3,,,
+0x47E3E0,174,crt,FUN_0047e3e0,skip-crt,,,1,4,,,
+0x47E490,43,crt,FUN_0047e490,skip-crt,,,1,1,,,
+0x47E4C0,38,crt,FUN_0047e4c0,skip-crt,,,1,1,,,
+0x47E560,41,crt,FUN_0047e560,skip-crt,,,4,1,,,
+0x47E590,301,crt,FUN_0047e590,skip-crt,,,3,4,,,
+0x47E6C0,2172,crt,FUN_0047e6c0,skip-crt,,,2,10,,(null) | null),
+0x47F050,66,crt,FUN_0047f050,skip-crt,,,4,1,,,
+0x47F0A0,57,crt,FUN_0047f0a0,skip-crt,,,3,1,,,
+0x47F0E0,61,crt,FUN_0047f0e0,skip-crt,,,3,1,,,
+0x47F120,17,crt,FUN_0047f120,skip-crt,,,10,0,,,
+0x47F140,18,crt,FUN_0047f140,skip-crt,,,1,0,,,
+0x47F160,18,crt,FUN_0047f160,skip-crt,,,1,0,,,
+0x47F180,210,crt,FUN_0047f180,skip-crt,,,4,5,CloseHandle GetLastError,,
+0x47F260,51,crt,FUN_0047f260,skip-crt,,,1,1,,,
+0x47F2F0,110,crt,FUN_0047f2f0,skip-crt,,,5,1,,,
+0x47F3F0,236,crt,FUN_0047f3f0,skip-crt,,,1,2,,,
+0x47F4E0,596,crt,FUN_0047f4e0,skip-crt,,,3,4,GetLastError ReadFile,,
+0x47F740,347,crt,FUN_0047f740,skip-crt,,,1,1,,,
+0x47F910,132,crt,FUN_0047f910,skip-crt,,,1,1,,,
+0x47F9A0,189,crt,FUN_0047f9a0,skip-crt,,,14,4,GetLastError SetFilePointer,,
+0x47FA60,504,crt,FUN_0047fa60,skip-crt,,,1,6,GetFileType GetStartupInfoA GetStdHandle SetHandleCount,,
+0x47FC60,542,crt,FUN_0047fc60,skip-crt,,,5,4,GetLastError WriteFile,,
+0x47FE80,184,crt,FUN_0047fe80,skip-crt,,,1,2,,,
+0x47FF40,84,crt,FUN_0047ff40,skip-crt,,,1,1,,,
+0x47FFA0,55,crt,FUN_0047ffa0,skip-crt,,,1,3,HeapCreate HeapDestroy,,
+0x47FFE0,354,crt,FUN_0047ffe0,skip-crt,,,2,4,HeapAlloc HeapFree VirtualAlloc VirtualFree,,
+0x480150,91,crt,FUN_00480150,skip-crt,,,1,2,HeapFree VirtualFree,,
+0x4801B0,205,crt,FUN_004801b0,skip-crt,,,1,2,VirtualFree,,
+0x480280,89,crt,FUN_00480280,skip-crt,,,3,0,,,
+0x4802E0,83,crt,FUN_004802e0,skip-crt,,,3,1,,,
+0x480340,563,crt,FUN_00480340,skip-crt,,,3,3,VirtualAlloc,,
+0x480580,370,crt,FUN_00480580,skip-crt,,,2,0,,,
+0x480700,196,crt,FUN_00480700,skip-crt,,,1,0,,,
+0x4807D0,32,crt,FUN_004807d0,skip-crt,,,3,0,,,
+0x4807F0,410,crt,FUN_004807f0,skip-crt,,,3,9,HeapAlloc HeapReAlloc,,
+0x480990,59,crt,FUN_00480990,skip-crt,,,2,2,HeapSize,,
+0x4809D0,205,crt,FUN_004809d0,skip-crt,,,3,3,,,
+0x480AA0,688,crt,FUN_00480aa0,skip-crt,,,1,7,,,
+0x480D50,206,crt,FUN_00480d50,skip-crt,,,1,3,,,
+0x480E20,138,crt,FUN_00480e20,skip-crt,,,2,2,,,
+0x480F00,137,crt,FUN_00480f00,skip-crt,,,2,5,,,
+0x480F90,169,crt,FUN_00480f90,skip-crt,,,1,2,,,
+0x48107A,74,crt,FUN_0048107a,skip-crt,,,1,2,,,
+0x481110,499,crt,FUN_00481110,skip-crt,,,1,7,,,
+0x481320,98,crt,FUN_00481320,skip-crt,,,2,1,,,
+0x4813A0,37,crt,FUN_004813a0,skip-crt,,,5,0,,,
+0x4813D0,76,crt,__CallSettingFrame@12,skip-crt,,,2,1,,,
+0x481420,84,crt,FUN_00481420,skip-crt,,,3,1,,,
+0x48148E,5,crt,_abort,skip-crt,,,1,1,,,
+0x4814B0,101,crt,FUN_004814b0,skip-crt,,,8,2,,,
+0x48151E,6,crt,FUN_0048151e,skip-crt,,,1,1,,,
+0x481540,225,crt,FUN_00481540,skip-crt,,,1,1,,SunMonTueWedThuFriSat | JanFebMarAprMayJunJulAugSepOctNovDec | nFebMarAprMayJunJulAugSepOctNovDec | nMonTueWedThuFriSat,
+0x481630,52,crt,FUN_00481630,skip-crt,,,6,0,,,
+0x481670,486,crt,FUN_00481670,skip-crt,,,1,3,,,
+0x481860,226,crt,FUN_00481860,skip-crt,,,1,2,,,
+0x481950,149,crt,FUN_00481950,skip-crt,,,9,1,,,
+0x481A40,188,crt,FUN_00481a40,skip-crt,,,1,0,,,
+0x481C90,18,crt,FUN_00481c90,skip-crt,,,1,1,,,
+0x481CB0,58,crt,FUN_00481cb0,skip-crt,,,1,0,,,
+0x481CF0,238,crt,FUN_00481cf0,skip-crt,,,1,3,,,
+0x481DE0,158,crt,FUN_00481de0,skip-crt,,,1,4,GetModuleFileNameA,,
+0x481E80,527,crt,FUN_00481e80,skip-crt,,,2,0,,,
+0x482090,342,crt,FUN_00482090,skip-crt,,,1,7,FreeEnvironmentStringsA FreeEnvironmentStringsW GetEnvironmentStrings GetEnvironmentStringsW WideCharToMultiByte,,
+0x4821F0,528,crt,FUN_004821f0,skip-crt,,,1,5,GetCPInfo,,
+0x482400,77,crt,FUN_00482400,skip-crt,,,1,0,GetACP GetOEMCP,,
+0x482450,56,crt,FUN_00482450,skip-crt,,,2,0,,,
+0x4824B0,50,crt,FUN_004824b0,skip-crt,,,2,0,,,
+0x4824F0,474,crt,FUN_004824f0,skip-crt,,,4,3,GetCPInfo,,
+0x4826D0,11,crt,FUN_004826d0,skip-crt,,,1,1,,,
+0x4827A5,27,crt,__seh_longjmp_unwind@4,skip-crt,,,0,1,,,
+0x4827C0,61,crt,FUN_004827c0,skip-crt,,,2,1,,,
+0x482800,470,crt,FUN_00482800,skip-crt,,,5,5,GetModuleFileNameA GetStdHandle WriteFile,<program name unknown> | gram name unknown> | am name unknown> | Runtime Error!  Program: ,
+0x4829E0,59,crt,FUN_004829e0,skip-crt,,,1,2,,,
+0x482A20,24,crt,FUN_00482a20,skip-crt,,,1,1,,,
+0x482A40,150,crt,FUN_00482a40,skip-crt,,,1,0,,,
+0x482AE0,139,crt,FUN_00482ae0,skip-crt,,,1,0,,,
+0x482B70,254,crt,FUN_00482b70,skip-crt,,,3,2,,,
+0x482C70,102,crt,FUN_00482c70,skip-crt,,,1,0,,,
+0x482CE0,105,crt,FUN_00482ce0,skip-crt,,,1,1,,,
+0x482D50,157,crt,FUN_00482d50,skip-crt,,,2,2,,,
+0x482DF0,29,crt,FUN_00482df0,skip-crt,,,2,0,,,
+0x482E10,15,crt,FUN_00482e10,skip-crt,,,3,0,,,
+0x482E20,29,crt,FUN_00482e20,skip-crt,,,1,0,,,
+0x482E40,177,crt,FUN_00482e40,skip-crt,,,4,0,,,
+0x482F00,463,crt,FUN_00482f00,skip-crt,,,2,5,,,
+0x4830D0,24,crt,FUN_004830d0,skip-crt,,,1,1,,,
+0x4830F0,24,crt,FUN_004830f0,skip-crt,,,1,1,,,
+0x483110,56,crt,FUN_00483110,skip-crt,,,1,2,,,
+0x483150,56,crt,FUN_00483150,skip-crt,,,1,2,,,
+0x483190,145,crt,FUN_00483190,skip-crt,,,3,0,,,
+0x483230,115,crt,FUN_00483230,skip-crt,,,3,2,,,
+0x4832B0,190,crt,FUN_004832b0,skip-crt,,,1,0,,,
+0x483370,664,crt,FUN_00483370,skip-crt,,,3,0,,,
+0x4836B0,11,crt,FUN_004836b0,skip-crt,,,3,1,,,
+0x4836C0,93,crt,FUN_004836c0,skip-crt,,,2,1,,,
+0x483720,40,crt,FUN_00483720,skip-crt,,,2,0,,,
+0x483830,113,crt,FUN_00483830,skip-crt,,,2,1,WideCharToMultiByte,,
+0x4838B0,104,crt,__aulldiv,skip-crt,,,1,0,,,
+0x483920,117,crt,__aullrem,skip-crt,,,1,0,,,
+0x4839A0,103,crt,FUN_004839a0,skip-crt,,,6,0,,,
+0x483A10,188,crt,FUN_00483a10,skip-crt,,,1,1,,,
+0x483AD0,163,crt,FUN_00483ad0,skip-crt,,,1,1,SetStdHandle,,
+0x483B80,148,crt,FUN_00483b80,skip-crt,,,1,1,SetStdHandle,,
+0x483C20,68,crt,FUN_00483c20,skip-crt,,,6,0,,,
+0x483CD0,876,crt,FUN_00483cd0,skip-crt,,,1,11,CloseHandle CreateFileA GetFileType GetLastError,,
+0x484120,32,crt,FUN_00484120,skip-crt,,,5,1,IsBadReadPtr,,
+0x484140,32,crt,FUN_00484140,skip-crt,,,4,1,IsBadWritePtr,,
+0x484160,27,crt,FUN_00484160,skip-crt,,,1,1,IsBadCodePtr,,
+0x484180,27,crt,_abort,skip-crt,,,1,3,,,
+0x4841A0,21,crt,FUN_004841a0,skip-crt,,,2,1,,,
+0x4841C0,683,crt,FUN_004841c0,skip-crt,,,1,7,GetTimeZoneInformation,,
+0x484470,617,crt,FUN_00484470,skip-crt,,,3,1,,,
+0x4846E0,412,crt,FUN_004846e0,skip-crt,,,3,0,,,
+0x484880,347,crt,FUN_00484880,skip-crt,,,3,0,,,
+0x4849E0,311,crt,FUN_004849e0,skip-crt,,,2,5,GetStringTypeA GetStringTypeW MultiByteToWideChar,,
+0x484B20,30,crt,FUN_00484b20,skip-crt,,,1,0,,,
+0x484B40,549,crt,FUN_00484b40,skip-crt,,,3,7,LCMapStringA LCMapStringW MultiByteToWideChar WideCharToMultiByte,,
+0x484D70,47,crt,FUN_00484d70,skip-crt,,,3,0,,,
+0x484DA0,143,crt,FUN_00484da0,skip-crt,,,1,2,GetProcAddress LoadLibraryA,user32.dll | MessageBoxA | GetActiveWindow | GetLastActivePopup,
+0x484E30,254,crt,_strncpy,skip-crt,,,3,0,,,
+0x484F30,35,crt,FUN_00484f30,skip-crt,,,7,0,,,
+0x484F60,104,crt,FUN_00484f60,skip-crt,,,3,1,,,
+0x484FD0,46,crt,FUN_00484fd0,skip-crt,,,9,0,,,
+0x485000,45,crt,FUN_00485000,skip-crt,,,2,0,,,
+0x485030,241,crt,FUN_00485030,skip-crt,,,1,2,,,
+0x485130,1632,crt,FUN_00485130,skip-crt,,,2,3,,,
+0x4858C0,898,crt,FUN_004858c0,skip-crt,,,1,5,,1#SNAN | 1#IND | 1#INF | 1#QNAN,
+0x485C50,152,crt,FUN_00485c50,skip-crt,,,1,3,HeapAlloc,,
+0x485D60,378,crt,FUN_00485d60,skip-crt,,,1,7,GetLastError SetEndOfFile,,
+0x485EE0,320,crt,FUN_00485ee0,skip-crt,,,1,2,,,
+0x486060,71,crt,FUN_00486060,skip-crt,,,1,0,,,
+0x4860B0,489,crt,FUN_004860b0,skip-crt,,,2,4,GetLastError WideCharToMultiByte,,
+0x4862A0,50,crt,FUN_004862a0,skip-crt,,,1,0,,,
+0x4862E0,142,crt,FUN_004862e0,skip-crt,,,1,2,,,
+0x486370,696,crt,FUN_00486370,skip-crt,,,2,3,,,
+0x486630,138,crt,FUN_00486630,skip-crt,,,2,1,,,
+0x4866C0,126,crt,FUN_004866c0,skip-crt,,,2,0,,,
+0x486740,47,crt,FUN_00486740,skip-crt,,,1,0,,,
+0x486770,59,crt,FUN_00486770,skip-crt,,,2,1,,,
+0x4867B0,122,crt,FUN_004867b0,skip-crt,,,2,3,WideCharToMultiByte,,
+0x486830,709,crt,FUN_00486830,skip-crt,,,1,7,CompareStringA CompareStringW GetCPInfo MultiByteToWideChar,,
+0x486B00,515,crt,FUN_00486b00,skip-crt,,,1,8,SetEnvironmentVariableA,,
+0x486D10,116,crt,FUN_00486d10,skip-crt,,,1,1,,,
+0x486D90,111,crt,FUN_00486d90,skip-crt,,,1,3,,,
+0x486E00,171,crt,FUN_00486e00,skip-crt,,,1,1,,,
+0x486EB0,80,crt,FUN_00486eb0,skip-crt,,,1,1,,,
+0x486F00,6,crt,RtlUnwind,skip-crt,,,2,0,RtlUnwind,,
+0x486F10,173,crt,__strnicmp,skip-crt,,,24,1,,,
+0x486FC0,8,crt,Unwind@00486fc0,skip-crt,,,0,1,,,

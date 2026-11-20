@@ -1,0 +1,38 @@
+cmake_minimum_required(VERSION 3.20)
+project(Invaluable C)
+
+# The hook DLL is loaded into the 32-bit go_start.exe, so it must be 32-bit.
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+    message(FATAL_ERROR "Invaluable must be built as 32-bit (x86). With Visual Studio: cmake -A Win32")
+endif()
+
+add_library(invaluable SHARED
+    src/hook/dllmain.c
+    src/hook/hook.c
+    src/hook/log.c
+    src/hook/smack_proxy.c
+    src/hooks_table.c
+    src/game/fe_hiscore.c
+)
+
+target_include_directories(invaluable PRIVATE src src/game)
+
+# Build identifier shown in invaluable.log (GitHub Actions passes the commit id).
+set(INV_BUILD_ID "local" CACHE STRING "Build identifier written to the log")
+target_compile_definitions(invaluable PRIVATE INV_BUILD_ID="${INV_BUILD_ID}")
+
+# The DLL stands in for the game's smackw32.dll.
+set_target_properties(invaluable PROPERTIES OUTPUT_NAME "smackw32" PREFIX "")
+
+if(MSVC)
+    # /arch:IA32 = x87 floating point only, matching the original game's maths bit for bit.
+    target_compile_options(invaluable PRIVATE /arch:IA32 /W3)
+    target_compile_definitions(invaluable PRIVATE _CRT_SECURE_NO_WARNINGS)
+    # Static runtime: the DLL needs no Visual C++ redistributable.
+    set_property(TARGET invaluable PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+else()
+    # MSVC only for now: it exports __stdcall functions with the decorated names the game
+    # imports (_SmackOpen@12 etc.). GCC/Clang drop the leading underscore, so the game
+    # would not find them.
+    message(FATAL_ERROR "Build Invaluable with MSVC (Visual Studio 2022, -A Win32).")
+endif()

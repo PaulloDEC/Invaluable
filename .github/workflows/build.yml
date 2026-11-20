@@ -1,0 +1,37 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (32-bit)
+        run: cmake -S . -B build -A Win32 -DINV_BUILD_ID=${{ github.sha }}
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Check exports
+        run: |
+          python -m pip install --quiet pefile
+          python tools/check_exports.py build/Release/smackw32.dll
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item build/Release/smackw32.dll out/
+          Copy-Item invaluable.ini out/
+          Copy-Item INSTALL.txt out/
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: invaluable-hook-dll
+          path: out/

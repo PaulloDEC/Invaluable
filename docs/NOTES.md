@@ -1,0 +1,102 @@
+# Expendable decompilation: notes (stages 1-2)
+
+Target: `go_start.exe` (MSVC 5.0, built 1999-04-27). Always run the original with `-nocputest`.
+
+## Contents of this bundle
+
+| Path | What it is |
+| --- | --- |
+| `tracker/functions.csv` | The function tracker: one row per function, the single record of progress |
+| `tracker/script_opcodes.json` | Script VM opcode number to handler address (428 opcodes, 422 handlers) |
+| `tools/ghidra_scripts/*.java` | Headless Ghidra scripts used to build the project (re-runnable) |
+| `tools/build_tracker.py` | Builds `functions.csv` from the Ghidra export plus pointer and SIMD scans |
+| `tools/peinfo.py`, `funcscan.py`, `strxref.py`, `ahk_decode.py` | Survey tools from the planning stage |
+
+The Ghidra project is a separate zip (`expendable_ghidra_project.zip`). It contains the game binary, so keep it out of any public repository.
+
+## Opening the Ghidra project
+
+1. Install Ghidra **11.4.2** (the version used here; newer versions will upgrade the project on open).
+2. Unzip `expendable_ghidra_project.zip` anywhere. You get `Expendable.gpr` and `Expendable.rep`.
+3. In Ghidra: File > Open Project > choose `Expendable.gpr`, then double-click `go_start.exe`.
+
+## Tracker columns
+
+| Column | Meaning |
+| --- | --- |
+| address, size | Entry point and body size in bytes |
+| module | First-cut module from the address map (core, game, fe, sys, lvl, rnd, net, d3d, snd, flow, crt) |
+| name | Current name (FUN_xxxxxx = not yet identified) |
+| status | unknown / named / decompiled / hooked / verified; skip-crt and skip-thunk are never decompiled |
+| tags | Seam tags (VIEW, TIME, INPUT, RSTATE) added by hand as functions are understood. Automatic: 3DNOW / SSE / MMX (CPU-specific paths, skipped under -nocputest), MEDIA (Miles/Bink/Smacker calls), TIME, INPUT |
+| table | How the function is reached besides direct calls: objBehaviour, table42, scriptop, dataptr (pointer in a data section), codeptr (address stored into a global at runtime) |
+| callers, callees | Direct call/jump counts |
+| imports | Imported APIs called |
+| strings | Up to four strings the function references |
+| notes | Free text; script handlers list their opcode numbers |
+
+## Numbers
+
+| Item | Count |
+| --- | --- |
+| Functions in total | 1,504 |
+| Game functions to decompile | 1,295 (about 489 KB) |
+| MSVC runtime (skip) | 204 |
+| Import thunks (skip) | 5 |
+| Script opcode handlers | 422 (36 KB, median 61 bytes) |
+| Object behaviour handlers (0x49D020) | 117 |
+| Functions over 4 KB | 15 |
+| Functions with 3DNow!/SSE code (skip) | 11 |
+| Functions with no reference found | 54 (mostly small networking routines; probably a COM callback table) |
+
+Coverage: function bodies cover all of the game's code range except about 3 KB, mostly switch tables.
+
+## New findings
+
+- **The game logic is largely script-driven.** `scr_RunObjectScript` (around 0x43ED60) interprets u16 opcodes from each object's script (`obj+0x84` start, `+0x88` end, `+0x90` resume point). Bit 15 is a flag; the low 15 bits index a 440-slot handler table at 0x1C0A700, which `scr_InitOpcodeTable` (0x47A780) fills at level setup. The level `*scr.dta` files are these scripts.
+- The address range 0x464000 to 0x47CC20, provisionally called "flow", is mostly these opcode handlers (421 of its 474 functions). It needs renaming in stage 2.
+- 0x47B880 to 0x47CC07 is not code: it holds DirectInput data-format tables linked from dinput.lib. They are labelled as data in the project.
+- The runtime starts at 0x47CC20 (`__fpmath`).
+
+## Known rough edges
+
+- A few functions have suspiciously small bodies (4 to 16 bytes) where Ghidra split shared code; they are left as found.
+- Most runtime functions are still FUN_ names in the crt module. They are skipped anyway; the common file and string ones are named (stage 2).
+
+# Stage 2: module map and naming
+
+## Module map
+
+| Range | Module | Contents |
+| --- | --- | --- |
+| 0x401000-0x404130 | math | vectors, matrices, angle rotation; sin/cos tables indexed by 16-bit angle (0x1F69C20 / 0x2129C80); the 3DNow! variants |
+| 0x404130-0x40DB20 | core | CPU test, BDF archive, DirectDraw set-up, textures, file loading, config writer, font, random table |
+| 0x40DB20-0x40E040 | input | DirectInput set-up, force feedback |
+| 0x40E040-0x424000 | game | map queries (world units >> 9 = map cell), objects, lighting, HUD, debug displays, level state |
+| 0x424000-0x42E000 | fe | hiscores, saves, timedemo, attract mode, credits, menus |
+| 0x42E000-0x42EBA0 | sys | registry settings, DirectInput devices |
+| 0x42EBA0-0x43FEB0 | lvl | level loading and set-up, object AI helpers, script interpreter loop |
+| 0x43FEB0-0x4421E0 | app | WinMain, window procedure, message pump, config.txt reader |
+| 0x4421E0-0x4537F0 | rnd | world, terrain and model rendering, TMD models |
+| 0x4537F0-0x4538E0 | input | DirectInput mouse |
+| 0x4538E0-0x456000 | net | DirectPlay networking |
+| 0x456000-0x45D290 | d3d | Direct3D back end |
+| 0x45D290-0x460320 | snd | Miles audio, EAX, sound bank, CD/WAV music |
+| 0x460320-0x464260 | fx | effects and particles (provisional) |
+| 0x464260-0x4654D0 | vid | Smacker video walls, Bink FMV |
+| 0x4654D0-0x46F1A0 | flow | restart/continue screens and three large unnamed routines of about 11 KB each (provisional) |
+| 0x46F1A0-0x47B870 | scr | script opcode handlers and their helpers |
+| 0x47B870-0x47CC20 | lib | import thunks, DirectInput data tables |
+
+## Names
+
+- `tracker/names.tsv` holds every hand-assigned name with a confidence rating (sure / likely / guess) and the evidence. `ApplyNames.java` pushes it into Ghidra; `build_tracker.py` copies the rating into the tracker's notes column.
+- Meaningful names: 155 of the 873 non-script game functions (18%): 77 sure, 38 likely, 31 guess, 9 from stage 1.
+- Structural names: 560 (scr_opNNN = script opcode handler, objb_NNN = object behaviour table slot, t42_NN = 42-slot table slot). They say how a function is reached, not what it does.
+- The 25% target was met only if structural names count. The rest of the naming is better done module by module during decompilation, where each function is read properly; forcing guesses now would give misleading names.
+- A spot-check caught one swapped pair: `demo_LoadRec` (0x40AA50) reads misc\game%d.rec and `demo_SaveRec` (0x40AAA0) writes it. So the game has a working demo recorder, which can make new reference demos for testing.
+
+## Other findings
+
+- `cd_PlayTrackWav` (0x4600E0) plays music from `vcd2\%d.wav` or `vcd4\%d.wav`: the game can play its soundtrack from WAV files instead of CD audio. Those folders are not in this archive.
+- `txt_DrawString(string, x, y, colour)` (0x40AC50, 224 callers) is the main text-drawing call; `str_Get(index)` (0x4096B0) returns a string from the language file.
