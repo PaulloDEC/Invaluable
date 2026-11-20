@@ -27,7 +27,7 @@ jobs:
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           $db = Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x86\dumpbin.exe" | Select-Object -First 1
-          Get-ChildItem build -Recurse -Filter core_math.obj | ForEach-Object { & $db.FullName /disasm:nobytes $_.FullName }
+          Get-ChildItem build -Recurse -Include core_math.obj,core_sys.obj,rnd_models.obj | ForEach-Object { & $db.FullName /disasm:nobytes $_.FullName }
 
       - name: Package
         shell: pwsh

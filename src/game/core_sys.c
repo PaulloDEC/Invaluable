@@ -10,6 +10,7 @@
 #include "globals.h"
 #include "game.h"
 #include "crt.h"
+#include "x87.h"
 
 /* Original functions not decompiled yet, called at their addresses. */
 #define orig_dbg_DrawText          ((void (__cdecl *)(const char *, int, int))0x407A40)
