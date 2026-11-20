@@ -222,7 +222,10 @@ Findings:
 - **map_GetHeight** (0x4037A0) reads the 256x256 height map with 9-bit fixed-point coordinates and interpolates across one of the cell's two triangles; the result is height × 32.
 - **pix_Convert*** convert 16-bit images through lookup tables to the display's pixel format (640x480 screens, 256x256 textures; zero stays transparent).
 
-### Batch 3 (9 functions, hooked 2026-11-20)
+### Batch 3 (9 functions, verified 2026-11-20)
+
+Demo check: all six demos identical.
+
 
 - **config** (core_config.c): cfg_GetValue, cfg_ReadConfigTxt, cfg_WriteConfigTxt, d3d_SetDarkType.
 - **core** (core_sys.c): pcx_Load, pcx_LoadPxPages, txt_ResetDefaults, txt_DrawString, fx_LoadPage.
