@@ -4,7 +4,8 @@ usage: python tools/record_demo.py "<game folder>" <level number>
 
 The game starts straight into the level with the original code (hooks off). Play normally;
 press Esc to stop. The recording is saved as misc\\game<N>.rec in the game folder, and
-demo_check.py --all then includes it. (The game itself always saves as misc\\game1.rec; this script renames it.) Afterwards this script replays the recording twice with
+demo_check.py --all then includes it. (The game itself always saves as misc\\game1.rec, the original demo 1; this script renames the
+recording and restores demo 1.) Afterwards this script replays the recording twice with
 the original code to make sure it plays back the same way each time (a recording that doesn't
 is no use as a reference); --no-check skips that.
 
@@ -14,8 +15,10 @@ Levels without a recording yet (the numbers the game uses):
 """
 import argparse
 import os
+import shutil
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import demo_check  # noqa: E402
@@ -54,15 +57,25 @@ def main():
     env["INVALUABLE_RECORD"] = str(args.level)
     env["INVALUABLE_HOOKS"] = "0"
     # The game resets the level number to 1 just before saving, so every recording is written as
-    # misc\game1.rec (the archive's own game1.rec is read first, so that file is otherwise unused).
+    # misc\\game1.rec, which is the original demo 1. Keep that file safe and put it back afterwards.
     saved = os.path.join(folder, "misc", "game1.rec")
-    before = os.path.getmtime(saved) if os.path.exists(saved) else None
-    subprocess.call([os.path.join(folder, "go_start.exe")], cwd=folder, env=env)
-    if not os.path.exists(saved) or os.path.getmtime(saved) == before:
+    backup = saved + ".invaluable-backup"
+    if os.path.exists(saved) and not os.path.exists(backup):
+        shutil.copy2(saved, backup)
+    start = time.time()
+    try:
+        subprocess.call([os.path.join(folder, "go_start.exe")], cwd=folder, env=env)
+        made = os.path.exists(saved) and os.path.getmtime(saved) >= start - 2
+        if made:
+            if os.path.exists(rec):
+                os.remove(rec)
+            os.replace(saved, rec)
+    finally:
+        if os.path.exists(backup):
+            shutil.copy2(backup, saved)
+            os.remove(backup)
+    if not made:
         sys.exit("No recording was saved (see invaluable.log; is the newest smackw32.dll installed?)")
-    if os.path.exists(rec):
-        os.remove(rec)
-    os.replace(saved, rec)
     print("Saved %s" % rec)
 
     if args.no_check:
