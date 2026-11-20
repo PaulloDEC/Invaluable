@@ -20,6 +20,7 @@ add_library(invaluable SHARED
 )
 
 target_include_directories(invaluable PRIVATE src src/game)
+target_link_libraries(invaluable PRIVATE winmm)  # timeGetTime
 
 # Build identifier shown in invaluable.log (GitHub Actions passes the commit id).
 set(INV_BUILD_ID "local" CACHE STRING "Build identifier written to the log")

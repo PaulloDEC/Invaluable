@@ -15,7 +15,6 @@
 #define g_frameDeltaMs    GVAR(int32_t, 0x1C6EA64)  /* elapsed ms, rounded down to 15 ms steps */
 #define g_tickCounter     GVAR(uint32_t, 0x1C0BA40) /* +1 per obj_UpdateAll (logic sub-step) */
 #define g_frameScaling    GVAR(int32_t, 0x536AD4)   /* config.txt FrameScaling */
-#define g_demoMode        GVAR(int32_t, 0x49B834)
 /* screen and projection */
 #define g_screenW         GVAR(float, 0x49B7B8)
 #define g_screenH         GVAR(float, 0x49B7BC)

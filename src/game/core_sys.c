@@ -248,7 +248,7 @@ unsigned int rng_Next(void)
 /* 0x40AA50, 69 bytes. Loads misc\game<g_demoNumber>.rec into the demo buffer. */
 void demo_LoadRec(void)
 {
-    g_demoLength = 0;
+    g_demoTick = 0;
     game_sprintf(g_demoPath, "misc\\game%d.rec", g_demoNumber);
     res_LoadFile(g_demoPath, 1, g_demoBuffer);
     g_demoLength16 = *(uint16_t *)g_demoBuffer;
@@ -258,7 +258,7 @@ void demo_LoadRec(void)
 void demo_SaveRec(void)
 {
     GameFILE *f;
-    *(uint16_t *)g_demoBuffer = (uint16_t)g_demoLength;
+    *(uint16_t *)g_demoBuffer = (uint16_t)g_demoTick;
     game_sprintf(g_demoPath, "misc\\game%d.rec", g_demoNumber);
     f = game_fopen(g_demoPath, "wb");
     /* DEVIATION: the original doesn't check fopen (e.g. a read-only folder) and crashes. */

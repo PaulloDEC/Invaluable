@@ -70,7 +70,7 @@
 #define g_rngIndexDemo  GVAR(uint32_t, 0x1EE2EC0)   /* used instead while a demo plays */
 #define g_demoMode      GVAR(int, 0x49B834)
 #define g_demoNumber    GVAR(int, 0x5320C8)
-#define g_demoLength    GVAR(int, 0x531A44)
+#define g_demoTick      GVAR(uint32_t, 0x531A44)   /* ticks recorded or played; saved as the first word */
 #define g_demoLength16  GVAR(uint16_t, 0x531A48)
 #define g_demoPath      GARR(char, 0x1EE2AC0)
 #define g_demoBuffer    GARR(uint8_t, 0x1EB15A0)    /* 200,000 bytes; first word = length */
