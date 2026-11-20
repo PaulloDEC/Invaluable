@@ -85,7 +85,8 @@ def main():
         played = None
     if played:
         d = demo_check.compare(core(played), core(runs[0]))
-        if d is None:
+        if d is None or d[0] >= len(played):
+            # The last recorded frame is the one where Esc was pressed, so it can't match.
             print("Playback reproduces the recorded play exactly.")
         else:
             n = d[0]
@@ -94,7 +95,7 @@ def main():
             for i in range(max(0, n - 4), min(n + 2, len(played), len(runs[0]))):
                 print("  recorded %s\n  playback %s" % (played[i], runs[0][i]))
             print("Please send %s and %s." % (rec_fp, os.path.join(out, "rec%d_check1.txt" % args.level)))
-    diff = demo_check.compare(runs[0], runs[1])
+    diff = demo_check.compare(core(runs[0]), core(runs[1]))  # dt is wall-clock time in playback
     if diff is None:
         print("GOOD: %d ticks, identical both times. demo_check.py --all will include it." % len(runs[0]))
     else:
