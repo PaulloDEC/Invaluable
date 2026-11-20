@@ -312,3 +312,13 @@ The area tests use the x87 flags directly: "test ah, 1" is true for less-than or
 ### Re-test of batches 3–8 (2026-11-20)
 
 The home runs for batches 3–8 had been pointed at an older copy of the game (with a batch-2 DLL), so they had not tested those batches. All six demos were re-run on the right copy with DLL 081b9ee, which holds batches 1–8: all identical (demo 3 re-run after a keypress during the first run). demo_check.py now stops if it cannot confirm that the DLL comes from the tools' commit (`--any-dll` overrides).
+
+## Plan changes (2026-11-21)
+
+To move faster:
+- Network play is out of scope; the net module will not be decompiled.
+- Code the port replaces anyway (Direct3D, sound, video, probably the frontend) will be understood and documented, not decompiled exactly, and rewritten at the port stage.
+- Code the demos exercise is verified by the demo check alone; the emulator is kept for code the demos never reach. Batches are larger, and the reference demos are being extended with recordings of more levels.
+- Shorter per-batch write-ups.
+
+**Recording demos:** `g_recordLevel` (0x536A74) and `g_skipFrontend` (0x536AD0) are what the game's `-videotape`, `-videotape2..5` switches set (levels 30, 2, 3, 4, 31 only). The DLL sets them from `INVALUABLE_RECORD=<level>`, so `tools/record_demo.py` can record any level. While recording, the game holds each tick to at least 50 ms, and Esc ends the level and saves misc\game<N>.rec. res_LoadFile tries master.bdf first, then loose files, so loose recordings for new levels play back without touching the archive. `demo_check.py --all` picks them up.

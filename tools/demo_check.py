@@ -28,6 +28,21 @@ import time
 DEMOS = [1, 2, 3, 4, 30, 31]
 
 
+def extra_demos(folder):
+    """Demos recorded with tools/record_demo.py: loose misc\game<N>.rec files for other levels."""
+    found = []
+    try:
+        for name in os.listdir(os.path.join(folder, "misc")):
+            low = name.lower()
+            if low.startswith("game") and low.endswith(".rec") and low[4:-4].isdigit():
+                n = int(low[4:-4])
+                if n not in DEMOS and n != 0:
+                    found.append(n)
+    except OSError:
+        pass
+    return sorted(found)
+
+
 def run_game(folder, demo, hooks, out_path, break_tick=None, timeout=1800, off=""):
     env = dict(os.environ)
     env["INVALUABLE_HOOKS_OFF"] = off
@@ -187,7 +202,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("folder", help="game folder containing go_start.exe and Invaluable's smackw32.dll")
     ap.add_argument("--demos", default="30", help="comma-separated demo levels (default: 30, the attract-mode demo)")
-    ap.add_argument("--all", action="store_true", help="all six playable demos (1, 2, 3, 4, 30, 31)")
+    ap.add_argument("--all", action="store_true", help="all playable demos: 1, 2, 3, 4, 30, 31 and any recorded with record_demo.py")
     ap.add_argument("--repeat", action="store_true",
                     help="run the original code twice and compare (is this demo deterministic?)")
     ap.add_argument("--off", default="",
@@ -210,7 +225,7 @@ def main():
         sys.exit(2)
     outdir = os.path.join(folder, "invaluable_test")
     os.makedirs(outdir, exist_ok=True)
-    demos = DEMOS if args.all else [int(d) for d in args.demos.split(",")]
+    demos = DEMOS + extra_demos(folder) if args.all else [int(d) for d in args.demos.split(",")]
 
     ok = True
     if args.selftest:

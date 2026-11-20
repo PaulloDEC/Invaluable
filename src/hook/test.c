@@ -26,6 +26,8 @@
 #define g_frameMode       GVAR(uint8_t, 0x536AB0)  /* 1 = -nolimit, 2 = timedemo */
 #define g_timedemoActive  GVAR(int32_t, 0x536A4C)
 #define g_startLevel      GVAR(int32_t, 0x4A2D34)
+#define g_recordLevel     GVAR(int32_t, 0x536A74)  /* set by -videotape*: record a demo of this level */
+#define g_skipFrontend    GVAR(int32_t, 0x536AD0)  /* set with it: go straight to the level, exit after */
 #define g_tickCounter     GVAR(uint32_t, 0x1C0BA40) /* +1 per obj_UpdateAll call */
 #define g_demoTick        GVAR(uint32_t, 0x531A44)
 #define g_rngIndexDemo    GVAR(uint32_t, 0x1EE2EC0) /* random-table index used in demo modes */
@@ -148,6 +150,14 @@ void test_init(const char *probes_path)
         g_timedemoActive = 1;
         g_startLevel = demo;
         log_printf("test: playing misc\\game%d.rec as a timedemo", demo);
+    }
+    /* The game's own -videotape switches record only levels 30, 2, 3, 4 and 31. This records any
+     * level the same way: straight into the level, Esc ends it, misc\game<N>.rec is written. */
+    demo = test_env_int("INVALUABLE_RECORD", -1);
+    if (demo > 0) {
+        g_recordLevel = demo;
+        g_skipFrontend = 1;
+        log_printf("test: recording level %d to misc\\game%d.rec", demo, demo);
     }
     g_breakTick = test_env_int("INVALUABLE_BREAK", -1);
 
