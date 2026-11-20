@@ -174,4 +174,38 @@
 #define g_sprTotal      GVAR(short, 0x1248F80)
 #define g_sprNext       GVAR(uint8_t *, 0x1241764)
 #define g_sprData       GARR(uint8_t, 0x1241780)
+
+/* --- rnd: TMD parser --- */
+#define g_tmdFile       GARR(uint8_t, 0x536AE0)    /* the TMD file as loaded */
+#define g_tmdObject     GARR(uint8_t, 0x536AEC)    /* its first object table entry */
+#define g_tmdVertTop    GVAR(uintptr_t, 0x536AEC)  /* offsets, made absolute on load */
+#define g_tmdNVerts     GVAR(int, 0x536AF0)
+#define g_tmdNormalTop  GVAR(uintptr_t, 0x536AF4)
+#define g_tmdNNormals   GVAR(int, 0x536AF8)
+#define g_tmdPrimTop    GVAR(uintptr_t, 0x536AFC)
+#define g_tmdNPrims     GVAR(int, 0x536B00)
+#define g_tmdOut        GARR(uint8_t, 0x11F0540)   /* converted model is built here, then copied */
+#define g_tmdLastModel  GVAR(void *, 0x1214F30)
+#define g_modelData     GARR(void *, 0x1B2F620)    /* model id -> converted model (= g_memTableB) */
+#define g_modelExtent   GARR(float, 0x1B2D320)     /* model id -> largest |coordinate| */
+#define k_tmdVertScaleX GVAR(double, 0x216B874)    /* 4/9 */
+#define k_tmdVertScaleY GVAR(double, 0x216B86C)
+#define k_tmdVertScaleZ GVAR(double, 0x216B864)
+#define k_tmdNormScaleX GVAR(float, 0x216B858)     /* 1/4096 */
+#define k_tmdNormScaleY GVAR(float, 0x216B85C)
+#define k_tmdNormScaleZ GVAR(float, 0x216B860)
+#define k_tmdUVScale    GVAR(float, 0x216B7F0)     /* 1/256 (the original has one copy per use, all equal) */
+#define k_tmdThird      GVAR(float, 0x216B7D8)     /* 1/3 */
+#define k_tmdNudge      GVAR(float, 0x216B7B8)     /* 1/512 */
+#define k_tmdChromeVertX GVAR(double, 0x216B8A4)   /* chrome parser's copies: x, y, z at 8-byte steps */
+#define k_tmdChromeNormX GVAR(float, 0x216B898)    /* x, y, z at 4-byte steps */
+#define k_tmdType2VertX GVAR(double, 0x216B8C8)
+#define k_tmdType2NormX GVAR(float, 0x216B8BC)
+#define g_chromePrimKind GARR(uint8_t, 0x1248FA0)  /* per TMD primitive: 1 smooth textured, 2 flat textured, 0 other */
+#define g_chromeNormal  GARR(uint32_t, 0x1274400)  /* last normal seen (left over from a removed loop) */
+#define g_modelDataS    GARR(void *, 0x1B31660)    /* model id -> "D3DS" vertex/normal data (= g_memTableA) */
+#define g_strApplyingChrome      GARR(char, 0x216BC30)
+#define g_strApplyingChromeVerts GARR(char, 0x216BBD0)
+#define g_strApplyingChromeNorms GARR(char, 0x216BBF0)
+#define g_strApplyingChromePrims GARR(char, 0x216BC10)
 #endif

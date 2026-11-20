@@ -67,5 +67,11 @@ void cfg_WriteConfigTxt(void);                                  /* 0x40AF80 */
 
 /* rnd: model list (rnd_models.c) */
 void mdl_LoadModels(void);                                      /* 0x4496D0 */
+void mdl_ParseTMD(char *path, int id, int texBase);            /* 0x449D3C, register args */
+void mdl_ParseTMD_reg(void);                                    /* hook entry for it */
+void mdl_ParseTMDChrome(char *path, int id);                    /* 0x44A9F8, register args */
+void mdl_ParseTMDChrome_reg(void);
+void mdl_ParseTMDType2(char *path, int id, int unused);         /* 0x44AE1C, register args */
+void mdl_ParseTMDType2_reg(void);
 
 #endif

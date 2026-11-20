@@ -253,3 +253,15 @@ Demo check: all six demos identical. Stage 9 is complete.
 Decompiled C calls these functions through the stubs. When they are decompiled themselves, their real entry points need register-argument hooks (or the stubs can be hooked instead, if nothing calls the inner entry directly).
 
 **String literals and res_LoadFile.** bdf_LoadEntry upper-cases the file name in place, so anything passed to res_LoadFile must be writable. Decompiled code uses the game's own string buffers there (e.g. 0x216BC40), never C string literals, which MSVC puts in read-only memory.
+
+## Stage 10: asset loaders
+
+### Batch 5: TMD model parsers (3 functions, hooked 2026-11-20)
+
+- **mdl_ParseTMD** (0x449D3C, about 3.2 KB; the tracker's size was short) converts a PlayStation TMD file into the game's "D3DM" format: counts, vertices (× 4/9) and normals (÷ 4096) as floats, then one record per triangle. TMD primitive codes and their output types: 0x34000609 smooth textured → 1 (56 bytes), 0x24000507 flat textured → 2 (48), 0x30000406 smooth coloured → 6 (32), 0x20000304 flat coloured → 5 (24); anything else stops the conversion ("Unknown primitive in model"). Texture coordinates are bytes ÷ 256 (bit 0 of the tsb word adds 128 to u) and are nudged 1/512 towards the triangle's centre unless the texture page is 0xF. Texture pages come from the tsb bits: 6/7..0xE/0xF → 0..4, 0x16/0x17..0x1A/0x1B → 5..7 (plus the caller's base), 0x1C/0x1D → 0xFF, 0x1E/0x1F → 0x1E. Also records each model's extent (largest |coordinate|). The result is copied with mem_Alloc into g_modelData[id] (0x1B2F620, which is the "pointer table B" that mem_Reset clears).
+- **mdl_ParseTMDChrome** (0x44A9F8) re-reads the TMD and marks chrome on the already-converted model: types 1 → 4 and 2 → 3. Its own vertex/normal conversion into the work buffer is never used. Types 3 and 4 don't advance its pointer, so it relies on running once per model.
+- **mdl_ParseTMDType2** (0x44AE1C) converts vertices and normals only ("D3DS") into g_modelDataS[id] (0x1B31660, "pointer table A").
+
+**Register-argument hooks.** These functions take arguments in eax/edx/ecx. Each hook jumps to a small naked entry (`mdl_ParseTMD_reg` etc.) that pushes the registers and calls the C function, so both the original callers (which call the inner entry with registers) and the cdecl entry stubs (which fall through into it) reach the C code.
+
+**Checked in the emulator against all 3,383 TMD files in the game,** byte for byte (converted model, extent, buffers, header fix-ups): no differences. The C was compiled with clang for x86 and run next to the original code; Python stood in for file loading and sprintf. A deliberate fault was detected in each check. The tools are in tools/emu.
