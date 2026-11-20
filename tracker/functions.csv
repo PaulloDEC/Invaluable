@@ -558,11 +558,11 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x449690,52,rnd,mdl_GetVertex,named,,,10,0,,,"[likely] model array 0x1B31660, 12-byte vertices"
 0x4496D0,1613,rnd,mdl_LoadModels,verified,,,1,7,,tmd\models.dta | CAVE1 | %s\models.dta | TMD\12345678.9AB,[sure] tmd\models.dta
 0x449D30,12,rnd,FUN_00449d30,unknown,,,0,0,,,cdecl entry stub of mdl_ParseTMD (loads eax/edx/ecx from the stack)
-0x449D3C,3250,rnd,mdl_ParseTMD,hooked,,,1,6,,Extent %f | Unknown primitive in model,"register args eax=path, edx=id, ecx=texture base; converts TMD to D3DM"
+0x449D3C,3250,rnd,mdl_ParseTMD,verified,,,1,6,,Extent %f | Unknown primitive in model,"register args eax=path, edx=id, ecx=texture base; converts TMD to D3DM"
 0x44A9F0,8,rnd,FUN_0044a9f0,unknown,,,0,0,,,cdecl entry stub of mdl_ParseTMDChrome (eax/edx)
-0x44A9F8,943,rnd,mdl_ParseTMDChrome,hooked,,,1,3,,Unknown primitive in model | APPLYING CHROME | APPLYING CHROME TO VERTS | APPLYING CHROME TO NORMS,"register args eax=path, edx=id; marks chrome primitives (types 3/4)"
+0x44A9F8,943,rnd,mdl_ParseTMDChrome,verified,,,1,3,,Unknown primitive in model | APPLYING CHROME | APPLYING CHROME TO VERTS | APPLYING CHROME TO NORMS,"register args eax=path, edx=id; marks chrome primitives (types 3/4)"
 0x44AE10,12,rnd,FUN_0044ae10,unknown,,,0,0,,,cdecl entry stub of mdl_ParseTMDType2 (eax/edx/ecx)
-0x44AE1C,469,rnd,mdl_ParseTMDType2,hooked,,,1,2,,,"register args eax=path, edx=id; vertices/normals only (D3DS)"
+0x44AE1C,469,rnd,mdl_ParseTMDType2,verified,,,1,2,,,"register args eax=path, edx=id; vertices/normals only (D3DS)"
 0x44B000,22,rnd,FUN_0044b000,unknown,,,2,0,,,
 0x44B020,549,rnd,FUN_0044b020,unknown,,,129,0,,,
 0x44B260,558,rnd,FUN_0044b260,unknown,,,1,1,,,

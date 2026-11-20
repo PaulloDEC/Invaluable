@@ -256,7 +256,10 @@ Decompiled C calls these functions through the stubs. When they are decompiled t
 
 ## Stage 10: asset loaders
 
-### Batch 5: TMD model parsers (3 functions, hooked 2026-11-20)
+### Batch 5: TMD model parsers (3 functions, verified 2026-11-20)
+
+Demo check: all six demos identical; chrome objects looked right in normal play.
+
 
 - **mdl_ParseTMD** (0x449D3C, about 3.2 KB; the tracker's size was short) converts a PlayStation TMD file into the game's "D3DM" format: counts, vertices (× 4/9) and normals (÷ 4096) as floats, then one record per triangle. TMD primitive codes and their output types: 0x34000609 smooth textured → 1 (56 bytes), 0x24000507 flat textured → 2 (48), 0x30000406 smooth coloured → 6 (32), 0x20000304 flat coloured → 5 (24); anything else stops the conversion ("Unknown primitive in model"). Texture coordinates are bytes ÷ 256 (bit 0 of the tsb word adds 128 to u) and are nudged 1/512 towards the triangle's centre unless the texture page is 0xF. Texture pages come from the tsb bits: 6/7..0xE/0xF → 0..4, 0x16/0x17..0x1A/0x1B → 5..7 (plus the caller's base), 0x1C/0x1D → 0xFF, 0x1E/0x1F → 0x1E. Also records each model's extent (largest |coordinate|). The result is copied with mem_Alloc into g_modelData[id] (0x1B2F620, which is the "pointer table B" that mem_Reset clears).
 - **mdl_ParseTMDChrome** (0x44A9F8) re-reads the TMD and marks chrome on the already-converted model: types 1 → 4 and 2 → 3. Its own vertex/normal conversion into the work buffer is never used. Types 3 and 4 don't advance its pointer, so it relies on running once per model.
