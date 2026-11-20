@@ -145,7 +145,7 @@
 0x42EA80	in_SelectJoystick	guess	unacquires device, sets the poll function pointer 0x4A1EC8
 0x4332D0	ang_TurnTowards	likely	turns a 16-bit angle toward a target by a step
 0x449690	mdl_GetVertex	likely	model array 0x1B31660, 12-byte vertices
-0x4538E0	net_Receive	guess	IDirectPlay Receive loop
+0x4538E0	in_ReadMouse	likely	DirectInput mouse GetDeviceState loop (re-acquires on DIERR_INPUTLOST); writes deltas to 0x546530..
 0x454970	net_EnumPlayers	likely	IDirectPlay::EnumPlayers with callback 0x453B00
 0x453B00	net_PlayerCallback	likely	EnumPlayers callback
 0x4550B0	net_DoNotUse	sure	only prints "DO NOT USE"
@@ -174,3 +174,4 @@
 0x424BE0	demo_StartRecording	likely	sets g_demoMode = 1 and level from 0x536A74
 0x424C60	demo_StartPlayback	likely	sets g_demoMode = 2 (attract-mode demo)
 0x40A6C0	in_ReadPlayerControls	likely	fills the 10 control flags at 0x531A14-0x531A38 for one player
+0x4539C0	in_GetMouseState	sure	copies mouse x/y/z deltas and 4 button flags to the caller

@@ -162,3 +162,22 @@ So logic targets about 70 sub-steps per second in normal play (60 in demos: 3 pe
 ## Probe log
 
 `[probes] log=1` in invaluable.ini writes probes.log: per frame `T` (dt, logic steps actually run, FrameScaling, demo mode), every 300 frames `S` (screen size, configured size, projection centre, sample table values), and `I` whenever player 1's control flags or the mouse values change.
+
+## Probe results (2026-11-20, 1920x1080)
+
+**Timing, confirmed in play.** The logic rate is a steady 66.7 steps per second (one step per 15 ms) in both modes; FrameScaling only changes the frame rate:
+
+| FrameScaling | Frame time | Steps per frame | Frame rate |
+| --- | --- | --- | --- |
+| 1 (default) | 30 ms, every 12th frame 45 ms | 2, then 3 | about 32 fps |
+| 0 | 15 ms, every 24th frame 30 ms | 1, then 2 | about 66 fps |
+
+A port can run logic at exactly 15 ms per step and render at any rate with interpolation.
+
+**Projection.** The game projects straight into real screen pixels: centre 960,540 at 1920x1080, with the same per-depth scale on both axes (recip table 0x1FA9C40: 18.90 / 1.40 / 0.104 at indices 0xD11F / 0xFFFF / 0x12EDF, a geometric series rather than 1/z). So cam_WorldToView itself does not stretch the image; the 16:9 stretch comes from somewhere else (to find: compare screenshots at 1920x1080 and 1440x1080).
+
+**Input.**
+- Keyboard: 10 digital flags per player, stored at player record +0x126..+0x12F as left, right, up, down, fire1-fire6. Strafing is fire2 (Left Shift by default) held with left/right.
+- Joystick axes are turned into the same digital flags when past a threshold (0x5319F8, from Joystick_Sensitivity); codes 0x100+ in `in_IsControlDown`. Mouse buttons are codes 0x126-0x129.
+- Mouse movement comes from `in_ReadMouse` (0x4538E0) as very small per-frame deltas (mostly 0 or +/-1, occasionally 4). Where these become turning is not traced yet (stage 13); the coarse deltas are the likely cause of the twitchy mouse.
+- Nothing in the original control path is analog.
