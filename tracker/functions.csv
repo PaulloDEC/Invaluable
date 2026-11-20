@@ -387,7 +387,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x42FAE0,2002,lvl,FUN_0042fae0,unknown,,,4,5,,,
 0x4302C0,506,lvl,FUN_004302c0,unknown,,,2,4,,,
 0x4304C0,383,lvl,FUN_004304c0,unknown,,,1,5,,,
-0x430640,6603,lvl,lvl_Setup,hooked,,,1,7,,DAMP2,"objects from placement records (0x1B358E0, 0x48 each) and types (0x1BB7A60, 0x44 each) into 0x1B8AE20 (0xB0 each); state blocks 0x1B48940 (0x204 each)"
+0x430640,6603,lvl,lvl_Setup,verified,,,1,7,,DAMP2,"objects from placement records (0x1B358E0, 0x48 each) and types (0x1BB7A60, 0x44 each) into 0x1B8AE20 (0xB0 each); state blocks 0x1B48940 (0x204 each)"
 0x432010,635,lvl,FUN_00432010,unknown,,,6,0,,,
 0x432290,79,lvl,FUN_00432290,unknown,,,2,1,,,
 0x4322E0,876,lvl,FUN_004322e0,unknown,,,1,4,,,

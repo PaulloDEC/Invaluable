@@ -269,7 +269,10 @@ Demo check: all six demos identical; chrome objects looked right in normal play.
 
 **Checked in the emulator against all 3,383 TMD files in the game,** byte for byte (converted model, extent, buffers, header fix-ups): no differences. The C was compiled with clang for x86 and run next to the original code; Python stood in for file loading and sprintf. A deliberate fault was detected in each check. The tools are in tools/emu.
 
-### Batch 6: level setup (hooked 2026-11-20)
+### Batch 6: level setup (verified 2026-11-20)
+
+Demo check: all six demos identical. Stage 10 is complete apart from the texture loader, which moves to stage 16.
+
 
 **lvl_Setup** (0x430640, 6.6 KB) builds the level's object table:
 - placement records at 0x1B358E0 (0x48 bytes each, count 0x1C0A16C), object types at 0x1BB7A60 (0x44 bytes each), objects at 0x1B8AE20 (0xB0 bytes each, 1,024 slots);
