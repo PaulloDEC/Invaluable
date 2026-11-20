@@ -22,6 +22,9 @@ jobs:
           python -m pip install --quiet pefile
           python tools/check_exports.py build/Release/smackw32.dll
 
+      - name: Check the build tag (demo_check.py reads it to show the DLL's commit)
+        run: python -c "import sys; d=open('build/Release/smackw32.dll','rb').read(); i=d.find(b'INVALUABLE_BUILD='); print(d[i:i+57] if i>=0 else 'build tag missing'); sys.exit(i<0)"
+
       - name: Disassemble the maths code (for checking x87 instruction order)
         shell: pwsh
         run: |

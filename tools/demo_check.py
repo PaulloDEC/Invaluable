@@ -138,6 +138,19 @@ def repo_commit():
     return None
 
 
+def log_build(folder):
+    """Fallback for DLLs without a findable tag: the build line the DLL writes to invaluable.log
+    (from the last time the game ran, so it may be stale)."""
+    try:
+        for line in open(os.path.join(folder, "invaluable.log"), errors="replace"):
+            if "Invaluable hook DLL, build " in line:
+                b = line.split("build ", 1)[1].strip()
+                return b if b else None
+    except OSError:
+        pass
+    return None
+
+
 def dll_commit(folder):
     """The commit the installed smackw32.dll was built from (its embedded build tag)."""
     try:
@@ -146,7 +159,7 @@ def dll_commit(folder):
         return None
     i = data.find(b"INVALUABLE_BUILD=")
     if i < 0:
-        return None
+        return log_build(folder)
     return data[i + 17:i + 57].split(b"\0")[0].decode("ascii", "replace")
 
 

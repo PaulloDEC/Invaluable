@@ -16,8 +16,11 @@
 #define INV_BUILD_ID "local"
 #endif
 
-/* Searched for by tools/demo_check.py to show which commit this DLL was built from. */
+/* Searched for by tools/demo_check.py to show which commit this DLL was built from. Read only
+ * through a volatile pointer: when it was used directly, the compiler kept just the part after
+ * the '=' (the part the log uses) and the searchable tag was not in the DLL. */
 const char g_buildTag[] = "INVALUABLE_BUILD=" INV_BUILD_ID;
+const char *volatile g_buildTagPtr = g_buildTag;
 
 #define GAME_TIMESTAMP 0x3725BCD7u /* PE header timestamp of go_start.exe, 1999-04-27 */
 
@@ -134,7 +137,7 @@ static void startup(HMODULE self)
 
     if (ini_int("log", "enabled", 1))
         log_open(logpath);
-    log_printf("Invaluable hook DLL, build %s", g_buildTag + 17);
+    log_printf("Invaluable hook DLL, build %s", g_buildTagPtr + 17);
 
     if (!game_is_expected()) {
         log_printf("Not the expected go_start.exe (1999-04-27 build). No patches or hooks applied.");
