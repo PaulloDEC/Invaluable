@@ -35,3 +35,9 @@ jobs:
         with:
           name: invaluable-hook-dll
           path: out/
+
+      - name: Upload map (for checking compiled code; not needed to play)
+        uses: actions/upload-artifact@v4
+        with:
+          name: invaluable-map
+          path: build/Release/smackw32.map

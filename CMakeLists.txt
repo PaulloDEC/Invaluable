@@ -15,6 +15,8 @@ add_library(invaluable SHARED
     src/hook/probes.c
     src/hooks_table.c
     src/game/fe_hiscore.c
+    src/game/core_math.c
+    src/game/core_sys.c
 )
 
 target_include_directories(invaluable PRIVATE src src/game)
@@ -30,6 +32,8 @@ if(MSVC)
     # /arch:IA32 = x87 floating point only, matching the original game's maths bit for bit.
     target_compile_options(invaluable PRIVATE /arch:IA32 /W3)
     target_compile_definitions(invaluable PRIVATE _CRT_SECURE_NO_WARNINGS)
+    # A map file lets tools check the compiled x87 code against the original's.
+    target_link_options(invaluable PRIVATE /MAP)
     # Static runtime: the DLL needs no Visual C++ redistributable.
     set_property(TARGET invaluable PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 else()
