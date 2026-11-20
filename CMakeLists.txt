@@ -11,6 +11,7 @@ add_library(invaluable SHARED
     src/hook/hook.c
     src/hook/log.c
     src/hook/smack_proxy.c
+    src/hook/test.c
     src/hooks_table.c
     src/game/fe_hiscore.c
 )

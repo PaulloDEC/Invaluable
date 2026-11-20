@@ -109,3 +109,25 @@ Done 2026-11-20.
 - `invaluable.ini`: `[patches] nocputest` (separate from hooks), `[hooks] enabled` master switch, one switch per hook.
 - First hooked functions: `hs_Load` (runs at startup) and `hs_Save` (runs when quitting). Both confirmed in the game: full files read and written.
 - Tracker statuses: decompiled = C written; hooked = running in the game; verified = demo-replay check passes (from stage 4).
+
+# Stage 4: demo playback, the game tick and the replay check
+
+## How the game runs a tick (`game_RunLevel`, 0x421E80)
+
+- Game logic runs exactly once per tick, with no variable time step. The frame limiter only decides how often a tick happens.
+- Frame limiter (GetTickCount): normal play waits at least 15 ms per tick (32 ms when 0x536AD4 is set); network play waits 30 ms; demo playback waits 50 ms (20 ticks per second); timedemo (`g_frameMode` = 2) does not wait at all. The elapsed time is rounded down to a multiple of 15 ms and clamped to 15-499 ms (0x1C6EA64), but only the debug display reads it.
+- For high-framerate rendering this means: keep the tick rate fixed and interpolate drawing between ticks.
+
+## Demos (`misc\game<N>.rec`)
+
+- 200,000 bytes: 2 players x 50,000 ticks of a 16-bit word. Bits 0-9 = up, down, left, right, fire1-6 (the flags at 0x531A14-0x531A38). The first word doubles as the demo length in ticks; ticks start at 1.
+- Input is digital only: an analog control scheme needs its own recording format.
+- `g_demoMode` (0x49B834): 0 normal, 1 recording (`demo_SaveRec` writes the file afterwards), 2 playback. Playback ends when the tick passes the length.
+- Recordings exist for levels 0-4, 30 and 31. -timedemo plays level 31 (the demo2 folder), as fast as possible, then writes timedemo.txt and exits.
+- In demo modes `rng_Next` uses index 0x1EE2EC0 instead of 0x1EE2ECC.
+
+## Replay check
+
+- Environment variables (set by `tools/demo_check.py`): `INVALUABLE_DEMO=<level>` plays that recording as a timedemo; `INVALUABLE_FPLOG=<file>` writes a fingerprint per tick; `INVALUABLE_HOOKS=0|1` overrides the ini; `INVALUABLE_BREAK=<tick>` injects a deliberate fault.
+- The fingerprint is taken at the call to `app_PumpMessages` inside the tick loop (call site 0x422DBB). It records the tick counter (0x1C0BA40), demo tick, both random-table indices, an FNV hash of the first 0x70 bytes of every live object (list 0x1BC1BE0, count 0x1C0A6C4), both player records (0x1C6EB58, 2 x 0x20E bytes) and the camera position and angles.
+- `python tools/demo_check.py <game folder>` compares original code (hooks off) with decompiled code (hooks on). `--selftest` checks the checker; `--all` runs every demo.

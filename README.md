@@ -39,4 +39,10 @@ cmake --build build --config Release
 
 ## Testing
 
-See `INSTALL.txt` (included in the build download).
+Install the DLL as described in `INSTALL.txt` (included in the build download), then from this folder:
+
+```
+python tools/demo_check.py "C:\path\to\game folder"
+```
+
+It plays a recorded demo with the original code and with the decompiled code and reports PASS if every game tick matches. Add `--all` for all seven demos, or `--selftest` to check the checker itself.

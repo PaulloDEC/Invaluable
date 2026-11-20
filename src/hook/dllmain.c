@@ -10,6 +10,7 @@
 #include <windows.h>
 #include "hook.h"
 #include "log.h"
+#include "test.h"
 
 #ifndef INV_BUILD_ID
 #define INV_BUILD_ID "local"
@@ -79,7 +80,9 @@ static void startup(HMODULE self)
     else
         log_printf("patch nocputest: off (invaluable.ini)");
 
-    if (!ini_int("hooks", "enabled", 1)) {
+    test_init(); /* demo test mode and fingerprints (stage 4); does nothing unless asked */
+
+    if (!test_env_int("INVALUABLE_HOOKS", ini_int("hooks", "enabled", 1))) {
         log_printf("All hooks disabled by [hooks] enabled=0: the original code runs.");
         return;
     }
@@ -105,6 +108,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
         DisableThreadLibraryCalls(inst);
         startup(inst);
     } else if (reason == DLL_PROCESS_DETACH) {
+        test_shutdown();
         log_close();
     }
     return TRUE;

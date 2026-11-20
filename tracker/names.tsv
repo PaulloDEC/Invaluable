@@ -73,7 +73,7 @@
 # --- level ---
 0x42EBA0	lvl_LoadFiles	sure	%s\%sobj.dta, obl, cam
 0x430640	lvl_Setup	likely	level names; calls scr_InitOpcodeTable
-0x43F1E0	lvl_CheckPositions	guess	"O:%3d POSITION ERROR"
+0x43F1E0	obj_UpdateAll	likely	once per tick: increments the tick counter 0x1C0BA40, then updates every object in the list at 0x1BC1BE0 (count 0x1C0A6C4)
 # --- app ---
 0x43FEB0	WinMain	sure
 0x440F80	dbg_InfoScreens	guess	"CHEATS ENABLED", "TRIANGLE INFO", "SOUND RAM INFO"
@@ -139,7 +139,7 @@
 0x418290	hud_ShowMessage	likely	formats a message, sets a 200-frame timer
 0x418830	hud_DrawPlayerPanel	guess	per-player text, player records 0x20E bytes at 0x1C6EBC0
 0x419F90	hud_AddScorePopup	guess	formats score values of 250+
-0x421E80	game_InitLevelState	guess	resets many globals, misc\table.rnd, "LEVEL:%d MAX"
+0x421E80	game_RunLevel	likely	loads and sets up a level, then runs the per-tick loop: frame limiter (GetTickCount), input, demo record/playback, updates
 0x41E9F0	game_UpdatePlayers	guess	loops over players (count at 0x49E158)
 0x42ADE0	fe_SelectLevel	guess	steps a 1-10 selection with left/right
 0x42EA80	in_SelectJoystick	guess	unacquires device, sets the poll function pointer 0x4A1EC8
@@ -169,3 +169,8 @@
 0x47CE30	_fclose	sure	closes the FILE* from _fopen
 0x47CC80	_sprintf	sure	(buf, format, ...)
 0x47CD20	_exit	likely	called with 0 after fatal message boxes
+# --- stage 4: demo playback and the game tick ---
+0x424B40	game_StartArcade	sure	resets player state, level = start level (0x4A2D34); in timedemo mode starts demo playback (g_demoMode = 2)
+0x424BE0	demo_StartRecording	likely	sets g_demoMode = 1 and level from 0x536A74
+0x424C60	demo_StartPlayback	likely	sets g_demoMode = 2 (attract-mode demo)
+0x40A6C0	in_ReadPlayerControls	likely	fills the 10 control flags at 0x531A14-0x531A38 for one player

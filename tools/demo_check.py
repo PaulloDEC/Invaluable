@@ -1,0 +1,129 @@
+"""Invaluable demo-replay check (plan stage 4).
+
+Plays the game's recorded demos with the original code and with the decompiled code,
+records a fingerprint of the game state every tick, and reports whether the two runs match.
+Only the Python standard library is needed.
+
+usage (from the repository folder):
+    python tools/demo_check.py "C:\\Games\\Expendable test"            # demo 0, hooks off vs on
+    python tools/demo_check.py "C:\\Games\\Expendable test" --all      # all seven demos
+    python tools/demo_check.py "C:\\Games\\Expendable test" --selftest # check the checker itself
+
+The game folder must contain Invaluable's smackw32.dll (see INSTALL.txt).
+Each run plays the demo with no frame cap and quits by itself; don't touch the game window.
+"""
+import argparse
+import os
+import subprocess
+import sys
+import time
+
+DEMOS = [0, 1, 2, 3, 4, 30, 31]  # levels that have misc\game<N>.rec
+
+
+def run_game(folder, demo, hooks, out_path, break_tick=None, timeout=1800):
+    env = dict(os.environ)
+    env["INVALUABLE_DEMO"] = str(demo)
+    env["INVALUABLE_HOOKS"] = "1" if hooks else "0"
+    env["INVALUABLE_FPLOG"] = out_path
+    env.pop("INVALUABLE_BREAK", None)
+    if break_tick is not None:
+        env["INVALUABLE_BREAK"] = str(break_tick)
+    if os.path.exists(out_path):
+        os.remove(out_path)
+    start = time.time()
+    proc = subprocess.Popen([os.path.join(folder, "go_start.exe")], cwd=folder, env=env)
+    try:
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        return None, "timed out after %d s" % timeout
+    secs = time.time() - start
+    if not os.path.exists(out_path):
+        return None, "no fingerprint file (is Invaluable's smackw32.dll installed? see invaluable.log)"
+    with open(out_path) as f:
+        lines = [l.rstrip("\n") for l in f]
+    return lines, "%d ticks in %.0f s" % (len(lines), secs)
+
+
+def compare(a, b):
+    """Returns None if identical, else (line number, line a, line b)."""
+    for i, (x, y) in enumerate(zip(a, b)):
+        if x != y:
+            return i + 1, x, y
+    if len(a) != len(b):
+        i = min(len(a), len(b))
+        return i + 1, a[i] if i < len(a) else "(end)", b[i] if i < len(b) else "(end)"
+    return None
+
+
+def describe(diff):
+    n, x, y = diff
+    fx = dict(p.split("=", 1) for p in x.split() if "=" in p)
+    fy = dict(p.split("=", 1) for p in y.split() if "=" in p)
+    fields = [k for k in fx if fx.get(k) != fy.get(k)] or ["length"]
+    return ("first difference at line %d (fields: %s)\n      A: %s\n      B: %s"
+            % (n, ", ".join(fields), x, y))
+
+
+def one(folder, outdir, demo, label_a, kw_a, label_b, kw_b):
+    pa = os.path.join(outdir, "demo%d_%s.txt" % (demo, label_a))
+    pb = os.path.join(outdir, "demo%d_%s.txt" % (demo, label_b))
+    print("demo %d:" % demo)
+    a, msg = run_game(folder, demo, out_path=pa, **kw_a)
+    print("  %-6s %s" % (label_a, msg))
+    if a is None:
+        return False
+    b, msg = run_game(folder, demo, out_path=pb, **kw_b)
+    print("  %-6s %s" % (label_b, msg))
+    if b is None:
+        return False
+    if len(a) < 10:
+        print("  FAIL: hardly any ticks recorded; the demo did not play")
+        return False
+    diff = compare(a, b)
+    if diff is None:
+        print("  MATCH: %d ticks identical" % len(a))
+        return True
+    print("  DIFFERENT: " + describe(diff))
+    return False
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("folder", help="game folder containing go_start.exe and Invaluable's smackw32.dll")
+    ap.add_argument("--demos", default="0", help="comma-separated demo levels (default: 0)")
+    ap.add_argument("--all", action="store_true", help="all seven demos")
+    ap.add_argument("--selftest", action="store_true",
+                    help="check the checker: hooks off twice must match, and a deliberate fault must be caught")
+    args = ap.parse_args()
+
+    folder = os.path.abspath(args.folder)
+    if not os.path.exists(os.path.join(folder, "go_start.exe")):
+        sys.exit("go_start.exe not found in " + folder)
+    outdir = os.path.join(folder, "invaluable_test")
+    os.makedirs(outdir, exist_ok=True)
+    demos = DEMOS if args.all else [int(d) for d in args.demos.split(",")]
+
+    ok = True
+    if args.selftest:
+        demo = demos[0]
+        print("Self-test 1: original code twice; the runs must match.")
+        ok &= one(folder, outdir, demo, "off1", dict(hooks=False), "off2", dict(hooks=False))
+        print("Self-test 2: deliberate fault at tick 500; the runs must differ.")
+        caught = not one(folder, outdir, demo, "off", dict(hooks=False),
+                         "fault", dict(hooks=False, break_tick=500))
+        print("  " + ("OK: the fault was caught" if caught else "FAIL: the fault was NOT caught"))
+        ok &= caught
+    else:
+        print("Comparing original code (off) with decompiled code (on).")
+        for demo in demos:
+            ok &= one(folder, outdir, demo, "off", dict(hooks=False), "on", dict(hooks=True))
+
+    print()
+    print("RESULT: " + ("PASS" if ok else "FAIL") + "   (fingerprints in %s)" % outdir)
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()

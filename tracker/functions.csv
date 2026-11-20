@@ -78,7 +78,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x40A530,81,core,FUN_0040a530,unknown,,,9,0,,,
 0x40A590,207,core,FUN_0040a590,unknown,,,2,0,,,
 0x40A660,81,core,FUN_0040a660,unknown,,,2,0,,,
-0x40A6C0,459,core,FUN_0040a6c0,unknown,,,6,1,,,
+0x40A6C0,459,core,in_ReadPlayerControls,named,,,6,1,,,[likely] fills the 10 control flags at 0x531A14-0x531A38 for one player
 0x40A890,305,core,FUN_0040a890,unknown,,,5,3,,,
 0x40A9D0,114,core,FUN_0040a9d0,unknown,,,2,3,,,
 0x40AA50,69,core,demo_LoadRec,named,,,2,2,,misc\game%d.rec,"[sure] loads misc\game%d.rec (200,000 bytes) through res_LoadFile"
@@ -305,17 +305,17 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x421310,512,game,FUN_00421310,unknown,,,3,0,,,
 0x421510,1166,game,FUN_00421510,unknown,,,1,8,,,
 0x4219A0,1246,game,dbg_MemoryReport,named,,,4,38,SetCursor,%d AT %f | %d BYTES,"[guess] ""%d AT %f"", ""%d BYTES"""
-0x421E80,9772,game,game_InitLevelState,named,TIME,,1,119,GetTickCount SetCursor,misc\table.rnd | LEVEL:%d MAX %d                          | NUM OBJ:%d   NUM OBLIST:%d | NEW_CAM STUFF,"[guess] resets many globals, misc\table.rnd, ""LEVEL:%d MAX"""
+0x421E80,9772,game,game_RunLevel,named,TIME,,1,119,GetTickCount SetCursor,misc\table.rnd | LEVEL:%d MAX %d                          | NUM OBJ:%d   NUM OBLIST:%d | NEW_CAM STUFF,"[likely] loads and sets up a level, then runs the per-tick loop: frame limiter (GetTickCount), input, demo record/playback, updates"
 0x4244B0,148,fe,FUN_004244b0,unknown,,,1,0,,,
 0x424550,175,fe,FUN_00424550,unknown,,,1,0,,,
 0x424600,204,fe,FUN_00424600,unknown,,,3,2,,,
 0x4246D0,337,fe,FUN_004246d0,unknown,,,1,2,,,
 0x424830,555,fe,FUN_00424830,unknown,,,1,1,,BOYO ONE        | BOYO ZERO       ,
-0x424A60,97,fe,hs_Load,hooked,,,1,3,,misc\hiscores.dta | misc\savegame.dta,"[sure] freads misc\hiscores.dta (100x8) and misc\savegame.dta (8x0x2C) | hooked 2026-11-20: called at startup / on quit, full files read and written"
-0x424AD0,97,fe,hs_Save,hooked,,,1,3,,misc\hiscores.dta | misc\savegame.dta,"[sure] fwrites misc\hiscores.dta and misc\savegame.dta | hooked 2026-11-20: called at startup / on quit, full files read and written"
-0x424B40,145,fe,FUN_00424b40,unknown,,,2,1,,,
-0x424BE0,128,fe,FUN_00424be0,unknown,,,1,0,,,
-0x424C60,123,fe,FUN_00424c60,unknown,,,1,0,,,
+0x424A60,97,fe,hs_Load,hooked,,,1,3,,misc\hiscores.dta | misc\savegame.dta,[sure] freads misc\hiscores.dta (100x8) and misc\savegame.dta (8x0x2C)
+0x424AD0,97,fe,hs_Save,hooked,,,1,3,,misc\hiscores.dta | misc\savegame.dta,[sure] fwrites misc\hiscores.dta and misc\savegame.dta
+0x424B40,145,fe,game_StartArcade,named,,,2,1,,,"[sure] resets player state, level = start level (0x4A2D34); in timedemo mode starts demo playback (g_demoMode = 2)"
+0x424BE0,128,fe,demo_StartRecording,named,,,1,0,,,[likely] sets g_demoMode = 1 and level from 0x536A74
+0x424C60,123,fe,demo_StartPlayback,named,,,1,0,,,[likely] sets g_demoMode = 2 (attract-mode demo)
 0x424CE0,175,fe,td_WriteReport,named,,,1,5,,Expendable Timedemo Report Total Time - %d Seconds Gameframes - %d Lowest FPS -  | timedemo.txt | Expendable Timedemo Report  --------------------------  Running at  - %d x %d x ,[sure] timedemo.txt
 0x424D90,296,fe,FUN_00424d90,unknown,,,1,1,,,
 0x424EC0,789,fe,FUN_00424ec0,unknown,,,23,4,,,
@@ -482,7 +482,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x43EAF0,606,lvl,FUN_0043eaf0,unknown,,dataptr,0,6,,,
 0x43ED50,321,lvl,scr_RunObjectScript,named,,,1,0,,,
 0x43EEA0,822,lvl,FUN_0043eea0,unknown,,,1,1,,,
-0x43F1E0,3087,lvl,lvl_CheckPositions,named,,,1,45,,O:%3d  POSITION ERROR,"[guess] ""O:%3d POSITION ERROR"""
+0x43F1E0,3087,lvl,obj_UpdateAll,named,,,1,45,,O:%3d  POSITION ERROR,"[likely] once per tick: increments the tick counter 0x1C0BA40, then updates every object in the list at 0x1BC1BE0 (count 0x1C0A6C4)"
 0x43FE60,64,lvl,FUN_0043fe60,unknown,,,2,1,,,
 0x43FEA0,5,lvl,FUN_0043fea0,unknown,,,1,0,,,
 0x43FEB0,4297,app,WinMain,named,,,1,69,CreateWindowExA GetStockObject GetSystemMetrics LoadCursorFromFileA LoadIconA RegisterClassA SetCursor UpdateWindow WinExec,EXP_ICON | Expendable | config.dat | misc\pointer.cur,[sure]
