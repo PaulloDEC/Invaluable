@@ -123,11 +123,12 @@ Done 2026-11-20.
 - 200,000 bytes: 2 players x 50,000 ticks of a 16-bit word. Bits 0-9 = up, down, left, right, fire1-6 (the flags at 0x531A14-0x531A38). The first word doubles as the demo length in ticks; ticks start at 1.
 - Input is digital only: an analog control scheme needs its own recording format.
 - `g_demoMode` (0x49B834): 0 normal, 1 recording (`demo_SaveRec` writes the file afterwards), 2 playback. Playback ends when the tick passes the length.
-- Recordings exist for levels 0-4, 30 and 31. -timedemo plays level 31 (the demo2 folder), as fast as possible, then writes timedemo.txt and exits.
+- Recordings exist for levels 0-4, 30 and 31. Level numbers index the name table at 0x4A2388 (6 bytes each): 0 CAVE1 (cut, files missing, so game0.rec is unplayable), 1 CITY1, 2 EVAC1, 3 ROOF1, 4 CITY3, ... 30 DEMO1, 31 DEMO2. Entries 22 onwards are mostly DAMP2 placeholders, apart from 25 (NETO2) and 30-31.
+- The attract mode always plays level 30 (`demo_StartPlayback`). -timedemo plays level 31 as fast as possible, then writes timedemo.txt and exits.
 - In demo modes `rng_Next` uses index 0x1EE2EC0 instead of 0x1EE2ECC.
 
 ## Replay check
 
 - Environment variables (set by `tools/demo_check.py`): `INVALUABLE_DEMO=<level>` plays that recording as a timedemo; `INVALUABLE_FPLOG=<file>` writes a fingerprint per tick; `INVALUABLE_HOOKS=0|1` overrides the ini; `INVALUABLE_BREAK=<tick>` injects a deliberate fault.
 - The fingerprint is taken at the call to `app_PumpMessages` inside the tick loop (call site 0x422DBB). It records the tick counter (0x1C0BA40), demo tick, both random-table indices, an FNV hash of the first 0x70 bytes of every live object (list 0x1BC1BE0, count 0x1C0A6C4), both player records (0x1C6EB58, 2 x 0x20E bytes) and the camera position and angles.
-- `python tools/demo_check.py <game folder>` compares original code (hooks off) with decompiled code (hooks on). `--selftest` checks the checker; `--all` runs every demo.
+- `python tools/demo_check.py <game folder>` compares original code (hooks off) with decompiled code (hooks on). `--selftest` checks the checker; `--all` runs every playable demo (1-4, 30, 31). The default is demo 30.

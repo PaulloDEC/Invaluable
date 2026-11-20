@@ -2,7 +2,8 @@
  *
  * Controlled by environment variables, which tools/demo_check.py sets for each run:
  *   INVALUABLE_DEMO=<level>   play misc\game<level>.rec as a timedemo (no frame cap) and exit.
- *                             Recordings exist for levels 0-4, 30 and 31 (31 = the -timedemo one).
+ *                             Playable recordings: levels 1-4, 30 and 31 (31 = the -timedemo one).
+ *                             game0.rec is for CAVE1, a cut level whose files are missing.
  *   INVALUABLE_FPLOG=<path>   write one state fingerprint per game tick to this file.
  *   INVALUABLE_HOOKS=0|1      overrides [hooks] enabled in invaluable.ini.
  *   INVALUABLE_BREAK=<tick>   deliberately disturb the game state at this tick, to prove

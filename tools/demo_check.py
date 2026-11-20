@@ -5,8 +5,8 @@ records a fingerprint of the game state every tick, and reports whether the two 
 Only the Python standard library is needed.
 
 usage (from the repository folder):
-    python tools/demo_check.py "C:\\Games\\Expendable test"            # demo 0, hooks off vs on
-    python tools/demo_check.py "C:\\Games\\Expendable test" --all      # all seven demos
+    python tools/demo_check.py "C:\\Games\\Expendable test"            # demo 30, hooks off vs on
+    python tools/demo_check.py "C:\\Games\\Expendable test" --all      # all six playable demos
     python tools/demo_check.py "C:\\Games\\Expendable test" --selftest # check the checker itself
 
 The game folder must contain Invaluable's smackw32.dll (see INSTALL.txt).
@@ -18,7 +18,10 @@ import subprocess
 import sys
 import time
 
-DEMOS = [0, 1, 2, 3, 4, 30, 31]  # levels that have misc\game<N>.rec
+# Levels whose misc\game<N>.rec can be played. game0.rec also exists, but level 0 is CAVE1,
+# a cut level whose files are not in the game, so it fails with "Missing File loadscr\CAVE.p16".
+# 1 CITY1, 2 EVAC1, 3 ROOF1, 4 CITY3, 30 DEMO1 (the attract-mode demo), 31 DEMO2 (-timedemo).
+DEMOS = [1, 2, 3, 4, 30, 31]
 
 
 def run_game(folder, demo, hooks, out_path, break_tick=None, timeout=1800):
@@ -92,8 +95,8 @@ def one(folder, outdir, demo, label_a, kw_a, label_b, kw_b):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("folder", help="game folder containing go_start.exe and Invaluable's smackw32.dll")
-    ap.add_argument("--demos", default="0", help="comma-separated demo levels (default: 0)")
-    ap.add_argument("--all", action="store_true", help="all seven demos")
+    ap.add_argument("--demos", default="30", help="comma-separated demo levels (default: 30, the attract-mode demo)")
+    ap.add_argument("--all", action="store_true", help="all six playable demos (1, 2, 3, 4, 30, 31)")
     ap.add_argument("--selftest", action="store_true",
                     help="check the checker: hooks off twice must match, and a deliberate fault must be caught")
     args = ap.parse_args()
