@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Window mode: `[window] windowed=1` makes the game open a normal centred window (size set by `width`/`height`) instead of a borderless window covering the desktop. Needs dgVoodoo set to Windowed.
 - Wishlist probes (stage 4b): `[probes] log=1` writes probes.log with per-frame timing, screen and projection values, and control input.
 - Demo-replay check (stage 4): test mode plays any recorded demo with no frame cap and writes a per-tick state fingerprint; `tools/demo_check.py` compares original and decompiled code and reports the first difference. Self-test passed on demo 30.
 - Hook DLL (stage 3): loads as a smackw32.dll proxy, checks the game build, installs hooks listed in `src/hooks_table.c`, reads `invaluable.ini`, writes `invaluable.log`.

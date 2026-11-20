@@ -2,7 +2,7 @@
  *
  * Runs when go_start.exe loads smackw32.dll, before the game's WinMain:
  *   1. checks this is the expected go_start.exe build
- *   2. applies small patches (e.g. skip the broken CPU test)
+ *   2. applies small patches (e.g. skip the broken CPU test, optional window mode)
  *   3. installs every hook that invaluable.ini doesn't turn off
  */
 #include <stdio.h>
@@ -51,6 +51,55 @@ static void patch_nocputest(void)
     log_printf("patch nocputest: %s", hook_patch_bytes(0x440853, patch, 1) ? "applied" : "FAILED");
 }
 
+/* Window mode. The game creates a borderless WS_POPUP window the size of the whole
+ * desktop at 0,0 (0x43FF41: call [CreateWindowExA]), so even with dgVoodoo set to
+ * windowed it covers the screen. This replaces that call with one that creates a
+ * normal, centred window of the size set in invaluable.ini. Needs dgVoodoo in windowed
+ * mode: without it, DirectDraw still takes over the whole screen. */
+static int g_winW = 1280, g_winH = 720;
+
+static HWND WINAPI win_CreateWindowExA(DWORD exStyle, LPCSTR cls, LPCSTR name, DWORD style,
+                                       int x, int y, int w, int h, HWND parent, HMENU menu,
+                                       HINSTANCE inst, LPVOID param)
+{
+    RECT r = { 0, 0, 0, 0 }, work;
+    (void)style; (void)x; (void)y; (void)w; (void)h;
+    style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE;
+    r.right = g_winW;
+    r.bottom = g_winH;
+    AdjustWindowRectEx(&r, style, FALSE, exStyle);
+    w = r.right - r.left;
+    h = r.bottom - r.top;
+    if (!SystemParametersInfoA(SPI_GETWORKAREA, 0, &work, 0))
+        SetRect(&work, 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+    x = work.left + ((work.right - work.left) - w) / 2;
+    y = work.top + ((work.bottom - work.top) - h) / 2;
+    if (x < work.left) x = work.left;
+    if (y < work.top) y = work.top;
+    log_printf("window: %dx%d client area at %d,%d", g_winW, g_winH, x, y);
+    return CreateWindowExA(exStyle, cls, name, style, x, y, w, h, parent, menu, inst, param);
+}
+
+static void patch_windowed(int width, int height)
+{
+    static const BYTE expect[6] = { 0xFF, 0x15, 0x78, 0x71, 0x48, 0x00 }; /* call [CreateWindowExA] */
+    BYTE patch[6];
+    int32_t rel = (int32_t)((uintptr_t)win_CreateWindowExA - (0x43FF41 + 5));
+    if (width >= 320 && height >= 200) {
+        g_winW = width;
+        g_winH = height;
+    }
+    if (!hook_check_bytes(0x43FF41, expect, 6)) {
+        log_printf("patch windowed: SKIPPED, unexpected bytes");
+        return;
+    }
+    patch[0] = 0xE8; /* call rel32 to our function (same stdcall signature), then nop */
+    memcpy(patch + 1, &rel, 4);
+    patch[5] = 0x90;
+    log_printf("patch windowed: %s (%dx%d)", hook_patch_bytes(0x43FF41, patch, 6) ? "applied" : "FAILED",
+               g_winW, g_winH);
+}
+
 static void startup(HMODULE self)
 {
     char logpath[MAX_PATH];
@@ -79,6 +128,8 @@ static void startup(HMODULE self)
         patch_nocputest();
     else
         log_printf("patch nocputest: off (invaluable.ini)");
+    if (ini_int("window", "windowed", 0))
+        patch_windowed(ini_int("window", "width", 1280), ini_int("window", "height", 720));
 
     {
         /* demo test mode and fingerprints (stage 4), probes (stage 4b); off unless asked for */
