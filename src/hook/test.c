@@ -28,6 +28,8 @@
 #define g_startLevel      GVAR(int32_t, 0x4A2D34)
 #define g_recordLevel     GVAR(int32_t, 0x536A74)  /* set by -videotape*: record a demo of this level */
 #define g_skipFrontend    GVAR(int32_t, 0x536AD0)  /* set with it: go straight to the level, exit after */
+
+static int g_fpTiming; /* INVALUABLE_FPTIMING: add frame time and demo mode to fingerprints */
 #define g_tickCounter     GVAR(uint32_t, 0x1C0BA40) /* +1 per obj_UpdateAll call */
 #define g_demoTick        GVAR(uint32_t, 0x531A44)
 #define g_rngIndexDemo    GVAR(uint32_t, 0x1EE2EC0) /* random-table index used in demo modes */
@@ -103,8 +105,11 @@ static void probe(void)
         }
     }
 
-    fprintf(g_fp, "t=%u d=%u rng=%u/%u obj=%d:%08X plr=%08X cam=%08X\n",
+    fprintf(g_fp, "t=%u d=%u rng=%u/%u obj=%d:%08X plr=%08X cam=%08X",
             g_tickCounter, g_demoTick, g_rngIndexDemo, g_rngIndex, n, hobj, hplr, hcam);
+    if (g_fpTiming) /* record_demo.py: frame time and mode, to see why a recording drifts */
+        fprintf(g_fp, " dt=%d mode=%d", GVAR(int32_t, 0x1C6EA64), GVAR(int32_t, 0x49B834));
+    fputc('\n', g_fp);
     if ((++g_lines & 255) == 0)
         fflush(g_fp);
 
@@ -160,6 +165,7 @@ void test_init(const char *probes_path)
         log_printf("test: recording level %d to misc\\game%d.rec", demo, demo);
     }
     g_breakTick = test_env_int("INVALUABLE_BREAK", -1);
+    g_fpTiming = test_env_int("INVALUABLE_FPTIMING", 0);
 
     if (GetEnvironmentVariableA("INVALUABLE_FPLOG", path, sizeof path) && path[0]) {
         g_fp = fopen(path, "w");

@@ -46,6 +46,11 @@ def main():
     env = dict(os.environ)
     for k in ("INVALUABLE_DEMO", "INVALUABLE_FPLOG", "INVALUABLE_BREAK", "INVALUABLE_HOOKS_OFF"):
         env.pop(k, None)
+    out = os.path.join(folder, "invaluable_test")
+    os.makedirs(out, exist_ok=True)
+    rec_fp = os.path.join(out, "rec%d_record.txt" % args.level)
+    env["INVALUABLE_FPLOG"] = rec_fp      # fingerprints of the recording run itself, so playback
+    env["INVALUABLE_FPTIMING"] = "1"      # can be compared with what was actually played
     env["INVALUABLE_RECORD"] = str(args.level)
     env["INVALUABLE_HOOKS"] = "0"
     # The game resets the level number to 1 just before saving, so every recording is written as
@@ -63,8 +68,7 @@ def main():
     if args.no_check:
         return
     print("\nChecking that it plays back the same way twice (original code; leave the PC alone)...")
-    out = os.path.join(folder, "invaluable_test")
-    os.makedirs(out, exist_ok=True)
+    os.environ["INVALUABLE_FPTIMING"] = "1"
     runs = []
     for i in (1, 2):
         lines, msg = demo_check.run_game(folder, args.level, False,
@@ -73,6 +77,23 @@ def main():
         if lines is None:
             sys.exit("Playback failed.")
         runs.append(lines)
+    # Does playback reproduce what was played? Compare the game state, not the timing fields.
+    core = lambda ls: [l.split(" dt=")[0] for l in ls]
+    try:
+        played = [l.rstrip("\n") for l in open(rec_fp) if not l.startswith("#")]
+    except OSError:
+        played = None
+    if played:
+        d = demo_check.compare(core(played), core(runs[0]))
+        if d is None:
+            print("Playback reproduces the recorded play exactly.")
+        else:
+            n = d[0]
+            print("NOTE: playback follows the recorded play only up to tick %d (of %d recorded, %d played back)."
+                  % (n - 1, len(played), len(runs[0])))
+            for i in range(max(0, n - 4), min(n + 2, len(played), len(runs[0]))):
+                print("  recorded %s\n  playback %s" % (played[i], runs[0][i]))
+            print("Please send %s and %s." % (rec_fp, os.path.join(out, "rec%d_check1.txt" % args.level)))
     diff = demo_check.compare(runs[0], runs[1])
     if diff is None:
         print("GOOD: %d ticks, identical both times. demo_check.py --all will include it." % len(runs[0]))
