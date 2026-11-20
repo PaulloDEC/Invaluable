@@ -180,6 +180,7 @@ def show_versions(folder):
             print("       is older than your pull (download the newest from Actions) or you haven't")
             print("       pulled the latest changes.")
     print()
+    return tools, dll
 
 
 def main():
@@ -191,6 +192,8 @@ def main():
                     help="run the original code twice and compare (is this demo deterministic?)")
     ap.add_argument("--off", default="",
                     help="comma-separated hook names to switch off in the decompiled run (for narrowing down a difference)")
+    ap.add_argument("--any-dll", action="store_true",
+                    help="run even if the DLL's commit cannot be confirmed or differs from the tools'")
     ap.add_argument("--selftest", action="store_true",
                     help="check the checker: hooks off twice must match, and a deliberate fault must be caught")
     args = ap.parse_args()
@@ -198,7 +201,13 @@ def main():
     folder = os.path.abspath(args.folder)
     if not os.path.exists(os.path.join(folder, "go_start.exe")):
         sys.exit("go_start.exe not found in " + folder)
-    show_versions(folder)
+    tools, dll = show_versions(folder)
+    if not args.any_dll and (dll is None or (tools and dll not in ("local", tools))):
+        print()
+        print("STOPPED: this is not the DLL from the tools' commit (or its commit can't be read), so")
+        print("the test may not be testing the latest code. Check the game folder path and copy in the")
+        print("newest smackw32.dll from GitHub Actions, or add --any-dll to run anyway.")
+        sys.exit(2)
     outdir = os.path.join(folder, "invaluable_test")
     os.makedirs(outdir, exist_ok=True)
     demos = DEMOS if args.all else [int(d) for d in args.demos.split(",")]

@@ -301,10 +301,14 @@ Handlers 0–30 include: end of script (0), yield (1), jump-and-yield (3), wait 
 
 ### Batch 8: opcodes 31–75 (verified 2026-11-20)
 
-Demo check: demo 30 identical.
+Demo check: all six demos identical (DLL 081b9ee, local game copy).
 
 Handlers 31–75 include: turning by the object's turn speed (+0x44) or towards angles in the state block (32–43), area tests on the players (46 either player inside, 47 both inside, 66 not both inside; areas are four halved words, far edges exclusive), energy tests and changes (48–50, 64, 74; +0x34 is energy, +0x30 its maximum, 30000 means "unlimited"), the state's own area and a player test against it (52, 56; there the far edges are inclusive and +0x198 chooses the player), loop counter 0 set to a random value, added to and compared (53–55), a linear move of obj +0x80/+0x84/+0x88 over n steps that re-runs itself using the +0xD8 step counter (59), a camera-related target at 0x1D09700 or 0x1C6C5A8 switched on by 0x532170 (60–62), "alert" (+0x7C = 16) for an object or every live object in its group (63), and four game flags at 0x11E0243 (69–72). Opcode 352 shares op 75's handler.
 
 The area tests use the x87 flags directly: "test ah, 1" is true for less-than or unordered, "test ah, 0x41" for less-or-equal or unordered. A NaN position passes the far-edge tests but fails the near-edge ones, so it never counts as inside; the C still has to match the exact tests. It uses `lt`/`le` helpers written as `!(a >= b)` / `!(a > b)` so that NaN behaves the same.
 
 **Checked in the emulator:** each handler on 60 random states (2,700 runs), with operands, player positions and energies placed on the area edges and comparison values so both outcomes of every test occur; the interpreter on 200 random scripts that now include 22 of the new opcodes. Deliberate faults in 18 handlers were caught; the first round of faults showed that random inputs almost never hit the edges, which is why the inputs are now shaped. Not comparable in the emulator: op 73 calls the sound code, which returns early there (checked by reading the instructions), and some runs of 45 and 67 (they call path functions that crash on random data in both versions).
+
+### Re-test of batches 3–8 (2026-11-20)
+
+The home runs for batches 3–8 had been pointed at an older copy of the game (with a batch-2 DLL), so they had not tested those batches. All six demos were re-run on the right copy with DLL 081b9ee, which holds batches 1–8: all identical (demo 3 re-run after a keypress during the first run). demo_check.py now stops if it cannot confirm that the DLL comes from the tools' commit (`--any-dll` overrides).
