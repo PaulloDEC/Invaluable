@@ -11,7 +11,8 @@ Running
   A log is written to invaluable.log in the game folder.
 
 Turning things off
-  Edit invaluable.ini. [hooks] enabled=0 makes the game run exactly as the original.
+  Edit invaluable.ini. [hooks] enabled=0 makes every function run the original code.
+  The CPU-test fix is separate ([patches] nocputest), so the game still starts.
   Any single hook can be set to 0 to use the original code for that function.
 
 Removing

@@ -72,12 +72,17 @@ static void startup(HMODULE self)
         log_printf("Not the expected go_start.exe (1999-04-27 build). No patches or hooks applied.");
         return;
     }
-    if (!ini_int("hooks", "enabled", 1)) {
-        log_printf("All hooks and patches disabled by [hooks] enabled=0.");
-        return;
-    }
+    /* Patches are independent of the hook switches, so the original code can be
+     * compared with the decompiled code without the game crashing on startup. */
     if (ini_int("patches", "nocputest", 1))
         patch_nocputest();
+    else
+        log_printf("patch nocputest: off (invaluable.ini)");
+
+    if (!ini_int("hooks", "enabled", 1)) {
+        log_printf("All hooks disabled by [hooks] enabled=0: the original code runs.");
+        return;
+    }
 
     log_printf("hooks:");
     for (h = g_hooks; h->name; h++) {
