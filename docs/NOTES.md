@@ -224,7 +224,7 @@ Findings:
 
 ### Batch 3 (9 functions, verified 2026-11-20)
 
-Demo check: all six demos identical.
+Demo check: all six demos identical. cfg_WriteConfigTxt confirmed by hand: audio options changed in the menus were saved, and config.txt stayed readable.
 
 
 - **config** (core_config.c): cfg_GetValue, cfg_ReadConfigTxt, cfg_WriteConfigTxt, d3d_SetDarkType.
