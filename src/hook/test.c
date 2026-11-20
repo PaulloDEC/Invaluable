@@ -41,6 +41,8 @@ static FILE *g_fp;
 static unsigned g_lines;
 static long g_breakTick = -1;
 static int g_broken;
+static DWORD g_inputTimeAtStart;  /* GetLastInputInfo when fingerprinting began (0 = not yet) */
+static int g_inputSeen, g_focusLost;
 
 int test_env_int(const char *name, int def)
 {
@@ -78,6 +80,26 @@ static void probe(void)
     }
     hplr = fnv(FNV_INIT, g_players, 2 * 0x20E);
     hcam = fnv(fnv(FNV_INIT, (const uint8_t *)g_camPos, 12), (const uint8_t *)g_camViewAngles, 8);
+
+    /* Note any keyboard/mouse use or loss of focus during the run: either can get into the
+     * game and make a run differ for reasons that have nothing to do with the code tested.
+     * The notes are lines starting with '#', which demo_check.py reports as warnings. */
+    {
+        LASTINPUTINFO li;
+        li.cbSize = sizeof li;
+        if (GetLastInputInfo(&li)) {
+            if (!g_inputTimeAtStart)
+                g_inputTimeAtStart = li.dwTime;
+            else if (!g_inputSeen && li.dwTime != g_inputTimeAtStart) {
+                g_inputSeen = 1;
+                fprintf(g_fp, "# keyboard or mouse input at tick %u\n", g_demoTick);
+            }
+        }
+        if (!g_focusLost && GetForegroundWindow() != (HWND)g_hwnd && g_hwnd) {
+            g_focusLost = 1;
+            fprintf(g_fp, "# game window lost focus at tick %u\n", g_demoTick);
+        }
+    }
 
     fprintf(g_fp, "t=%u d=%u rng=%u/%u obj=%d:%08X plr=%08X cam=%08X\n",
             g_tickCounter, g_demoTick, g_rngIndexDemo, g_rngIndex, n, hobj, hplr, hcam);

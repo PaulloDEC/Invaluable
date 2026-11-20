@@ -13,7 +13,8 @@ usage (from the repository folder):
                                        # decompiled run with those hooks switched off
 
 The game folder must contain Invaluable's smackw32.dll (see INSTALL.txt).
-Each run plays the demo with no frame cap and quits by itself; don't touch the game window.
+Each run plays the demo with no frame cap and quits by itself. Don't use the PC while it runs:
+keyboard or mouse input, or switching windows, can change a run (the tool warns if it happens).
 """
 import argparse
 import os
@@ -50,7 +51,12 @@ def run_game(folder, demo, hooks, out_path, break_tick=None, timeout=1800, off="
         return None, "no fingerprint file (is Invaluable's smackw32.dll installed? see invaluable.log)"
     with open(out_path) as f:
         lines = [l.rstrip("\n") for l in f]
-    return lines, "%d ticks in %.0f s" % (len(lines), secs)
+    notes = [l[2:] for l in lines if l.startswith("#")]
+    lines = [l for l in lines if not l.startswith("#")]
+    msg = "%d ticks in %.0f s" % (len(lines), secs)
+    for n in notes:
+        msg += "\n         WARNING: %s; the PC was used during this run, so a difference may not be real" % n
+    return lines, msg
 
 
 def compare(a, b):
