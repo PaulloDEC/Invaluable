@@ -136,3 +136,29 @@ Done 2026-11-20.
 ## Stage 4 result (2026-11-20)
 
 `demo_check.py --selftest` on demo 30: two original runs identical over 4,735 ticks; a fault injected at tick 500 was caught at once (random index), then spread to objects (+3 ticks), camera (+303) and players (+585). Every fingerprint field takes over 4,000 distinct values, so it tracks real movement.
+
+# Stage 4b: wishlist probes
+
+## Logic steps per frame (decoded from game_RunLevel, 0x423568-0x423625)
+
+`dt` = elapsed ms, rounded down to 15 ms and clamped to 15-499 (0x1C6EA64). The frame then runs N logic sub-steps (the loop ending at 0x423A7D; each runs obj_UpdateAll and the other updates):
+
+| Mode | N |
+| --- | --- |
+| Demo record/playback | 3 |
+| Network | from 0x11E5D80 |
+| Normal, FrameScaling off | round(dt x 70 / 1000) |
+| Normal, FrameScaling on (0x536AD4) | dt x 70 / 1000, truncated, clamped to 2-7 |
+
+So logic targets about 70 sub-steps per second in normal play (60 in demos: 3 per 50 ms tick). Because dt is rounded to 15 ms, the real rate wobbles with the frame rate. A port can run a fixed 70 Hz logic step and interpolate drawing.
+
+## Projection (cam_WorldToView, 0x401F20; tables built by 0x401980 at level start)
+
+- Screen x = X x recip[z] + centreX (0x20A9C4C); screen y = Y x recip[z] + centreY (0x20A9C38). The same per-depth scale table (0x1FA9C40) is used for both axes.
+- centreX/Y = screenW/2, screenH/2 from 0x49B7B8/0x49B7BC (the screen size). 0x49B7C0/0x49B7C4 hold the configured resolution.
+- The tables mix half-width (centreX) and a fixed 1/320 (a 640-pixel reference), with a factor of 1.4. The probe log records the live values to show how the stretch at 16:9 arises.
+- No Direct3D transforms are used (no SetTransform calls): all projection is done in software, and vertices go to DrawPrimitive already transformed.
+
+## Probe log
+
+`[probes] log=1` in invaluable.ini writes probes.log: per frame `T` (dt, logic steps actually run, FrameScaling, demo mode), every 300 frames `S` (screen size, configured size, projection centre, sample table values), and `I` whenever player 1's control flags or the mouse values change.

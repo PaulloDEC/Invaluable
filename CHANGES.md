@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Wishlist probes (stage 4b): `[probes] log=1` writes probes.log with per-frame timing, screen and projection values, and control input.
 - Demo-replay check (stage 4): test mode plays any recorded demo with no frame cap and writes a per-tick state fingerprint; `tools/demo_check.py` compares original and decompiled code and reports the first difference. Self-test passed on demo 30.
 - Hook DLL (stage 3): loads as a smackw32.dll proxy, checks the game build, installs hooks listed in `src/hooks_table.c`, reads `invaluable.ini`, writes `invaluable.log`.
 - Patch: the broken CPU test is always skipped, so go_start.exe runs without -nocputest and other switches such as -timedemo work.

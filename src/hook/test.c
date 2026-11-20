@@ -19,6 +19,7 @@
 #include "hook.h"
 #include "log.h"
 #include "test.h"
+#include "probes.h"
 #include "../game/globals.h"
 
 /* --- globals used here (see docs/NOTES.md, stage 4) --- */
@@ -95,11 +96,29 @@ static void probe(void)
 /* Replaces the per-tick call to app_PumpMessages: fingerprint first, then the original. */
 static void tick_probe(void)
 {
-    probe();
+    if (g_fp)
+        probe();
+    probes_frame();
     ((void (*)(void))ORIG_app_PumpMessages)();
 }
 
-void test_init(void)
+static void patch_tick_call_site(void)
+{
+    static const uint8_t expect[5] = { 0xE8, 0xF0, 0xE7, 0x01, 0x00 };
+    uint8_t call[5];
+    int32_t rel;
+
+    if (!hook_check_bytes(PROBE_CALL_SITE, expect, 5)) {
+        log_printf("test: tick probe SKIPPED, unexpected bytes at call site");
+        return;
+    }
+    rel = (int32_t)((uintptr_t)tick_probe - (PROBE_CALL_SITE + 5));
+    call[0] = 0xE8;
+    memcpy(&call[1], &rel, 4);
+    hook_patch_bytes(PROBE_CALL_SITE, call, 5);
+}
+
+void test_init(const char *probes_path)
 {
     char path[MAX_PATH];
     int demo = test_env_int("INVALUABLE_DEMO", -1);
@@ -113,29 +132,22 @@ void test_init(void)
     g_breakTick = test_env_int("INVALUABLE_BREAK", -1);
 
     if (GetEnvironmentVariableA("INVALUABLE_FPLOG", path, sizeof path) && path[0]) {
-        static const uint8_t expect[5] = { 0xE8, 0xF0, 0xE7, 0x01, 0x00 };
-        uint8_t call[5];
-        int32_t rel;
-
-        if (!hook_check_bytes(PROBE_CALL_SITE, expect, 5)) {
-            log_printf("test: fingerprint probe SKIPPED, unexpected bytes at call site");
-            return;
-        }
         g_fp = fopen(path, "w");
-        if (!g_fp) {
+        if (g_fp)
+            log_printf("test: writing fingerprints to %s", path);
+        else
             log_printf("test: could not create %s", path);
-            return;
-        }
-        rel = (int32_t)((uintptr_t)tick_probe - (PROBE_CALL_SITE + 5));
-        call[0] = 0xE8;
-        memcpy(&call[1], &rel, 4);
-        hook_patch_bytes(PROBE_CALL_SITE, call, 5);
-        log_printf("test: writing fingerprints to %s", path);
     }
+    if (probes_path)
+        probes_init(probes_path);
+
+    if (g_fp || probes_enabled())
+        patch_tick_call_site();
 }
 
 void test_shutdown(void)
 {
+    probes_shutdown();
     if (g_fp) {
         fclose(g_fp);
         g_fp = NULL;

@@ -80,7 +80,12 @@ static void startup(HMODULE self)
     else
         log_printf("patch nocputest: off (invaluable.ini)");
 
-    test_init(); /* demo test mode and fingerprints (stage 4); does nothing unless asked */
+    {
+        /* demo test mode and fingerprints (stage 4), probes (stage 4b); off unless asked for */
+        char probes[MAX_PATH];
+        snprintf(probes, sizeof probes, "%sprobes.log", g_dir);
+        test_init(ini_int("probes", "log", 0) ? probes : NULL);
+    }
 
     if (!test_env_int("INVALUABLE_HOOKS", ini_int("hooks", "enabled", 1))) {
         log_printf("All hooks disabled by [hooks] enabled=0: the original code runs.");

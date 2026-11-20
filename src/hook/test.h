@@ -12,8 +12,9 @@
 #ifndef INV_TEST_H
 #define INV_TEST_H
 
-/* Reads the environment and sets up test mode. Call from DLL start-up, before WinMain. */
-void test_init(void);
+/* Reads the environment and sets up test mode. Call from DLL start-up, before WinMain.
+ * probes_path: where to write the stage 4b probe log, or NULL for no probes. */
+void test_init(const char *probes_path);
 void test_shutdown(void);
 
 /* Returns the integer value of an environment variable, or def if it is not set. */
