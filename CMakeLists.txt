@@ -18,6 +18,7 @@ add_library(invaluable SHARED
     src/game/core_math.c
     src/game/core_sys.c
     src/game/core_config.c
+    src/game/rnd_models.c
 )
 
 target_include_directories(invaluable PRIVATE src src/game)

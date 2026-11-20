@@ -140,5 +140,38 @@
 #define g_txtX          GVAR(short, 0x129785C)
 #define g_txtY          GVAR(short, 0x129785E)
 #define g_txtColour     GVAR(short, 0x1B31628)
+#define g_fontPixels    GARR(uint8_t, 0x1E9B540)  /* gamefont.pcx pixels */
+#define g_fontPixelsPtr GVAR(uint8_t *, 0x12976CC)
+#define g_fontPalette   GARR(uint8_t, 0x1F271A0)
+#define g_fontColourTables GARR(uint16_t, 0x1EAB580) /* red, green, blue tables, 4096 entries each */
+#define k_font0         GVAR(float, 0x487398)   /* 0.0 */
+#define k_font32        GVAR(float, 0x48739C)
+#define k_font0165      GVAR(double, 0x4873A0)  /* 0.165 */
+#define k_font31        GVAR(float, 0x4873A8)
+#define k_font1over31   GVAR(double, 0x4873B0)
+#define k_fontMinus1    GVAR(float, 0x4873B8)
+#define k_font128       GVAR(float, 0x4873BC)
 
+/* --- rnd: model list (rnd_models.c) --- */
+#define g_mdlListPath   GARR(char, 0x216BC40)    /* "tmd\models.dta" (upper-cased in place when loaded) */
+#define g_mdlPath       GARR(char, 0x4A3BA8)     /* "TMD\12345678.9AB" path buffer */
+#define g_levelNames    GARR(char, 0x4A2388)     /* 6 bytes per level: "CAVE1", "CITY1", ... */
+#define g_demoNumber16  GVAR(uint16_t, 0x5320C8) /* = g_demoNumber: the current level number */
+#define g_mdlList       GARR(uint8_t, 0x1214F40) /* models.dta records, 18 bytes each */
+#define g_mdlCount      GVAR(short, 0x121EF40)
+#define g_mdlCountType0 GVAR(short, 0x121EF44)
+#define g_mdlCountType1 GVAR(short, 0x121EF48)
+#define g_mdlCountType2 GVAR(short, 0x121EF4C)
+#define g_mdlBytesLoaded GVAR(int, 0x546508)
+#define g_mdlIndexById  GARR(short, 0x121DF40)   /* model id -> record index */
+#define g_cldList       GARR(uint8_t *, 0x123F760) /* model id -> collision entries (or -1) */
+#define g_cldCounts     GARR(uint8_t, 0x123EF60) /* model id -> number of collision entries */
+#define g_cldTotal      GVAR(short, 0x1241760)
+#define g_cldNext       GVAR(uint8_t *, 0x121EF50)
+#define g_cldData       GARR(uint8_t, 0x121EF60)
+#define g_sprList       GARR(uint8_t *, 0x1246F80) /* model id -> sprite/light entries (or -1) */
+#define g_sprCounts     GARR(uint8_t, 0x1246780)
+#define g_sprTotal      GVAR(short, 0x1248F80)
+#define g_sprNext       GVAR(uint8_t *, 0x1241764)
+#define g_sprData       GARR(uint8_t, 0x1241780)
 #endif

@@ -414,3 +414,41 @@ void fx_LoadPage(int unused1, void *pixels, int unused3, void *palette, int n)
     game_fread(palette, 0x300, 1, f);
     game_fclose(f);
 }
+
+/* ---- batch 4 ------------------------------------------------------------------------------ */
+
+/* 0x40AB30, 276 bytes. Loads the game font (pcx\gamefont.pcx), resets the text settings and
+ * builds three 4096-entry 16-bit colour tables (red, green and blue parts of RGB565) indexed
+ * by a * 32 + b, for a = 0..127 and b = 0..31: level = trunc((b + (a > 31 ? (a - 32) * 0.165 : 0))
+ * * a / 31), at most 31. Floating point follows the original's x87 order exactly. */
+void font_LoadGameFont(void)
+{
+    uint16_t *t = g_fontColourTables;
+    double a, b, k, v;
+    int flag;
+    unsigned x;
+
+    g_fontPixelsPtr = g_fontPixels;
+    pcx_Load("pcx\\gamefont.pcx", g_fontPixels, NULL, g_fontPalette);
+    txt_ResetDefaults(); /* the original sets the same six values inline */
+
+    a = k_font0;
+    do {
+        k = (a - k_font32) * k_font0165;
+        b = k_font0;
+        do {
+            flag = a > k_font31;
+            v = ((D(flag) * k + b) * a) * k_font1over31;
+            x = (unsigned)(int)v; /* __ftol: truncate */
+            if ((uint16_t)x > 0x1F)
+                x = 0x1F;
+            x &= 0x1F;
+            t[0x2000] = (uint16_t)x;
+            t[0] = (uint16_t)(x << 11);
+            t[0x1000] = (uint16_t)(x << 6);
+            t++;
+            b = b - k_fontMinus1;
+        } while (b < k_font32);
+        a = a - k_fontMinus1;
+    } while (a < k_font128);
+}

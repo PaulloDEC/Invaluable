@@ -57,11 +57,15 @@ void pcx_LoadPxPages(void);                                     /* 0x40B6D0 */
 void txt_ResetDefaults(void);                                   /* 0x40AB00 */
 int txt_DrawString(const char *s, short x, short y, short colour); /* 0x40AC50 */
 void fx_LoadPage(int unused1, void *pixels, int unused3, void *palette, int n); /* 0x40B640 */
+void font_LoadGameFont(void);                                   /* 0x40AB30 */
 
 /* core: config.txt (core_config.c) */
 int cfg_GetValue(const char *key, char *out);                   /* 0x45E160 */
 void d3d_SetDarkType(int type);                                 /* 0x45D0D0 */
 void cfg_ReadConfigTxt(void);                                   /* 0x4417B0 */
 void cfg_WriteConfigTxt(void);                                  /* 0x40AF80 */
+
+/* rnd: model list (rnd_models.c) */
+void mdl_LoadModels(void);                                      /* 0x4496D0 */
 
 #endif

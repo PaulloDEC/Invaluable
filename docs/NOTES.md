@@ -236,3 +236,17 @@ Findings:
 - **0x457330** (named d3d_LogTextureMemory) is called with (path, slot, 0) by pcx_LoadPxPages, so it actually loads a texture into a slot; to rename when the texture code is decompiled.
 - **demo_check.py** now compares config.txt if a run rewrites it.
 - Not done yet: font_LoadGameFont (0x40AB30) builds its colour tables with a float loop that needs the x87 treatment; the DirectDraw/DirectPlay enumeration callbacks (0x40C420, 0x40C470) belong with the platform code (stage 17).
+
+### Batch 4 (2 functions, hooked 2026-11-20)
+
+- **font_LoadGameFont** (0x40AB30) finishes stage 9: loads pcx\gamefont.pcx and builds three 4,096-entry RGB565 colour tables (level = trunc((b + (a > 31 ? (a − 32) × 0.165 : 0)) × a / 31), capped at 31). Checked against the original in the emulator: all 4,096 entries match.
+- **mdl_LoadModels** (0x4496D0) starts stage 10: loads tmd\models.dta plus the level's models.dta (18-byte records: name, type byte at +0x0D, model id at +0x0E, extra word at +0x10), counts models by type, then for each type-0 model loads TMD\name, CLD\name (32-byte collision entries; the radius at +0x10 of kinds 0 and 2 is squared on load) and SPR\name (20-byte entries). It renames each record's extension in place (.TMD → .CLD → .SPR).
+
+**A second compiler.** The TMD code at 0x4496D0–0x44AFFF was built with a different compiler from the rest of the game, probably Intel C:
+- functions take arguments in eax, edx, ecx and realign the stack to 16 bytes;
+- each has a tiny cdecl entry stub just before it (0x449D30, 0x44A9F0, 0x44AE10) that loads stack arguments into those registers and falls through;
+- calls build arguments with `mov [esp+n]` instead of pushes;
+- its strings are in their own section, .data1 (0x216B000).
+Decompiled C calls these functions through the stubs. When they are decompiled themselves, their real entry points need register-argument hooks (or the stubs can be hooked instead, if nothing calls the inner entry directly).
+
+**String literals and res_LoadFile.** bdf_LoadEntry upper-cases the file name in place, so anything passed to res_LoadFile must be writable. Decompiled code uses the game's own string buffers there (e.g. 0x216BC40), never C string literals, which MSVC puts in read-only memory.
