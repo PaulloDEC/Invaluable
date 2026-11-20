@@ -285,3 +285,13 @@ The opening copies the players' positions into two tables with an overlapping fo
 The per-type section was translated from Ghidra's output by a script that turns its address arithmetic into object offsets, then checked: **in the emulator, 40 randomised levels (20–200 objects, type ids covering every special case) left all of the game's memory identical** after the original and the C version. Three deliberate faults in different parts were each caught. Not covered there: objects with flag 4 (they query the terrain map, which isn't loaded in the emulator); the demo check covers them.
 
 0x432B30 is now obj_SetAnimation (sets the object's animation and flags from the table at 0x48D818).
+
+## Stage 11: script VM
+
+### Batch 7: interpreter and opcodes 0–30 (hooked 2026-11-20)
+
+**scr_RunObjectScript** (0x43ED50) runs the current object's script for one logic step. The current object is g_scriptObj (0x1B89154) and its state block g_scriptState (0x1BB6E44). Opcodes are 16-bit: bit 15 is a flag, the low 15 bits index the handler table at 0x1C0A700. Handlers read operands from g_scriptPC (0x1B358CC) and set g_scriptYield (0x1BC0260) to end the turn; a flagged opcode never ends the turn. If the object has flag 0x20000, the script first runs from its start until opcode 0x69 (an "end of initialisation" marker) or until the PC leaves the script. State block fields: +0x84/+0x88 script start/end, +0x90 resume PC, +0x94 the last opcode run, +0xC4 script number (−1 = none), +0xD8 a counter that resets to −1 whenever a different opcode runs (used by "wait n steps" opcodes), +0x1BC..+0x1C2 four loop counters.
+
+Handlers 0–30 include: end of script (0), yield (1), jump-and-yield (3), wait n steps (4), set position (6; x and z are stored halved) and angles (7), object flags 2 and 4 (8–11; 10 also measures the height above the ground), loop counters (13–16 set, 27–30 count down and jump), a random value written into the script's own bytecode (22; scripts keep variables inline), wait-for-a-live-player (23), and turn-towards-the-player for n steps (26). Ghidra misread several operand widths (op 5 reads bytes, not words); the C follows the instructions.
+
+**Checked in the emulator:** each handler against the original on 60 random states (1,800 runs), and the interpreter on 300 random scripts of these opcodes, running the original handlers through the real table: all identical where both finished (runs that crash or loop forever in both are reported as inconclusive). A deliberate fault in the interpreter and one in a handler were caught.

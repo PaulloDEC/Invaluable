@@ -208,4 +208,12 @@
 #define g_strApplyingChromeVerts GARR(char, 0x216BBD0)
 #define g_strApplyingChromeNorms GARR(char, 0x216BBF0)
 #define g_strApplyingChromePrims GARR(char, 0x216BC10)
+/* --- scr: script interpreter (scr_vm.c) --- */
+#define g_scriptPC      GVAR(uint16_t *, 0x1B358CC)
+#define g_scriptOpFlag  GVAR(uint32_t, 0x1BC028C)  /* bit 15 of the current opcode */
+#define g_scriptYield   GVAR(int, 0x1BC0260)       /* set by a handler to end the turn */
+#define g_scriptState   GVAR(uint8_t *, 0x1BB6E44) /* current object's state block */
+#define g_scriptObj     GVAR(uint8_t *, 0x1B89154) /* current object */
+typedef void (*ScrOpFn)(void);
+#define g_scriptOpTable GARR(ScrOpFn, 0x1C0A700)  /* 440 handlers */
 #endif

@@ -480,7 +480,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x43E340,394,lvl,FUN_0043e340,unknown,,dataptr,0,9,,,
 0x43E4D0,1556,lvl,FUN_0043e4d0,unknown,,dataptr,0,12,,,
 0x43EAF0,606,lvl,FUN_0043eaf0,unknown,,dataptr,0,6,,,
-0x43ED50,321,lvl,scr_RunObjectScript,named,,,1,0,,,
+0x43ED50,321,lvl,scr_RunObjectScript,hooked,,,1,0,,,
 0x43EEA0,822,lvl,FUN_0043eea0,unknown,,,1,1,,,
 0x43F1E0,3087,lvl,obj_UpdateAll,named,,,1,45,,O:%3d  POSITION ERROR,"[likely] once per tick: increments the tick counter 0x1C0BA40, then updates every object in the list at 0x1BC1BE0 (count 0x1C0A6C4)"
 0x43FE60,64,lvl,FUN_0043fe60,unknown,,,2,1,,,
@@ -856,22 +856,22 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x46EFB0,227,flow,FUN_0046efb0,unknown,,,1,5,,,
 0x46F0A0,255,flow,FUN_0046f0a0,unknown,,,1,6,,,
 0x46F1A0,55,scr,FUN_0046f1a0,unknown,,,1,0,,,
-0x46F1E0,49,scr,scr_op000,named,,codeptr scriptop,0,0,,,script opcodes 0
-0x46F220,11,scr,scr_op001,named,,codeptr scriptop,0,0,,,script opcodes 1
-0x46F230,29,scr,scr_op003,named,,codeptr scriptop,0,0,,,script opcodes 3
-0x46F250,62,scr,scr_op004,named,,codeptr scriptop,0,0,,,script opcodes 4
-0x46F290,94,scr,scr_op005,named,,codeptr scriptop,0,0,,,script opcodes 5
-0x46F2F0,108,scr,scr_op006,named,,codeptr scriptop,0,0,,,script opcodes 6
-0x46F360,83,scr,scr_op007,named,,codeptr scriptop,0,0,,,script opcodes 7
-0x46F3C0,10,scr,scr_op008,named,,codeptr scriptop,0,0,,,script opcodes 8
-0x46F3D0,10,scr,scr_op009,named,,codeptr scriptop,0,0,,,script opcodes 9
-0x46F3E0,93,scr,scr_op010,named,,codeptr scriptop,0,1,,,script opcodes 10
-0x46F440,10,scr,scr_op011,named,,codeptr scriptop,0,0,,,script opcodes 11
-0x46F450,35,scr,scr_op012,named,,codeptr scriptop,0,0,,,script opcodes 12
-0x46F480,35,scr,scr_op013,named,,codeptr scriptop,0,0,,,script opcodes 13
-0x46F4B0,35,scr,scr_op014,named,,codeptr scriptop,0,0,,,script opcodes 14
-0x46F4E0,35,scr,scr_op015,named,,codeptr scriptop,0,0,,,script opcodes 15
-0x46F510,35,scr,scr_op016,named,,codeptr scriptop,0,0,,,script opcodes 16
+0x46F1E0,49,scr,scr_op000,hooked,,codeptr scriptop,0,0,,,script opcodes 0
+0x46F220,11,scr,scr_op001,hooked,,codeptr scriptop,0,0,,,script opcodes 1
+0x46F230,29,scr,scr_op003,hooked,,codeptr scriptop,0,0,,,script opcodes 3
+0x46F250,62,scr,scr_op004,hooked,,codeptr scriptop,0,0,,,script opcodes 4
+0x46F290,94,scr,scr_op005,hooked,,codeptr scriptop,0,0,,,script opcodes 5
+0x46F2F0,108,scr,scr_op006,hooked,,codeptr scriptop,0,0,,,script opcodes 6
+0x46F360,83,scr,scr_op007,hooked,,codeptr scriptop,0,0,,,script opcodes 7
+0x46F3C0,10,scr,scr_op008,hooked,,codeptr scriptop,0,0,,,script opcodes 8
+0x46F3D0,10,scr,scr_op009,hooked,,codeptr scriptop,0,0,,,script opcodes 9
+0x46F3E0,93,scr,scr_op010,hooked,,codeptr scriptop,0,1,,,script opcodes 10
+0x46F440,10,scr,scr_op011,hooked,,codeptr scriptop,0,0,,,script opcodes 11
+0x46F450,35,scr,scr_op012,hooked,,codeptr scriptop,0,0,,,script opcodes 12
+0x46F480,35,scr,scr_op013,hooked,,codeptr scriptop,0,0,,,script opcodes 13
+0x46F4B0,35,scr,scr_op014,hooked,,codeptr scriptop,0,0,,,script opcodes 14
+0x46F4E0,35,scr,scr_op015,hooked,,codeptr scriptop,0,0,,,script opcodes 15
+0x46F510,35,scr,scr_op016,hooked,,codeptr scriptop,0,0,,,script opcodes 16
 0x46F540,20,scr,scr_op314,named,,codeptr scriptop,0,0,,,script opcodes 314
 0x46F560,20,scr,scr_op315,named,,codeptr scriptop,0,0,,,script opcodes 315
 0x46F580,24,scr,scr_op317,named,,codeptr scriptop,0,1,,,script opcodes 317
@@ -881,23 +881,23 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x46F840,420,scr,FUN_0046f840,unknown,,,4,3,,,
 0x46F9F0,625,scr,FUN_0046f9f0,unknown,,,2,2,,,
 0x46FC70,450,scr,FUN_0046fc70,unknown,,,2,2,,,
-0x46FE40,11,scr,scr_op017,named,,codeptr scriptop,0,1,,,script opcodes 17
-0x46FE50,11,scr,scr_op018,named,,codeptr scriptop,0,1,,,script opcodes 18
-0x46FE60,11,scr,scr_op020,named,,codeptr scriptop,0,1,,,script opcodes 20
-0x46FE70,11,scr,scr_op021,named,,codeptr scriptop,0,1,,,script opcodes 21
+0x46FE40,11,scr,scr_op017,hooked,,codeptr scriptop,0,1,,,script opcodes 17
+0x46FE50,11,scr,scr_op018,hooked,,codeptr scriptop,0,1,,,script opcodes 18
+0x46FE60,11,scr,scr_op020,hooked,,codeptr scriptop,0,1,,,script opcodes 20
+0x46FE70,11,scr,scr_op021,hooked,,codeptr scriptop,0,1,,,script opcodes 21
 0x46FE80,36,scr,scr_op235,named,,codeptr scriptop,0,0,,,script opcodes 235
 0x46FEB0,1270,scr,FUN_0046feb0,unknown,,,2,2,,,
 0x4703B0,11,scr,scr_op234,named,,codeptr scriptop,0,1,,,script opcodes 234
 0x4703C0,11,scr,scr_op236,named,,codeptr scriptop,0,1,,,script opcodes 236
-0x4703D0,68,scr,scr_op019,named,,codeptr scriptop,0,0,,,script opcodes 19
-0x470420,84,scr,scr_op023,named,,codeptr scriptop,0,0,,,script opcodes 23
-0x470480,16,scr,scr_op024,named,,codeptr scriptop,0,0,,,script opcodes 24
-0x470490,13,scr,scr_op025,named,,codeptr scriptop,0,0,,,script opcodes 25
-0x4704A0,115,scr,scr_op026,named,,codeptr scriptop,0,2,,,script opcodes 26
-0x470520,75,scr,scr_op027,named,,codeptr scriptop,0,0,,,script opcodes 27
-0x470570,75,scr,scr_op028,named,,codeptr scriptop,0,0,,,script opcodes 28
-0x4705C0,75,scr,scr_op029,named,,codeptr scriptop,0,0,,,script opcodes 29
-0x470610,75,scr,scr_op030,named,,codeptr scriptop,0,0,,,script opcodes 30
+0x4703D0,68,scr,scr_op019,hooked,,codeptr scriptop,0,0,,,script opcodes 19
+0x470420,84,scr,scr_op023,hooked,,codeptr scriptop,0,0,,,script opcodes 23
+0x470480,16,scr,scr_op024,hooked,,codeptr scriptop,0,0,,,script opcodes 24
+0x470490,13,scr,scr_op025,hooked,,codeptr scriptop,0,0,,,script opcodes 25
+0x4704A0,115,scr,scr_op026,hooked,,codeptr scriptop,0,2,,,script opcodes 26
+0x470520,75,scr,scr_op027,hooked,,codeptr scriptop,0,0,,,script opcodes 27
+0x470570,75,scr,scr_op028,hooked,,codeptr scriptop,0,0,,,script opcodes 28
+0x4705C0,75,scr,scr_op029,hooked,,codeptr scriptop,0,0,,,script opcodes 29
+0x470610,75,scr,scr_op030,hooked,,codeptr scriptop,0,0,,,script opcodes 30
 0x470660,75,scr,scr_op348,named,,codeptr scriptop,0,0,,,script opcodes 348
 0x4706B0,75,scr,scr_op349,named,,codeptr scriptop,0,0,,,script opcodes 349
 0x470700,14,scr,scr_op032,named,,codeptr scriptop,0,0,,,script opcodes 32
@@ -1118,7 +1118,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x475EC0,41,scr,scr_op124,named,,codeptr scriptop,0,0,,,script opcodes 124
 0x475EF0,44,scr,scr_op403,named,,codeptr scriptop,0,0,,,script opcodes 403
 0x475F20,125,scr,scr_op125,named,,codeptr scriptop,0,0,,,script opcodes 125
-0x475FA0,82,scr,scr_op022,named,,codeptr scriptop,0,1,,,script opcodes 22
+0x475FA0,82,scr,scr_op022,hooked,,codeptr scriptop,0,1,,,script opcodes 22
 0x476000,56,scr,scr_op127,named,,codeptr scriptop,0,0,,,script opcodes 127
 0x476040,36,scr,scr_op031,named,,codeptr scriptop,0,0,,,script opcodes 31
 0x476070,13,scr,scr_op057,named,,codeptr scriptop,0,0,,,script opcodes 57

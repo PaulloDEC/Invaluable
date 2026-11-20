@@ -20,6 +20,7 @@ add_library(invaluable SHARED
     src/game/core_config.c
     src/game/rnd_models.c
     src/game/lvl_setup.c
+    src/game/scr_vm.c
 )
 
 target_include_directories(invaluable PRIVATE src src/game)

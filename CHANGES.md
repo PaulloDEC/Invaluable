@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage 11 batch 7: the script interpreter and opcode handlers 0–30, checked in the emulator.
 - Stage 10 batch 6: lvl_Setup (level object table), checked in the emulator on randomised levels.
 - Stage 10 batch 5: the three TMD model parsers, with hooks for register-argument functions. Checked against the original on every model file in an emulator (tools/emu).
 - Batch 4: game font colour tables; model list loader.

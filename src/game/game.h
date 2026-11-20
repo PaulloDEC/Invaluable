@@ -77,4 +77,37 @@ void mdl_ParseTMDType2_reg(void);
 /* lvl: level setup (lvl_setup.c) */
 void lvl_Setup(void);                                           /* 0x430640 */
 
+/* scr: script interpreter and handlers (scr_vm.c) */
+void scr_RunObjectScript(void);                                 /* 0x43ED50 */
+void scr_op000(void);
+void scr_op001(void);
+void scr_op003(void);
+void scr_op004(void);
+void scr_op005(void);
+void scr_op006(void);
+void scr_op007(void);
+void scr_op008(void);
+void scr_op009(void);
+void scr_op010(void);
+void scr_op011(void);
+void scr_op012(void);
+void scr_op013(void);
+void scr_op014(void);
+void scr_op015(void);
+void scr_op016(void);
+void scr_op017(void);
+void scr_op018(void);
+void scr_op019(void);
+void scr_op020(void);
+void scr_op021(void);
+void scr_op022(void);
+void scr_op023(void);
+void scr_op024(void);
+void scr_op025(void);
+void scr_op026(void);
+void scr_op027(void);
+void scr_op028(void);
+void scr_op029(void);
+void scr_op030(void);
+
 #endif
