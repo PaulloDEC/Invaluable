@@ -269,3 +269,379 @@ void scr_op027(void) { scr_LoopCounter(0x1BC); }
 void scr_op028(void) { scr_LoopCounter(0x1BE); }
 void scr_op029(void) { scr_LoopCounter(0x1C0); }
 void scr_op030(void) { scr_LoopCounter(0x1C2); }
+
+/* ---- opcode handlers, batch 8 (opcodes 31-75) ---------------------------------------------- */
+
+#define g_curObjIndex      GVAR(int, 0x1BC0264)  /* index of the object whose script is running */
+#define g_objTableCount    GVAR(int, 0x1BC1BC8)
+#define SCR_OBJ(i)         ((uint8_t *)0x1B8AE20 + (i) * 0xB0)
+#define g_p1PosX           GVAR(float, 0x1C0A178) /* player positions tested by the area opcodes */
+#define g_p1PosZ           GVAR(float, 0x1C0A174)
+#define g_p2PosX           GVAR(float, 0x1BC2BE8)
+#define g_p2PosZ           GVAR(float, 0x1BC2BE0)
+
+#define orig_FUN_00470760  ((void (__cdecl *)(void *, void *, int))0x470760)
+#define orig_FUN_00470880  ((void (__cdecl *)(void *, void *, int))0x470880)
+#define orig_FUN_00465be0  ((void (__cdecl *)(void *, void *, int, int, int))0x465BE0)
+#define orig_FUN_00460a90  ((void (__cdecl *)(void *, int, int, int))0x460A90)
+#define orig_FUN_004608d0  ((void (__cdecl *)(void *, void *, int))0x4608D0)
+#define orig_FUN_0045f380  ((void (__cdecl *)(int, void *))0x45F380)
+
+/* x87 comparison results as the original tests them (C0 is also set for NaN). */
+static int lt(float a, float b) { return !(a >= b); }  /* a < b, or unordered */
+static int le(float a, float b) { return !(a > b); }   /* a <= b, or unordered */
+
+/* Jump n words from the current PC (after the operands) and yield. */
+static void scr_JumpYield(int n)
+{
+    g_scriptPC = (uint16_t *)((uint8_t *)g_scriptPC + n * 2);
+    g_scriptYield = 1;
+}
+
+/* Script object index operand: -1 means the running object. */
+static int scr_ObjIndex(int i)
+{
+    return i == -1 ? g_curObjIndex : i;
+}
+
+/* op 31, 0x476040: byte operand to obj +0x9C. */
+void scr_op031(void)
+{
+    I32(g_scriptObj, 0x9C) = U8(g_scriptPC, 0);
+    g_scriptPC++;
+}
+
+/* ops 32-37, 0x470700..0x470750: turn by the object's turn speed (obj +0x44). */
+void scr_op032(void) { I16(g_scriptObj, 0x18) += I16(g_scriptObj, 0x44); }
+void scr_op033(void) { I16(g_scriptObj, 0x18) -= I16(g_scriptObj, 0x44); }
+void scr_op034(void) { I16(g_scriptObj, 0x1A) += I16(g_scriptObj, 0x44); }
+void scr_op035(void) { I16(g_scriptObj, 0x1A) -= I16(g_scriptObj, 0x44); }
+void scr_op036(void) { I16(g_scriptObj, 0x1C) += I16(g_scriptObj, 0x44); }
+void scr_op037(void) { I16(g_scriptObj, 0x1C) -= I16(g_scriptObj, 0x44); }
+
+/* ops 38-43, 0x470990..0x470A30: turn one angle towards a target in the state block. */
+void scr_op038(void) { orig_FUN_00470760(g_scriptObj + 0x18, g_scriptState + 0xC8, 1); }
+void scr_op039(void) { orig_FUN_00470880(g_scriptObj + 0x18, g_scriptState + 0xC8, 1); }
+void scr_op040(void) { orig_FUN_00470760(g_scriptObj + 0x1A, g_scriptState + 0xCC, 1); }
+void scr_op041(void) { orig_FUN_00470880(g_scriptObj + 0x1A, g_scriptState + 0xCC, 1); }
+void scr_op042(void) { orig_FUN_00470760(g_scriptObj + 0x1C, g_scriptState + 0xD0, 1); }
+void scr_op043(void) { orig_FUN_00470880(g_scriptObj + 0x1C, g_scriptState + 0xD0, 1); }
+
+/* op 44, 0x475410: switch the state's mode (+0x15C) to 1, clearing +0x104 on a change. */
+void scr_op044(void)
+{
+    if (I32(g_scriptState, 0x15C) != 1) {
+        I32(g_scriptState, 0x104) = 0;
+        I32(g_scriptState, 0x15C) = 1;
+    }
+}
+
+/* op 45, 0x475440. */
+void scr_op045(void)
+{
+    int n = OPERAND_S16();
+    orig_FUN_00465be0(g_scriptState + 0x24, g_scriptState + 0xAC, n, g_curObjIndex, 0);
+}
+
+/* Reads an area from four word operands (x0, z0, x1, z1, stored halved; the far edges are
+ * exclusive) and a jump offset. */
+static void scr_ReadArea(float *x0, float *z0, float *x1, float *z1, int *jump, int back)
+{
+    *x0 = (float)(int)((unsigned)*g_scriptPC << 1); g_scriptPC++;
+    *z0 = (float)(int)((unsigned)*g_scriptPC << 1); g_scriptPC++;
+    *x1 = (float)(int)((unsigned)*g_scriptPC * 2 + 2); g_scriptPC++;
+    *z1 = (float)(int)((unsigned)*g_scriptPC * 2 + 2); g_scriptPC++;
+    *jump = *(int16_t *)g_scriptPC - back;
+    g_scriptPC++;
+}
+
+static int scr_InArea(float px, float pz, float x0, float z0, float x1, float z1)
+{
+    return !lt(px, x0) && lt(px, x1) && !lt(pz, z0) && lt(pz, z1);
+}
+
+/* op 46, 0x470D90: jump if either player is inside the area. */
+void scr_op046(void)
+{
+    float x0, z0, x1, z1;
+    int jump;
+    scr_ReadArea(&x0, &z0, &x1, &z1, &jump, 6);
+    if (scr_InArea(g_p1PosX, g_p1PosZ, x0, z0, x1, z1) || scr_InArea(g_p2PosX, g_p2PosZ, x0, z0, x1, z1))
+        scr_JumpYield(jump);
+}
+
+/* op 47, 0x470EC0: jump if both players are inside the area. */
+void scr_op047(void)
+{
+    float x0, z0, x1, z1;
+    int jump;
+    scr_ReadArea(&x0, &z0, &x1, &z1, &jump, 6);
+    if (scr_InArea(g_p1PosX, g_p1PosZ, x0, z0, x1, z1) && scr_InArea(g_p2PosX, g_p2PosZ, x0, z0, x1, z1))
+        scr_JumpYield(jump);
+}
+
+/* op 48, 0x471250: jump if object n's energy (+0x34) is 0. */
+void scr_op048(void)
+{
+    int i = OPERAND_S16();
+    int jump = OPERAND_S16() - 3;
+    i = scr_ObjIndex(i);
+    if (I32(SCR_OBJ(i), 0x34) == 0)
+        scr_JumpYield(jump);
+}
+
+/* op 49, 0x471410: jump if the running object's energy is below a percentage of its maximum
+ * (+0x30); energy 30000 means "use +0x38". */
+void scr_op049(void)
+{
+    int pct = OPERAND_S16();
+    int jump = OPERAND_S16() - 3;
+    int e = I32(g_scriptObj, 0x34);
+    if (e == 30000)
+        e = I32(g_scriptObj, 0x38);
+    if (e * 100 / I32(g_scriptObj, 0x30) < pct)
+        scr_JumpYield(jump);
+}
+
+/* op 50, 0x471310: jump if objects a..b all have energy 0. */
+void scr_op050(void)
+{
+    int a = OPERAND_S16();
+    int b = OPERAND_S16();
+    int jump = OPERAND_S16() - 4;
+    int k;
+    a = scr_ObjIndex(a);
+    b = scr_ObjIndex(b);
+    if (a > b)
+        return;
+    for (k = a; k <= b; k++)
+        if (I32(SCR_OBJ(k), 0x34) != 0)
+            return;
+    scr_JumpYield(jump);
+}
+
+/* op 51, 0x475480. */
+void scr_op051(void)
+{
+    int a = OPERAND_S16();
+    int b = OPERAND_S16();
+    orig_FUN_00460a90(g_scriptState + 0x24, a, 0, b);
+}
+
+/* op 52, 0x471820: set the state's area (x0, z0, x1, z1 at +0x48, +0x50, +0x54, +0x5C). */
+void scr_op052(void)
+{
+    *(float *)(g_scriptState + 0x48) = (float)(int)((unsigned)*g_scriptPC << 1); g_scriptPC++;
+    *(float *)(g_scriptState + 0x50) = (float)(int)((unsigned)*g_scriptPC << 1); g_scriptPC++;
+    *(float *)(g_scriptState + 0x54) = (float)(int)((unsigned)*g_scriptPC << 1); g_scriptPC++;
+    *(float *)(g_scriptState + 0x5C) = (float)(int)((unsigned)*g_scriptPC << 1); g_scriptPC++;
+}
+
+/* op 53, 0x471960: loop counter 0 = random 0..n. */
+void scr_op053(void)
+{
+    int r = (int)(rng_Next() & 0xFFFF);
+    I16(g_scriptState, 0x1BC) = (int16_t)(r % (*(int16_t *)g_scriptPC + 1));
+    g_scriptPC++;
+}
+
+/* op 54, 0x4719E0: loop counter 0 += n. */
+void scr_op054(void)
+{
+    I16(g_scriptState, 0x1BC) += (int16_t)*g_scriptPC;
+    g_scriptPC++;
+}
+
+/* op 55, 0x471E20: jump if loop counter 0 equals n. */
+void scr_op055(void)
+{
+    int v = OPERAND_S16();
+    int jump = OPERAND_S16() - 3;
+    if (I16(g_scriptState, 0x1BC) == v)
+        scr_JumpYield(jump);
+}
+
+/* op 56, 0x471F60: jump if the chosen player (+0x198: 0 = player 1) is inside the state's
+ * area (edges inclusive at the far side). */
+void scr_op056(void)
+{
+    uint8_t *st = g_scriptState;
+    int jump = OPERAND_S16() - 2;
+    float px, pz;
+    if (I32(st, 0x198) == 0) {
+        px = g_p1PosX;
+        pz = g_p1PosZ;
+    } else {
+        px = g_p2PosX;
+        pz = g_p2PosZ;
+    }
+    if (!lt(px, *(float *)(st + 0x48)) && le(px, *(float *)(st + 0x54)) &&
+        !lt(pz, *(float *)(st + 0x50)) && le(pz, *(float *)(st + 0x5C)))
+        scr_JumpYield(jump);
+}
+
+/* op 57, 0x476070 / op 58, 0x476080: set / clear bits 0-1 of 0x1C0A5F0. */
+void scr_op057(void) { U32(0x1C0A5F0, 0) |= 3; }
+void scr_op058(void) { U32(0x1C0A5F0, 0) &= ~3u; }
+
+/* op 59, 0x472020: move obj +0x80/+0x84/+0x88 linearly to (a, b, c) over n steps. */
+void scr_op059(void)
+{
+    uint8_t *st;
+    int a = OPERAND_S16();
+    int b = OPERAND_S16();
+    int c = OPERAND_S16();
+    int n = OPERAND_S16();
+    if (n < 1)
+        n = 1;
+    st = g_scriptState;
+    if (I32(st, 0xD8) == -1) { /* first step: remember the start */
+        I32(st, 0x17C) = I32(g_scriptObj, 0x80);
+        I32(st, 0x180) = I32(g_scriptObj, 0x84);
+        I32(st, 0x184) = I32(g_scriptObj, 0x88);
+        I32(st, 0xF4) = a - I32(g_scriptObj, 0x80);
+        I32(st, 0xF8) = b - I32(g_scriptObj, 0x84);
+        I32(st, 0xFC) = c - I32(g_scriptObj, 0x88);
+    }
+    I32(st, 0xD8)++;
+    I32(g_scriptObj, 0x80) = I32(st, 0xF4) * I32(st, 0xD8) / n + I32(st, 0x17C);
+    I32(g_scriptObj, 0x84) = I32(st, 0xF8) * I32(st, 0xD8) / n + I32(st, 0x180);
+    I32(g_scriptObj, 0x88) = I32(st, 0xFC) * I32(st, 0xD8) / n + I32(st, 0x184);
+    if (I32(st, 0xD8) < n)
+        g_scriptPC -= 5; /* back to this opcode */
+    g_scriptYield = 1;
+}
+
+/* op 60, 0x472330: clear 0x532170 and 0x1C08CD0. */
+void scr_op060(void)
+{
+    I32(0x532170, 0) = 0;
+    I32(0x1C08CD0, 0) = 0;
+}
+
+/* op 61, 0x472340: set 0x532170 and a position at 0x1D09700 (x and z halved). */
+void scr_op061(void)
+{
+    I32(0x532170, 0) = 1;
+    *(float *)0x1D09700 = (float)(int)((unsigned)*g_scriptPC << 1); g_scriptPC++;
+    *(float *)0x1D09704 = (float)(int)*(int16_t *)g_scriptPC; g_scriptPC++;
+    *(float *)0x1D09708 = (float)(int)((unsigned)*g_scriptPC << 1); g_scriptPC++;
+}
+
+/* op 62, 0x4723B0: set 0x532170 and three words at 0x1C6C5A8. */
+void scr_op062(void)
+{
+    I32(0x532170, 0) = 1;
+    I16(0x1C6C5A8, 0) = (int16_t)*g_scriptPC; g_scriptPC++;
+    I16(0x1C6C5AA, 0) = (int16_t)*g_scriptPC; g_scriptPC++;
+    I16(0x1C6C5AC, 0) = (int16_t)*g_scriptPC; g_scriptPC++;
+}
+
+/* op 63, 0x4725B0: set +0x7C = 16 on object n (if it has energy), or on every object of its
+ * group (+0x40) that has energy. */
+void scr_op063(void)
+{
+    int i = scr_ObjIndex(OPERAND_S16());
+    uint8_t *o = SCR_OBJ(i);
+    int group = I32(o, 0x40);
+    if (group == 0) {
+        if (I32(o, 0x34) != 0)
+            I32(o, 0x7C) = 0x10;
+    } else {
+        int k;
+        for (k = 0; k < g_objTableCount; k++) {
+            o = SCR_OBJ(k);
+            if (I32(o, 0x40) == group && I32(o, 0x34) != 0)
+                I32(o, 0x7C) = 0x10;
+        }
+    }
+}
+
+/* op 64, 0x472630: add to object n's energy, not below 0. */
+void scr_op064(void)
+{
+    int i = scr_ObjIndex(OPERAND_S16());
+    int v = OPERAND_S16();
+    uint8_t *o = SCR_OBJ(i);
+    I32(o, 0x34) += v;
+    if (I32(o, 0x34) < 0)
+        I32(o, 0x34) = 0;
+}
+
+/* op 65, 0x472690: jump if object n's loop counter 0 equals v. */
+void scr_op065(void)
+{
+    int i = OPERAND_S16();
+    int v, jump;
+    i = scr_ObjIndex(i);
+    v = OPERAND_S16();
+    jump = OPERAND_S16() - 4;
+    if (I16(*(uint8_t **)(SCR_OBJ(i) + 0x0C), 0x1BC) == v)
+        scr_JumpYield(jump);
+}
+
+/* op 66, 0x470FF0: jump unless both players are inside the area. */
+void scr_op066(void)
+{
+    float x0, z0, x1, z1;
+    int jump;
+    scr_ReadArea(&x0, &z0, &x1, &z1, &jump, 6);
+    if (!(scr_InArea(g_p1PosX, g_p1PosZ, x0, z0, x1, z1) && scr_InArea(g_p2PosX, g_p2PosZ, x0, z0, x1, z1)))
+        scr_JumpYield(jump);
+}
+
+/* op 67, 0x4754C0. */
+void scr_op067(void)
+{
+    int n = OPERAND_S16();
+    orig_FUN_004608d0(g_scriptState + 0x24, g_scriptState + 0xAC, n);
+}
+
+/* op 68, 0x4754F0: set the state's position (+0x24; x and z halved). */
+void scr_op068(void)
+{
+    *(float *)(g_scriptState + 0x24) = (float)(int)((unsigned)*g_scriptPC << 1); g_scriptPC++;
+    *(float *)(g_scriptState + 0x28) = (float)(int)*(int16_t *)g_scriptPC; g_scriptPC++;
+    *(float *)(g_scriptState + 0x2C) = (float)(int)((unsigned)*g_scriptPC << 1); g_scriptPC++;
+}
+
+/* ops 69-72, 0x472850..0x472910: jump if flag byte 0x11E0243..0x11E0246 is clear. */
+static void scr_JumpIfFlagClear(uint8_t flag)
+{
+    int jump = OPERAND_S16() - 2;
+    if (flag == 0)
+        scr_JumpYield(jump);
+}
+void scr_op069(void) { scr_JumpIfFlagClear(U8(0x11E0243, 0)); }
+void scr_op070(void) { scr_JumpIfFlagClear(U8(0x11E0244, 0)); }
+void scr_op071(void) { scr_JumpIfFlagClear(U8(0x11E0245, 0)); }
+void scr_op072(void) { scr_JumpIfFlagClear(U8(0x11E0246, 0)); }
+
+/* op 73, 0x472A50. */
+void scr_op073(void)
+{
+    int n = OPERAND_S16();
+    orig_FUN_0045f380(n, g_scriptObj);
+}
+
+/* op 74, 0x472AD0: set object n's energy (+0x34), raising its maximum (+0x30) to match
+ * (30000 is "unlimited" and leaves the maximum alone). */
+void scr_op074(void)
+{
+    int i = OPERAND_S16();
+    int v;
+    uint8_t *o;
+    i = scr_ObjIndex(i);
+    v = OPERAND_S16();
+    o = SCR_OBJ(i);
+    I32(o, 0x34) = v;
+    if (v != 30000 && v > I32(o, 0x30))
+        I32(o, 0x30) = v;
+}
+
+/* op 75 (also 352), 0x472C40: state +0x60 = n. */
+void scr_op075(void)
+{
+    *(float *)(g_scriptState + 0x60) = (float)(int)*(int16_t *)g_scriptPC;
+    g_scriptPC++;
+}

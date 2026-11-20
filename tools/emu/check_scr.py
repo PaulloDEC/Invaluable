@@ -14,7 +14,15 @@ LO,HI=0x400000,0x400000+size
 def snap(): return np.frombuffer(bytes(mu.mem_read(LO,HI-LO)),dtype=np.uint8).copy()
 base=snap()
 SCRIPT=0x1D00000   # a scratch area in the game's data to hold random bytecode
-def setup(r, script_words=None):
+IDX=lambda r: r.choice([-1,-1,r.randrange(0,300)])
+BOX=lambda r: [r.randrange(0,200) for _ in range(4)]+[r.randrange(-20,20)]
+SHAPE={46:BOX,47:BOX,66:BOX,48:lambda r:[IDX(r),r.randrange(-9,9)],50:lambda r:sorted([IDX(r),IDX(r)])[::r.choice([1,-1])]+[r.randrange(-9,9)],
+ 49:lambda r:[r.randrange(-10,120),r.randrange(-9,9)],55:lambda r:[r.randrange(-3,3),r.randrange(-9,9)],
+ 63:lambda r:[IDX(r)],64:lambda r:[IDX(r),r.randrange(-300,300)],65:lambda r:[IDX(r),r.randrange(-3,3),r.randrange(-9,9)],
+ 56:lambda r:[r.randrange(-9,9)],
+ 74:lambda r:[IDX(r),r.choice([30000,r.randrange(-50,1000)])],53:lambda r:[r.choice([r.randrange(0,20),-1,-2,r.randrange(-32768,32767)])],
+ 59:lambda r:[r.randrange(-500,500) for _ in range(3)]+[r.choice([0,1,2,5,-3,r.randrange(1,40)])]}
+def setup(r, script_words=None, op=None):
     mu.mem_write(LO,base.tobytes())
     st=0x1B48940+r.randrange(1,60)*0x204; ob=0x1B8AE20+r.randrange(0,300)*0xB0
     mu.mem_write(st,r.randbytes(0x204)); mu.mem_write(ob,r.randbytes(0xB0))
@@ -29,6 +37,45 @@ def setup(r, script_words=None):
     mu.mem_write(0x1F80000,r.randbytes(0x30000))
     for a in (0x1C6EB68,0x1C6EB88,0x1C6ED76,0x1C6ED96): I(a,r.choice([0,0,1,-1,5]))
     I(0x1EE2ECC,r.randrange(1<<16))
+    # batch 8: players, object counts, flags, and operands shaped so branches go both ways
+    F=lambda a,v: mu.mem_write(a,struct.pack('<f',v))
+    for a in (0x1C0A178,0x1C0A174,0x1BC2BE8,0x1BC2BE0):
+        F(a,r.choice([r.uniform(0,400),float(r.randrange(0,200)*2),float('nan')]) if r.random()<0.97 else float('nan'))
+    I(0x1BC0264,r.randrange(0,300)); I(0x1BC1BC8,r.randrange(0,300))
+    mu.mem_write(0x11E0243,bytes(r.choice([0,0,1,7]) for _ in range(4)))
+    for k in range(0,300):
+        if r.random()<0.3: I(0x1B8AE20+k*0xB0+0x34,r.choice([0,0,1,30000,r.randrange(-50,200)]))
+        if r.random()<0.2: I(0x1B8AE20+k*0xB0+0x40,r.choice([0,1,2]))
+        if r.random()<0.6: I(0x1B8AE20+k*0xB0+0x0C,0x1B48940+r.randrange(1,60)*0x204)
+    I(ob+0x30,r.choice([1,50,100,r.randrange(1,1000)])); I(ob+0x34,r.choice([0,30000,r.randrange(0,500)]))
+    I(ob+0x38,r.randrange(0,500)); I(st+0xD8,r.choice([-1,-1,0,3,r.randrange(-5,20)]))
+    I(st+0x198,r.choice([0,1])); I(st+0x15C,r.choice([0,1,2]))
+    for o,v in ((0x48,r.uniform(0,200)),(0x50,r.uniform(0,200)),(0x54,r.uniform(100,400)),(0x5C,r.uniform(100,400))): F(st+o,v)
+    if op is not None and op in SHAPE:
+        pc=struct.unpack('<I',bytes(mu.mem_read(0x1B358CC,4)))[0]
+        w=SHAPE[op](r)
+        mu.mem_write(pc,struct.pack('<%dH'%len(w),*[x&0xffff for x in w]))
+        if op in (46,47,66):
+            ex=[w[0]*2,w[0]*2+1.5,w[2]*2+2,w[2]*2+1]; ez=[w[1]*2,w[1]*2+1.5,w[3]*2+2,w[3]*2+1]
+            for a,e in ((0x1C0A178,ex),(0x1C0A174,ez),(0x1BC2BE8,ex),(0x1BC2BE0,ez)):
+                if r.random()<0.8: F(a,r.choice(e))
+        if op==56:
+            g=lambda o: struct.unpack('<f',bytes(mu.mem_read(st+o,4)))[0]
+            for a,lo,hi in ((0x1C0A178,0x48,0x54),(0x1C0A174,0x50,0x5C),(0x1BC2BE8,0x48,0x54),(0x1BC2BE0,0x50,0x5C)):
+                if r.random()<0.8: F(a,r.choice([g(lo),g(hi),(g(lo)+g(hi))/2]))
+        if op==49 and r.random()<0.5:
+            e=struct.unpack('<i',bytes(mu.mem_read(ob+0x34,4)))[0]
+            if e==30000: e=struct.unpack('<i',bytes(mu.mem_read(ob+0x38,4)))[0]
+            m=struct.unpack('<i',bytes(mu.mem_read(ob+0x30,4)))[0]
+            mu.mem_write(pc,struct.pack('<h',max(-32768,min(32767,int(e*100/m)))))
+        if op==64 and r.random()<0.5:
+            i=w[0] if w[0]!=-1 else struct.unpack('<i',bytes(mu.mem_read(0x1BC0264,4)))[0]
+            e=struct.unpack('<i',bytes(mu.mem_read(0x1B8AE20+i*0xB0+0x34,4)))[0]
+            mu.mem_write(pc+2,struct.pack('<h',max(-32768,min(32767,-e+r.randrange(-2,2)))))
+        if op==65 and r.random()<0.6:
+            i=w[0] if w[0]!=-1 else struct.unpack('<i',bytes(mu.mem_read(0x1BC0264,4)))[0]
+            I(0x1B8AE20+i*0xB0+0x0C,st); mu.mem_write(st+0x1BC,struct.pack('<h',w[1]))
+        if op in (55,): mu.mem_write(st+0x1BC,struct.pack('<h',w[0] if r.random()<0.5 else r.randrange(-3,3)))
     return st,ob
 def run(addr):
     try:
@@ -43,13 +90,15 @@ mode=sys.argv[1] if len(sys.argv)>1 else 'ops'
 bad=0; tested=0; both_err={}
 if mode=='ops':
     names={int(s[6:]) :a for s,a in sym.items() if s.startswith('scr_op') and s[6:].isdigit()}
+    only=set(int(x) for x in os.environ.get('SCR_OPS','').split(',') if x)
     for op,mine in sorted(names.items()):
+        if only and op not in only: continue
         orig=int(ops[str(op)],16)
         for trial in range(60):
             r=random.Random(op*1000+trial)
-            setup(r); a=run(orig)
+            setup(r,op=op); a=run(orig)
             r=random.Random(op*1000+trial)
-            setup(r); b=run(mine)
+            setup(r,op=op); b=run(mine)
             tested+=1
             if isinstance(a,tuple) or isinstance(b,tuple):
                 if not (isinstance(a,tuple) and isinstance(b,tuple)): bad+=1; print('op',op,'trial',trial,'one crashed',a if isinstance(a,tuple) else '',b if isinstance(b,tuple) else ''); break
@@ -59,15 +108,18 @@ if mode=='ops':
                 bad+=1; print('op',op,'trial',trial,'diff at',[hex(LO+x) for x in d[:6]]); break
     print('handler trials',tested,'problems',bad,'crashed in both (not compared):',both_err)
 else:
-    SAFE=[1,3,4,5,6,7,8,9,11,12,13,14,15,16,19,22,24,25,27,28,29,30]
+    SAFE=[1,3,4,5,6,7,8,9,11,12,13,14,15,16,19,22,24,25,27,28,29,30,
+          31,32,33,34,35,36,37,44,52,54,55,57,58,60,61,62,68,69,70,71,72,75]
     for trial in range(int(sys.argv[2]) if len(sys.argv)>2 else 200):
         r=random.Random(trial)
         words=[]
         while len(words)<200:
             op=r.choice(SAFE); w=op | (0x8000 if r.random()<0.2 else 0)
             words.append(w)
-            nops={3:1,4:1,5:3,6:3,7:3,12:1,13:1,14:1,15:1,16:1,19:1,22:4,27:1,28:1,29:1,30:1}.get(op,0)
-            for _ in range(nops): words.append(r.choice([r.randrange(0,4),r.randrange(0,65536)]) if op not in (3,27,28,29,30,22) else r.randrange(1,6))
+            nops={3:1,4:1,5:3,6:3,7:3,12:1,13:1,14:1,15:1,16:1,19:1,22:4,27:1,28:1,29:1,30:1,
+                  31:1,52:4,54:1,55:2,61:3,62:3,68:3,69:1,70:1,71:1,72:1,75:1}.get(op,0)
+            JMP={3,27,28,29,30,22,69,70,71,72}
+            for k in range(nops): words.append(r.randrange(1,6) if op in JMP or (op==55 and k==1) else r.choice([r.randrange(0,4),r.randrange(0,65536)]))
         res=[]
         for which in ('orig','mine'):
             r2=random.Random(trial+99); st,ob=setup(r2,words)

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage 11 batch 8: script opcode handlers 31–75, checked in the emulator.
 - demo_check.py shows the tools' commit and the commit the DLL was built from (now embedded in the DLL), and warns if they differ.
 - Stage 11 batch 7: the script interpreter and opcode handlers 0–30, checked in the emulator.
 - Stage 10 batch 6: lvl_Setup (level object table), checked in the emulator on randomised levels.
