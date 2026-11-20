@@ -237,7 +237,10 @@ Findings:
 - **demo_check.py** now compares config.txt if a run rewrites it.
 - Not done yet: font_LoadGameFont (0x40AB30) builds its colour tables with a float loop that needs the x87 treatment; the DirectDraw/DirectPlay enumeration callbacks (0x40C420, 0x40C470) belong with the platform code (stage 17).
 
-### Batch 4 (2 functions, hooked 2026-11-20)
+### Batch 4 (2 functions, verified 2026-11-20)
+
+Demo check: all six demos identical. Stage 9 is complete.
+
 
 - **font_LoadGameFont** (0x40AB30) finishes stage 9: loads pcx\gamefont.pcx and builds three 4,096-entry RGB565 colour tables (level = trunc((b + (a > 31 ? (a − 32) × 0.165 : 0)) × a / 31), capped at 31). Checked against the original in the emulator: all 4,096 entries match.
 - **mdl_LoadModels** (0x4496D0) starts stage 10: loads tmd\models.dta plus the level's models.dta (18-byte records: name, type byte at +0x0D, model id at +0x0E, extra word at +0x10), counts models by type, then for each type-0 model loads TMD\name, CLD\name (32-byte collision entries; the radius at +0x10 of kinds 0 and 2 is squared on load) and SPR\name (20-byte entries). It renames each record's extension in place (.TMD → .CLD → .SPR).

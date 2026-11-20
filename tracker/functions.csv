@@ -84,7 +84,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x40AA50,69,core,demo_LoadRec,verified,,,2,2,,misc\game%d.rec,"[sure] loads misc\game%d.rec (200,000 bytes) through res_LoadFile"
 0x40AAA0,90,core,demo_SaveRec,verified,,,2,4,,misc\game%d.rec,"[sure] fwrites the 200,000-byte input recording to misc\game%d.rec (the game can record demos)"
 0x40AB00,42,core,txt_ResetDefaults,verified,,,8,0,,,
-0x40AB30,276,core,font_LoadGameFont,hooked,,,6,2,,pcx\gamefont.pcx,"[sure] ""pcx\gamefont.pcx"""
+0x40AB30,276,core,font_LoadGameFont,verified,,,6,2,,pcx\gamefont.pcx,"[sure] ""pcx\gamefont.pcx"""
 0x40AC50,49,core,txt_DrawString,verified,,,224,1,,,"[likely] stores string, x, y, colour then renders; 224 callers"
 0x40AC90,23,core,sys_GetTime,verified,TIME,,6,1,timeGetTime,,[sure] wraps timeGetTime
 0x40ACB0,37,core,file_Exists,verified,,,2,2,,,
@@ -556,7 +556,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x449600,29,rnd,caseD_2,unknown,,dataptr,1,0,,,
 0x449650,52,rnd,FUN_00449650,unknown,,,4,0,,,
 0x449690,52,rnd,mdl_GetVertex,named,,,10,0,,,"[likely] model array 0x1B31660, 12-byte vertices"
-0x4496D0,1613,rnd,mdl_LoadModels,hooked,,,1,7,,tmd\models.dta | CAVE1 | %s\models.dta | TMD\12345678.9AB,[sure] tmd\models.dta
+0x4496D0,1613,rnd,mdl_LoadModels,verified,,,1,7,,tmd\models.dta | CAVE1 | %s\models.dta | TMD\12345678.9AB,[sure] tmd\models.dta
 0x449D30,12,rnd,FUN_00449d30,unknown,,,0,0,,,cdecl entry stub of mdl_ParseTMD (loads eax/edx/ecx from the stack)
 0x449D3C,2929,rnd,mdl_ParseTMD,named,,,1,6,,Extent %f | Unknown primitive in model,"[likely] ""Unknown primitive in model"", ""Extent %f"""
 0x44A9F0,8,rnd,FUN_0044a9f0,unknown,,,0,0,,,cdecl entry stub of mdl_ParseTMDChrome (eax/edx)
