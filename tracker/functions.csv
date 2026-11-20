@@ -311,8 +311,8 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x424600,204,fe,FUN_00424600,unknown,,,3,2,,,
 0x4246D0,337,fe,FUN_004246d0,unknown,,,1,2,,,
 0x424830,555,fe,FUN_00424830,unknown,,,1,1,,BOYO ONE        | BOYO ZERO       ,
-0x424A60,97,fe,hs_Load,decompiled,,,1,3,,misc\hiscores.dta | misc\savegame.dta,[sure] freads misc\hiscores.dta (100x8) and misc\savegame.dta (8x0x2C)
-0x424AD0,97,fe,hs_Save,decompiled,,,1,3,,misc\hiscores.dta | misc\savegame.dta,[sure] fwrites misc\hiscores.dta and misc\savegame.dta
+0x424A60,97,fe,hs_Load,hooked,,,1,3,,misc\hiscores.dta | misc\savegame.dta,"[sure] freads misc\hiscores.dta (100x8) and misc\savegame.dta (8x0x2C) | hooked 2026-11-20: called at startup / on quit, full files read and written"
+0x424AD0,97,fe,hs_Save,hooked,,,1,3,,misc\hiscores.dta | misc\savegame.dta,"[sure] fwrites misc\hiscores.dta and misc\savegame.dta | hooked 2026-11-20: called at startup / on quit, full files read and written"
 0x424B40,145,fe,FUN_00424b40,unknown,,,2,1,,,
 0x424BE0,128,fe,FUN_00424be0,unknown,,,1,0,,,
 0x424C60,123,fe,FUN_00424c60,unknown,,,1,0,,,

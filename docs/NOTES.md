@@ -100,3 +100,12 @@ Coverage: function bodies cover all of the game's code range except about 3 KB, 
 
 - `cd_PlayTrackWav` (0x4600E0) plays music from `vcd2\%d.wav` or `vcd4\%d.wav`: the game can play its soundtrack from WAV files instead of CD audio. Those folders are not in this archive.
 - `txt_DrawString(string, x, y, colour)` (0x40AC50, 224 callers) is the main text-drawing call; `str_Get(index)` (0x4096B0) returns a string from the language file.
+
+# Stage 3: hook DLL
+
+Done 2026-11-20.
+
+- `smackw32.dll` proxy loads with the game, checks the go_start.exe build (PE timestamp 0x3725BCD7), applies the CPU-test patch and installs the hooks in `src/hooks_table.c`. Each hook checks the original's first 8 bytes before patching.
+- `invaluable.ini`: `[patches] nocputest` (separate from hooks), `[hooks] enabled` master switch, one switch per hook.
+- First hooked functions: `hs_Load` (runs at startup) and `hs_Save` (runs when quitting). Both confirmed in the game: full files read and written.
+- Tracker statuses: decompiled = C written; hooked = running in the game; verified = demo-replay check passes (from stage 4).
