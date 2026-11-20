@@ -299,7 +299,9 @@ Handlers 0–30 include: end of script (0), yield (1), jump-and-yield (3), wait 
 
 **Checked in the emulator:** each handler against the original on 60 random states (1,800 runs), and the interpreter on 300 random scripts of these opcodes, running the original handlers through the real table: all identical where both finished (runs that crash or loop forever in both are reported as inconclusive). A deliberate fault in the interpreter and one in a handler were caught.
 
-### Batch 8: opcodes 31–75 (emulator-checked 2026-11-20; demo check pending)
+### Batch 8: opcodes 31–75 (verified 2026-11-20)
+
+Demo check: demo 30 identical.
 
 Handlers 31–75 include: turning by the object's turn speed (+0x44) or towards angles in the state block (32–43), area tests on the players (46 either player inside, 47 both inside, 66 not both inside; areas are four halved words, far edges exclusive), energy tests and changes (48–50, 64, 74; +0x34 is energy, +0x30 its maximum, 30000 means "unlimited"), the state's own area and a player test against it (52, 56; there the far edges are inclusive and +0x198 chooses the player), loop counter 0 set to a random value, added to and compared (53–55), a linear move of obj +0x80/+0x84/+0x88 over n steps that re-runs itself using the +0xD8 step counter (59), a camera-related target at 0x1D09700 or 0x1C6C5A8 switched on by 0x532170 (60–62), "alert" (+0x7C = 16) for an object or every live object in its group (63), and four game flags at 0x11E0243 (69–72). Opcode 352 shares op 75's handler.
 
