@@ -76,4 +76,47 @@
 #define g_demoBuffer    GARR(uint8_t, 0x1EB15A0)    /* 200,000 bytes; first word = length */
 #define DEMO_FILE_SIZE  200000
 
+/* --- core: camera and projection (math module) --- */
+#define g_screenW       GVAR(float, 0x49B7B8)
+#define g_screenH       GVAR(float, 0x49B7BC)
+#define g_viewCentreX   GVAR(float, 0x20A9C4C)  /* screen width / 2 */
+#define g_viewCentreY   GVAR(float, 0x20A9C38)  /* screen height / 2 */
+/* Per-depth screen scales, indexed by round(view z) + 0xFFFF (clamped to 0xD11F..0x12EDF). */
+#define g_projScale     GARR(float, 0x1FA9C40)  /* from the screen width; used for both axes */
+#define g_projScaleY    GARR(float, 0x2029C40)  /* from the screen height; built but apparently unused */
+#define g_projScale640  GARR(float, 0x20A9C60)  /* for a fixed 640x480 screen */
+#define g_camPos        GARR(float, 0x20A9C40)  /* x, y, z */
+#define g_camAngles     GARR(short, 0x1F69BF0)  /* x, y, z (after shake) */
+#define g_camViewAngles GARR(uint16_t, 0x2129C60) /* ~g_camAngles: x, y, z */
+#define g_camShakeOn    GVAR(int, 0x5320C4)
+#define g_camShake      GVAR(float, 0x5320C0)
+#define g_camCosX       GVAR(float, 0x1F69BA0)  /* cos/sin of the view angles, cached */
+#define g_camCosZ       GVAR(float, 0x1F69BA4)
+#define g_camCosY       GVAR(float, 0x1F69BA8)
+#define g_camSinY       GVAR(float, 0x1F69BAC)
+#define g_camSinZ       GVAR(float, 0x1F69BB0)
+#define g_camSinX       GVAR(float, 0x1F69BE8)
+#define g_camMatrix     GARR(float, 0x1F69BC0)  /* transposed mat3_FromAngles(g_camAngles) */
+#define k_360           GVAR(float, 0x4872B4)
+#define k_1over65536    GVAR(float, 0x4872B8)
+#define k_degToRad      GVAR(float, 0x4872BC)
+#define k_minus1        GVAR(float, 0x4872C4)
+#define k_1over320      GVAR(float, 0x4872C8)   /* 0.003125 */
+#define k_half          GVAR(float, 0x4872E0)
+#define k_projNear      GVAR(float, 0x4872E4)   /* 1.4 */
+#define k_minus320      GVAR(float, 0x4872E8)
+#define k_minus240      GVAR(float, 0x4872EC)
+
+/* --- core: terrain height lookup --- */
+#define g_heightMap     GVAR(uint8_t *, 0x1E1A37C) /* 256x256 heights */
+#define g_heightQueryX  GVAR(int, 0x4CF278)        /* 9-bit fixed point (0x200 per cell) */
+#define g_heightQueryZ  GVAR(int, 0x4CF27C)
+#define g_heightResult  GVAR(int, 0x4CF284)        /* height * 32 */
+
+/* --- core: language file, colour remapping --- */
+#define g_strTable2     GARR(uint8_t, 0x1E398C0)   /* second block of the .lbf file (4000 bytes) */
+#define g_colourMapA    GARR(uint16_t, 0x1EE5CC0)
+#define g_colourMapB    GARR(uint16_t, 0x1F07180)
+#define g_colourMapBits GVAR(uint16_t, 0x1F070B0)
+
 #endif

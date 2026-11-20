@@ -22,6 +22,16 @@ void vec_RotateZ(float *v, unsigned short angle);               /* 0x401C00 */
 void vec_RotateXYZ(float *v, unsigned int ax, unsigned int ay, unsigned int az); /* 0x401C70 */
 void vec_MoveByAngles(float *pos, const unsigned short *angles, float dist); /* 0x402240 */
 double vec_DistXZ(const float *a, const float *b);              /* 0x404F60 */
+void mat3_FromAnglesYXZ(float *out, const short *angles);       /* 0x401200 */
+void cam_SetView(const float *pos, const short *angles);        /* 0x401620 */
+void math_InitTables(void);                                     /* 0x401980 */
+void vec_RotateYXZ(float *v, unsigned int ax, unsigned int ay, unsigned int az); /* 0x401D60 */
+void cam_RotateToView(const float *in, int unused, float *out); /* 0x401E60 */
+void cam_WorldToView(const float *p, float *out);               /* 0x401F20 */
+void cam_WorldToView640(const float *p, float *out);            /* 0x4020B0 */
+void map_GetHeight(void);                                       /* 0x4037A0 */
+int vec_StepTowards(float *cur, const float *target, float sx, float sy, float sz, unsigned char axes); /* 0x404FA0 */
+void ang_StepTowards(short *cur, const short *target, int step); /* 0x4050C0 */
 
 /* core: memory, files, archive, strings, timing, random numbers, demos (core_sys.c) */
 void bdf_OpenIndex(void);                                       /* 0x404CE0 */
@@ -38,5 +48,9 @@ void sys_GetTime(void);                                         /* 0x40AC90 */
 int file_Exists(const char *name);                              /* 0x40ACB0 */
 void rng_LoadTable(void);                                       /* 0x40B710 */
 unsigned int rng_Next(void);                                    /* 0x40B750 */
+void str_LoadLanguage(const char *path);                        /* 0x409650 */
+void pix_ConvertScreen(unsigned short *pixels);                 /* 0x40A2D0 */
+void pix_ConvertTexture(unsigned short *pixels);                /* 0x40A300 */
+unsigned int pix_ConvertColour(int c);                          /* 0x40A340 */
 
 #endif

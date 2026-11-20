@@ -267,3 +267,47 @@ void demo_SaveRec(void)
         game_fclose(f);
     }
 }
+
+/* ---- batch 2 ------------------------------------------------------------------------------ */
+
+/* 0x409650, 95 bytes. Loads a language file (misc*.lbf): string offsets (8000 bytes), a
+ * second 4000-byte block, then the strings themselves (50,000 bytes). */
+void str_LoadLanguage(const char *path)
+{
+    GameFILE *f = game_fopen(path, "rb");
+    /* DEVIATION: the original doesn't check fopen and crashes on a missing file. */
+    if (!f)
+        return;
+    game_fread(g_strOffsets, 8000, 1, f);
+    game_fread(g_strTable2, 4000, 1, f);
+    game_fread(g_strPool, 50000, 1, f);
+    game_fclose(f);
+}
+
+/* 0x40A2D0, 33 bytes. Converts a 640x480 16-bit image in place through colour table A
+ * (from the files' RGB565 to the display's pixel format). */
+void pix_ConvertScreen(uint16_t *pixels)
+{
+    int n;
+    for (n = 0x4B000; n != 0; n--, pixels++)
+        *pixels = g_colourMapA[*pixels];
+}
+
+/* 0x40A300, 52 bytes. Converts a 256x256 16-bit texture in place through colour table B;
+ * non-zero results get g_colourMapBits added (zero stays transparent). */
+void pix_ConvertTexture(uint16_t *pixels)
+{
+    int n;
+    for (n = 0x10000; n != 0; n--, pixels++) {
+        uint16_t c = g_colourMapB[*pixels];
+        *pixels = c;
+        if (c != 0)
+            *pixels = (uint16_t)(g_colourMapBits | c);
+    }
+}
+
+/* 0x40A340, 15 bytes. One colour through colour table A. */
+unsigned int pix_ConvertColour(int c)
+{
+    return g_colourMapA[c];
+}

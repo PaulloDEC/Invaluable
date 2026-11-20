@@ -7,6 +7,7 @@
  * tools/x87sym.py) so results match bit for bit; see x87.h for the rules.
  */
 #include <math.h>
+#include <stdlib.h>
 #include "globals.h"
 #include "game.h"
 #include "x87.h"
@@ -215,4 +216,292 @@ double vec_DistXZ(const float *a, const float *b)
     double dz = D(a[2]) - b[2];
     /* The original multiplies dx by a float copy of itself. */
     return x87_sqrt(dx * (float)dx + dz * dz);
+}
+
+/* ---- batch 2 ------------------------------------------------------------------------------ */
+
+/* 0x401200, 452 bytes. Like mat3_FromAngles but in a different order: out = Ry * Rx * Rz. */
+void mat3_FromAnglesYXZ(float *out, const short *angles)
+{
+    float rz[9], rx[9], ry[9], tmp[9];
+    double a;
+    float s, c;
+
+    a = D(angles[2]) * k_angleToRad;
+    s = (float)x87_sin(a);
+    c = (float)x87_cos((float)a);
+    rz[0] = c;    rz[1] = s;    rz[2] = 0.0f;
+    rz[3] = -s;   rz[4] = c;    rz[5] = 0.0f;
+    rz[6] = 0.0f; rz[7] = 0.0f; rz[8] = 1.0f;
+
+    a = D(angles[0]) * k_angleToRad;
+    s = (float)x87_sin(a);
+    c = (float)x87_cos((float)a);
+    rx[0] = 1.0f; rx[1] = 0.0f; rx[2] = 0.0f;
+    rx[3] = 0.0f; rx[4] = c;    rx[5] = s;
+    rx[6] = 0.0f; rx[7] = -s;   rx[8] = c;
+
+    a = D(angles[1]) * k_angleToRad;
+    s = (float)x87_sin(a);
+    c = (float)x87_cos((float)a);
+    ry[0] = c;    ry[1] = 0.0f; ry[2] = -s;
+    ry[3] = 0.0f; ry[4] = 1.0f; ry[5] = 0.0f;
+    ry[6] = s;    ry[7] = 0.0f; ry[8] = c;
+
+    mat3_Multiply(tmp, ry, rx);
+    mat3_Multiply(out, tmp, rz);
+}
+
+/* 0x401620, 692 bytes. Sets the camera position and angles for the frame, adds a random
+ * shake when g_camShakeOn is set, caches the view sin/cos values and builds the camera
+ * matrix. */
+void cam_SetView(const float *pos, const short *angles)
+{
+    uint16_t vx, vy, vz;
+    float *m = g_camMatrix;
+    float t;
+
+    g_camPos[0] = pos[0];
+    g_camPos[1] = pos[1];
+    g_camPos[2] = pos[2];
+    g_camAngles[0] = angles[0];
+    g_camAngles[1] = angles[1];
+    g_camAngles[2] = angles[2];
+
+    /* The original skips the shake when g_camShake is 0 or NaN. */
+    if (g_camShakeOn && g_camShake == g_camShake && g_camShake != 0.0f) {
+        int i;
+        i = x87_round((float)(int)((rng_Next() & 0x1F) - 0xF));
+        g_camPos[0] = (float)(D(i) * g_camShake + g_camPos[0]);
+        i = x87_round((float)(int)((rng_Next() & 0x1F) - 0xF));
+        g_camPos[1] = (float)(D(i) * g_camShake + g_camPos[1]);
+        i = x87_round((float)(int)((rng_Next() & 0x1F) - 0xF));
+        g_camPos[2] = (float)(D(i) * g_camShake + g_camPos[2]);
+        i = x87_round((float)(int)((rng_Next() & 0x7F) - 0x3F));
+        g_camAngles[0] += (short)x87_round((float)(D(i) * g_camShake));
+        i = x87_round((float)(int)((rng_Next() & 0x7F) - 0x3F));
+        g_camAngles[1] += (short)x87_round((float)(D(i) * g_camShake));
+        i = x87_round((float)(int)((rng_Next() & 0x7F) - 0x3F));
+        g_camAngles[2] += (short)x87_round((float)(D(i) * g_camShake));
+    }
+
+    /* The view rotates the world the opposite way: ~a = -a - 1. */
+    vx = (uint16_t)~g_camAngles[0];
+    vy = (uint16_t)~g_camAngles[1];
+    vz = (uint16_t)~g_camAngles[2];
+    g_camViewAngles[0] = vx;
+    g_camViewAngles[1] = vy;
+    g_camViewAngles[2] = vz;
+    g_camCosX = g_cosTable[vx];
+    g_camSinX = g_sinTable[vx];
+    g_camCosY = g_cosTable[vy];
+    g_camSinY = g_sinTable[vy];
+    g_camCosZ = g_cosTable[vz];
+    g_camSinZ = g_sinTable[vz];
+
+    mat3_FromAngles(m, g_camAngles);
+    t = m[3]; m[3] = m[1]; m[1] = t; /* transpose */
+    t = m[6]; m[6] = m[2]; m[2] = t;
+    t = m[7]; m[7] = m[5]; m[5] = t;
+}
+
+/* 0x401980, 402 bytes. Builds the sin/cos tables and the per-depth projection tables for
+ * the current screen size. */
+void math_InitTables(void)
+{
+    int i;
+
+    g_viewCentreX = (float)(D(g_screenW) * k_half);
+    g_viewCentreY = (float)(D(g_screenH) * k_half);
+
+    for (i = 0; i < 0x10000; i++) {
+        double a = ((D(i) * k_360) * k_1over65536) * k_degToRad;
+        g_sinTable[i] = (float)x87_sin(a);
+        g_cosTable[i] = (float)x87_cos(a);
+    }
+    /* Each table is filled outwards from index 0xFFFF: linear below it, 1/x above it. */
+    for (i = 0; i < 0xFFFF; i++) {
+        g_projScale[0xFFFE - i] = (float)((D(i) / g_viewCentreX - k_minus1) * k_projNear);
+        g_projScale640[0xFFFE - i] = (float)((D(i) * k_1over320 - k_minus1) * k_projNear);
+    }
+    for (i = 0; i < 0xF82F; i++) {
+        g_projScale[0xFFFF + i] = (float)(D(k_projNear) / (D(i) / g_viewCentreX - k_minus1));
+        g_projScale640[0xFFFF + i] = (float)(D(k_projNear) / (D(i) * k_1over320 - k_minus1));
+    }
+    for (i = 0; i < 0xFFFF; i++)
+        g_projScaleY[0xFFFF + i] = (float)(D(k_projNear) / (D(i) / g_viewCentreY - k_minus1));
+    for (i = 0; i < 0xFFFF; i++)
+        g_projScaleY[0xFFFE - i] = (float)((D(i) / g_viewCentreY - k_minus1) * k_projNear);
+}
+
+/* 0x401D60, 243 bytes. Rotates v about Y, then X, then Z. */
+void vec_RotateYXZ(float *v, unsigned int ax, unsigned int ay, unsigned int az)
+{
+    ay &= 0xFFFF;
+    ax &= 0xFFFF;
+    az &= 0xFFFF;
+
+    g_rotTmpA = v[0];
+    v[0] = (float)(D(v[2]) * g_sinTable[ay] + D(g_rotTmpA) * g_cosTable[ay]);
+    g_rotTmpB = v[1];
+    v[2] = (float)(D(v[2]) * g_cosTable[ay] - D(g_rotTmpA) * g_sinTable[ay]);
+
+    v[1] = (float)(D(g_rotTmpB) * g_cosTable[ax] - D(v[2]) * g_sinTable[ax]);
+    g_rotTmpA = v[0];
+    v[2] = (float)(D(v[2]) * g_cosTable[ax] + D(g_rotTmpB) * g_sinTable[ax]);
+
+    v[0] = (float)(D(g_rotTmpA) * g_cosTable[az] - D(v[1]) * g_sinTable[az]);
+    v[1] = (float)(D(v[1]) * g_cosTable[az] + D(g_rotTmpA) * g_sinTable[az]);
+}
+
+/* 0x401E60, 184 bytes. Rotates a camera-relative vector into view space with the cached
+ * view angles (Y, then X, then Z). The middle argument is unused. */
+void cam_RotateToView(const float *in, int unused, float *out)
+{
+    (void)unused;
+    out[0] = (float)(D(in[0]) * g_camCosY + D(g_camSinY) * in[2]);
+    out[2] = (float)(D(in[2]) * g_camCosY - D(in[0]) * g_camSinY);
+    g_rotTmpB = in[1];
+    g_rotTmpA = out[0];
+    out[1] = (float)(D(g_camCosX) * g_rotTmpB - D(out[2]) * g_camSinX);
+    out[2] = (float)(D(g_camSinX) * g_rotTmpB + D(out[2]) * g_camCosX);
+    out[0] = (float)(D(g_camCosZ) * g_rotTmpA - D(out[1]) * g_camSinZ);
+    out[1] = (float)(D(g_camSinZ) * g_rotTmpA + D(out[1]) * g_camCosZ);
+}
+
+/* The shared part of cam_WorldToView and cam_WorldToView640: world point -> view space.
+ * Returns the depth-table index; x and y come back unrounded (as the original holds them),
+ * z as stored. */
+static int cam_ToViewSpace(const float *p, double *x, double *y, float *z)
+{
+    uint16_t ax = g_camViewAngles[0], ay = g_camViewAngles[1], az = g_camViewAngles[2];
+    double dz, z1, x1, y2;
+    int idx;
+
+    g_rotTmpA = (float)(D(p[0]) - g_camPos[0]);
+    g_rotTmpB = (float)(D(p[1]) - g_camPos[1]);
+    dz = D(p[2]) - g_camPos[2];
+
+    z1 = dz * g_cosTable[ay] - D(g_sinTable[ay]) * g_rotTmpA;
+    x1 = dz * g_sinTable[ay] + D(g_cosTable[ay]) * g_rotTmpA;
+    y2 = D(g_cosTable[ax]) * g_rotTmpB - z1 * g_sinTable[ax];
+    g_rotTmpA = (float)x1;
+    *z = (float)(D((float)z1) * g_cosTable[ax] + D(g_rotTmpB) * g_sinTable[ax]);
+    *x = D((float)x1) * g_cosTable[az] - y2 * g_sinTable[az];
+    *y = D((float)y2) * g_cosTable[az] + x1 * g_sinTable[az];
+
+    idx = x87_round(*z) + 0xFFFF;
+    if (idx > 0x12EDF)
+        idx = 0x12EDF;
+    if (idx < 0xD11F)
+        idx = 0xD11F;
+    return idx;
+}
+
+/* 0x401F20, 398 bytes. Projects a world point to the screen: out = screen x, screen y,
+ * view depth. Both axes use the same width-based scale (see docs/NOTES.md, stage 4b). */
+void cam_WorldToView(const float *p, float *out)
+{
+    double x, y;
+    float z;
+    int idx = cam_ToViewSpace(p, &x, &y, &z);
+    out[0] = (float)(D((float)x) * g_projScale[idx] + g_viewCentreX);
+    out[2] = z;
+    out[1] = (float)(D((float)y) * g_projScale[idx] + g_viewCentreY);
+}
+
+/* 0x4020B0, 398 bytes. As cam_WorldToView, but for a fixed 640x480 screen. */
+void cam_WorldToView640(const float *p, float *out)
+{
+    double x, y;
+    float z;
+    int idx = cam_ToViewSpace(p, &x, &y, &z);
+    out[0] = (float)(D((float)x) * g_projScale640[idx] - k_minus320);
+    out[2] = z;
+    out[1] = (float)(D((float)y) * g_projScale640[idx] - k_minus240);
+}
+
+/* 0x4037A0, 216 bytes. Terrain height at (g_heightQueryX, g_heightQueryZ), interpolated
+ * across the triangle of the map cell the point is in. Writes g_heightResult (height * 32);
+ * leaves it unchanged outside the 256x256 map. */
+void map_GetHeight(void)
+{
+    int x = g_heightQueryX, z = g_heightQueryZ;
+    int fx, fz, lowerTri, mid, a, b;
+    int h00, h01, h10, h11;
+    const uint8_t *cell;
+
+    if ((z & 0xFFFE0000) || (x & 0xFFFE0000))
+        return;
+    fx = x & 0x1FF;
+    fz = z & 0x1FF;
+    lowerTri = (0x1FF - fx) > fz;
+    cell = g_heightMap + ((x >> 1) & ~0xFF) + (z >> 9);
+    h00 = cell[0] * 32;
+    h01 = cell[1] * 32;
+    h10 = cell[0x100] * 32;
+    h11 = cell[0x101] * 32;
+    mid = (h10 + h01) / 2;
+    if (lowerTri)
+        h11 = mid * 2 - h00;
+    else
+        h00 = mid * 2 - h11;
+    a = (((h10 - h00) * fx) >> 9) + h00;
+    b = ((h11 - h01) * fx) >> 9;
+    g_heightResult = a - (((a - b - h01) * fz) >> 9);
+}
+
+/* 0x404FA0, 286 bytes. Moves cur towards target by up to |step| on each axis selected in
+ * axes (bit 0 = x, 1 = y, 2 = z), without overshooting. Always returns 7. */
+int vec_StepTowards(float *cur, const float *target, float sx, float sy, float sz, unsigned char axes)
+{
+    float step[3];
+    int k;
+
+    step[0] = (float)fabs(sx);
+    step[1] = (float)fabs(sy);
+    step[2] = (float)fabs(sz);
+    for (k = 0; k < 3; k++) {
+        double v;
+        if (!(axes & (1 << k)))
+            continue;
+        if (target[k] > cur[k]) {
+            v = D(step[k]) + cur[k];
+            cur[k] = (float)v;
+            if (v > target[k]) /* compared before rounding, as the original does */
+                cur[k] = target[k];
+        } else if (!(target[k] >= cur[k])) { /* target < cur (or NaN, as the original) */
+            v = D(cur[k]) - step[k];
+            cur[k] = (float)v;
+            if (!(v >= target[k]))
+                cur[k] = target[k];
+        }
+    }
+    return 7;
+}
+
+/* 0x4050C0, 123 bytes. Moves an angle pair towards a target by step: [0] linearly without
+ * overshooting, [1] the short way round the circle (16-bit wrap-around). */
+void ang_StepTowards(short *cur, const short *target, int step)
+{
+    short c = cur[0], s = (short)step, d;
+
+    if (c < target[0]) {
+        cur[0] = (short)(c + s);
+        if ((short)(c + s) > target[0])
+            cur[0] = target[0];
+    } else if (c > target[0]) {
+        cur[0] = (short)(c - s);
+        if (target[0] > (short)(c - s))
+            cur[0] = target[0];
+    }
+
+    c = cur[1];
+    d = (short)(c - target[1]);
+    if (abs(d) < step)
+        cur[1] = target[1];
+    else if (d >= 0)
+        cur[1] = (short)(c - s);
+    else
+        cur[1] = (short)(s + c);
 }
