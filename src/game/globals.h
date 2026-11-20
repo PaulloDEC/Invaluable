@@ -119,4 +119,26 @@
 #define g_colourMapB    GARR(uint16_t, 0x1F07180)
 #define g_colourMapBits GVAR(uint16_t, 0x1F070B0)
 
+/* --- core: config.txt --- */
+#define g_configW       GVAR(float, 0x49B7C0)  /* configured screen size (DisplayScreenXres/Yres) */
+#define g_configH       GVAR(float, 0x49B7C4)
+#define g_cfgText       GARR(char, 0x11D9020)  /* the loaded config.txt, upper-cased */
+#define g_cfgLine       GVAR(int, 0x11C0D20)   /* line counter used while searching */
+#define g_cfgComments   GVAR(int, 0x11D8EE4)   /* '*' comment counter (never reset) */
+#define g_cfgValue      GARR(char, 0x1B33680)  /* value text of the last key found */
+#define g_d3dDarkType   GVAR(int, 0x1185D98)
+#define g_snd3dProvider GARR(char, 0x11C17E0)  /* 3D_Sound_Provider name */
+
+/* --- core: images and text --- */
+#define g_pcxWorkBuffer GARR(uint8_t, 0x1E6AF20) /* default buffer for the compressed data */
+#define g_pcxHeader     GARR(uint8_t, 0x1F070E0) /* 128-byte PCX header of the last image */
+#define g_pcxWidth      GVAR(uint16_t, 0x49B828)
+#define g_pcxHeight     GVAR(uint16_t, 0x49B82C)
+#define g_fxFileTable   GARR(const char *, 0x49B838) /* per-language fx.bdf paths */
+#define g_language      GVAR(int, 0x531A4C)
+#define g_txtString     GVAR(const char *, 0x1B2F470) /* txt_DrawString arguments for txt_Render */
+#define g_txtX          GVAR(short, 0x129785C)
+#define g_txtY          GVAR(short, 0x129785E)
+#define g_txtColour     GVAR(short, 0x1B31628)
+
 #endif

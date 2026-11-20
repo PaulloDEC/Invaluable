@@ -221,3 +221,15 @@ Findings:
 - **math_InitTables** (0x401980) builds the sin/cos tables (65,536 steps) and three per-depth projection tables, each filled outwards from index 0xFFFF: linear below, 1.4/x above. The width-based table (0x1FA9C40) is used for both screen axes; a height-based table (0x2029C40) is built but nothing found so far reads it. A third table assumes a fixed 640x480 screen (cam_WorldToView640). All VIEW seams for widescreen.
 - **map_GetHeight** (0x4037A0) reads the 256x256 height map with 9-bit fixed-point coordinates and interpolates across one of the cell's two triangles; the result is height × 32.
 - **pix_Convert*** convert 16-bit images through lookup tables to the display's pixel format (640x480 screens, 256x256 textures; zero stays transparent).
+
+### Batch 3 (9 functions, hooked 2026-11-20)
+
+- **config** (core_config.c): cfg_GetValue, cfg_ReadConfigTxt, cfg_WriteConfigTxt, d3d_SetDarkType.
+- **core** (core_sys.c): pcx_Load, pcx_LoadPxPages, txt_ResetDefaults, txt_DrawString, fx_LoadPage.
+
+Findings:
+- **config.txt** is loaded whole into 0x11D9020 (upper-cased). `cfg_GetValue` (0x45E160, 69 callers) searches it for the key *anywhere* outside comments (`*` to end of line) and brackets, so a key can match part of a longer one ("GAMMA" finds DisplayGammaRed). It copies the text between the next `[` and `]`, and quits the game if the brackets are malformed. Key strings, write formats and their order were generated from the original's strings (one key has a trailing space: "REDBOOK_ATTEMPT ").
+- **pcx_Load** reads 8-bit PCX: 768-byte palette from the end of the file, RLE pixels (bytes 0xC0+ are run lengths).
+- **0x457330** (named d3d_LogTextureMemory) is called with (path, slot, 0) by pcx_LoadPxPages, so it actually loads a texture into a slot; to rename when the texture code is decompiled.
+- **demo_check.py** now compares config.txt if a run rewrites it.
+- Not done yet: font_LoadGameFont (0x40AB30) builds its colour tables with a float loop that needs the x87 treatment; the DirectDraw/DirectPlay enumeration callbacks (0x40C420, 0x40C470) belong with the platform code (stage 17).

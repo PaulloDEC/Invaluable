@@ -39,6 +39,8 @@ def run_game(folder, demo, hooks, out_path, break_tick=None, timeout=1800, off="
         env["INVALUABLE_BREAK"] = str(break_tick)
     if os.path.exists(out_path):
         os.remove(out_path)
+    cfg = os.path.join(folder, "config.txt")
+    cfg_before = os.path.getmtime(cfg) if os.path.exists(cfg) else None
     start = time.time()
     proc = subprocess.Popen([os.path.join(folder, "go_start.exe")], cwd=folder, env=env)
     try:
@@ -51,6 +53,12 @@ def run_game(folder, demo, hooks, out_path, break_tick=None, timeout=1800, off="
         return None, "no fingerprint file (is Invaluable's smackw32.dll installed? see invaluable.log)"
     with open(out_path) as f:
         lines = [l.rstrip("\n") for l in f]
+    # If the game rewrote config.txt, keep a copy so the two runs' copies can be compared.
+    if os.path.exists(cfg) and os.path.getmtime(cfg) != cfg_before:
+        with open(cfg, "rb") as f:
+            open(out_path + ".config.txt", "wb").write(f.read())
+    elif os.path.exists(out_path + ".config.txt"):
+        os.remove(out_path + ".config.txt")
     notes = [l[2:] for l in lines if l.startswith("#")]
     lines = [l for l in lines if not l.startswith("#")]
     msg = "%d ticks in %.0f s" % (len(lines), secs)
@@ -94,6 +102,14 @@ def one(folder, outdir, demo, label_a, kw_a, label_b, kw_b):
     if len(a) < 10:
         print("  FAIL: hardly any ticks recorded; the demo did not play")
         return False
+    ca, cb = pa + ".config.txt", pb + ".config.txt"
+    if os.path.exists(ca) or os.path.exists(cb):
+        same = (os.path.exists(ca) and os.path.exists(cb)
+                and open(ca, "rb").read() == open(cb, "rb").read())
+        print("  config.txt: " + ("written identically by both runs" if same
+                                  else "DIFFERENT between the runs (compare the .config.txt files)"))
+        if not same:
+            return False
     diff = compare(a, b)
     if diff is None:
         print("  MATCH: %d ticks identical" % len(a))

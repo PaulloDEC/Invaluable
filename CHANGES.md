@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage 9 batch 3: config.txt reading and writing, PCX images, text drawing entry, effects pages (9 functions). demo_check.py compares config.txt when a run rewrites it.
 - Stage 9 batch 2: 14 more functions (camera setup and shake, sin/cos and projection tables, world-to-screen projection, terrain height, language file, colour conversion).
 - Stage 9 batch 1: 28 core functions decompiled and hooked (maths, memory, files and the master.bdf archive, strings, timer, random table, demo files). `tools/x87sym.py` prints the original's floating-point expressions with exact grouping.
 - Window mode: `[window] windowed=1` makes the game open a normal centred window (size set by `width`/`height`) instead of a borderless window covering the desktop. Needs dgVoodoo set to Windowed.

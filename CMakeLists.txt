@@ -17,6 +17,7 @@ add_library(invaluable SHARED
     src/game/fe_hiscore.c
     src/game/core_math.c
     src/game/core_sys.c
+    src/game/core_config.c
 )
 
 target_include_directories(invaluable PRIVATE src src/game)

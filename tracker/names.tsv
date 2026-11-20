@@ -32,7 +32,7 @@
 0x40AC90	sys_GetTime	sure	wraps timeGetTime
 0x40ACE0	in_IsControlDown	likely	key < 0x100 = keyboard state bit 7; higher codes = joystick/mouse
 0x40AF30	ff_TriggerEffect	guess	force feedback; checks Joystick_FF_Toggle
-0x40B6D0	pcx_LoadPxPage	sure	"pcx\px00%2.2d.pcx"
+0x40B6D0	pcx_LoadPxPages	sure	"pcx\px00%2.2d.pcx"
 0x40B710	rng_LoadTable	sure	"misc\table2.rnd"
 0x40B750	rng_Next	sure	next entry of the 8192-entry random table (fixed index when 0x49B834 set)
 0x40B7F0	dd_ClearSurface	likely	Blt with DDBLT_COLORFILL
@@ -132,7 +132,7 @@
 0x464D80	bink_PlayFMV	sure	Bink playback
 0x4654D0	game_RestartScreen	guess	"1 PLAYER RESTART", name entry alphabet
 # --- batch 2 ---
-0x40AC50	txt_DrawString	likely	stores string, x, y, colour then renders; 224 callers
+0x40AC50	txt_DrawString	sure	stores string, x, y, colour then renders; 224 callers
 0x404630	txt_Render	guess	called by txt_DrawString
 0x40BAD0	dd_GetCaps	likely	IDirectDraw::GetCaps (DDCAPS size 0x17C)
 0x40C4E0	dd_CreateForDevice	guess	enumeration callback that calls DirectDrawCreate
@@ -197,3 +197,8 @@
 0x40A2D0	pix_ConvertScreen	sure	decompiled stage 9 batch 2
 0x40A300	pix_ConvertTexture	sure	decompiled stage 9 batch 2
 0x40A340	pix_ConvertColour	sure	decompiled stage 9 batch 2
+0x45E160	cfg_GetValue	sure	decompiled stage 9 batch 3
+0x45D0D0	d3d_SetDarkType	sure	decompiled stage 9 batch 3
+0x40AF80	cfg_WriteConfigTxt	sure	decompiled stage 9 batch 3
+0x40AB00	txt_ResetDefaults	sure	decompiled stage 9 batch 3
+0x40B640	fx_LoadPage	sure	decompiled stage 9 batch 3

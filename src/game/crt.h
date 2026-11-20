@@ -21,6 +21,8 @@ typedef struct GameFILE GameFILE; /* opaque: the game runtime's FILE */
 #define game_fopen   ((GameFILE *(__cdecl *)(const char *, const char *))0x47D020)
 #define game_fseek   ((int (__cdecl *)(GameFILE *, long, int))0x47D040)
 #define game_ftell   ((long (__cdecl *)(GameFILE *))0x47D170)
+#define game_fprintf ((int (__cdecl *)(GameFILE *, const char *, ...))0x47D470)
+#define game_atoi    ((int (__cdecl *)(const char *))0x47DD20)
 #define game_fwrite  ((size_t (__cdecl *)(const void *, size_t, size_t, GameFILE *))0x47D320)
 
 #endif

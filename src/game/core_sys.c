@@ -311,3 +311,106 @@ unsigned int pix_ConvertColour(int c)
 {
     return g_colourMapA[c];
 }
+
+/* ---- batch 3 ------------------------------------------------------------------------------ */
+
+#define orig_txt_Render            ((int (__cdecl *)(void))0x404630)
+#define orig_tex_LoadSlot          ((void (__cdecl *)(const char *, int, int))0x457330) /* named d3d_LogTextureMemory in the tracker; it loads a texture into a slot */
+
+/* 0x409980, 337 bytes. Loads an 8-bit PCX image: pixels to dest (RLE-decoded), 768-byte
+ * palette to palette. work holds the compressed data (NULL = the game's own buffer).
+ * Shows a message box and quits if the file is missing. */
+void pcx_Load(const char *path, uint8_t *dest, uint8_t *work, void *palette)
+{
+    GameFILE *f;
+    long size;
+    int n, i;
+
+    if (!work)
+        work = g_pcxWorkBuffer;
+    f = game_fopen(path, "rb");
+    if (!f) {
+        orig_dd_ClearSurfaceAndWait();
+        game_sprintf(g_memStatusText, "PCX Missing File %s", path);
+        MessageBoxA((HWND)g_hwnd, g_memStatusText, "Info", 0);
+        game_exit(0);
+        return;
+    }
+    game_fseek(f, 0, 2);
+    size = game_ftell(f);
+    game_fseek(f, size - 0x300, 0);
+    game_fread(palette, 0x300, 1, f);
+    game_fseek(f, 0, 0);
+    game_fread(g_pcxHeader, 0x80, 1, f);
+    n = size - 0x380;
+    g_pcxWidth = (uint16_t)(*(uint16_t *)(g_pcxHeader + 8) + 1);
+    g_pcxHeight = (uint16_t)(*(uint16_t *)(g_pcxHeader + 10) + 1);
+    game_fread(work, n, 1, f);
+
+    for (i = 0; i < n; i++) {
+        short b = *work++;
+        if (b > 0xBF) {
+            uint8_t v = *work++;
+            int run = b - 0xC0;
+            short k;
+            i++;
+            for (k = 0; k < run; k++)
+                *dest++ = v;
+        } else {
+            *dest++ = (uint8_t)b;
+        }
+    }
+    game_fclose(f);
+}
+
+/* 0x40B6D0, 49 bytes. Loads the 32 shared texture pages pcx\px0000.pcx..px0031.pcx into
+ * texture slots 0x20..0x3F. */
+void pcx_LoadPxPages(void)
+{
+    int i;
+    for (i = 0; i < 0x20; i++) {
+        game_sprintf(g_memStatusText, "pcx\\px00%2.2d.pcx", i);
+        orig_tex_LoadSlot(g_memStatusText, i + 0x20, 0);
+    }
+}
+
+/* 0x40AB00, 42 bytes. Resets text-drawing state to its defaults. */
+void txt_ResetDefaults(void)
+{
+    GVAR(short, 0x12978B4) = 0x12;
+    GVAR(uint8_t, 0x12978C8) = 0;
+    GVAR(short, 0x1B33664) = 0;
+    GVAR(short, 0x1B2F47C) = 0x27F;
+    GVAR(uint8_t, 0x1297878) = 0;
+    GVAR(uint8_t, 0x1297862) = 0;
+}
+
+/* 0x40AC50, 49 bytes. Draws a string at (x, y) in a colour; returns what txt_Render returns. */
+int txt_DrawString(const char *s, short x, short y, short colour)
+{
+    g_txtString = s;
+    g_txtX = x;
+    g_txtY = y;
+    g_txtColour = colour;
+    return orig_txt_Render();
+}
+
+/* 0x40B640, 141 bytes. Loads effects page n from the language's fx.bdf: 64 KB of pixels
+ * into pixels and a 768-byte palette. The first and third arguments are unused. */
+void fx_LoadPage(int unused1, void *pixels, int unused3, void *palette, int n)
+{
+    GameFILE *f;
+    (void)unused1;
+    (void)unused3;
+    /* The original uses the path as the format string, then puts the drive letter first. */
+    game_sprintf(g_memStatusText, g_fxFileTable[g_language]);
+    g_memStatusText[0] = g_driveLetter;
+    f = game_fopen(g_memStatusText, "rb");
+    /* DEVIATION: the original doesn't check fopen and crashes on a missing file. */
+    if (!f)
+        return;
+    game_fseek(f, n * 0x10300, 0);
+    game_fread(pixels, 0x10000, 1, f);
+    game_fread(palette, 0x300, 1, f);
+    game_fclose(f);
+}
