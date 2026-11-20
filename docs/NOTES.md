@@ -174,7 +174,7 @@ So logic targets about 70 sub-steps per second in normal play (60 in demos: 3 pe
 
 A port can run logic at exactly 15 ms per step and render at any rate with interpolation.
 
-**Projection.** The game projects straight into real screen pixels: centre 960,540 at 1920x1080, with the same per-depth scale on both axes (recip table 0x1FA9C40: 18.90 / 1.40 / 0.104 at indices 0xD11F / 0xFFFF / 0x12EDF, a geometric series rather than 1/z). So cam_WorldToView itself does not stretch the image; the 16:9 stretch comes from somewhere else (to find: compare screenshots at 1920x1080 and 1440x1080).
+**Projection.** The game projects straight into real screen pixels: centre 960,540 at 1920x1080, with the same per-depth scale on both axes (recip table 0x1FA9C40: 18.90 / 1.40 / 0.104 at indices 0xD11F / 0xFFFF / 0x12EDF, a geometric series rather than 1/z). So cam_WorldToView itself does not stretch the image. **Confirmed in play:** shown at 1920x1080 with dgVoodoo's aspect-keeping scaling on a 3440x1440 ultrawide, the picture has correct proportions. The stretch Paul saw was the display scaling a 16:9 (or 4:3) image to fill the ultrawide screen; the game renders non-4:3 resolutions correctly. Note the game creates a borderless WS_POPUP window covering the desktop (0x43FF41); `[window] windowed=1` replaces it with a normal window.
 
 **Input.**
 - Keyboard: 10 digital flags per player, stored at player record +0x126..+0x12F as left, right, up, down, fire1-fire6. Strafing is fire2 (Left Shift by default) held with left/right.
