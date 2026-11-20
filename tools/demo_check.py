@@ -118,6 +118,57 @@ def one(folder, outdir, demo, label_a, kw_a, label_b, kw_b):
     return False
 
 
+def repo_commit():
+    """The commit the local repository is at, read from .git directly (no git command needed,
+    so it works with GitHub Desktop)."""
+    git = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".git")
+    try:
+        head = open(os.path.join(git, "HEAD")).read().strip()
+        if not head.startswith("ref: "):
+            return head
+        ref = head[5:]
+        path = os.path.join(git, *ref.split("/"))
+        if os.path.exists(path):
+            return open(path).read().strip()
+        for line in open(os.path.join(git, "packed-refs")):
+            if line.strip().endswith(" " + ref):
+                return line.split()[0]
+    except OSError:
+        pass
+    return None
+
+
+def dll_commit(folder):
+    """The commit the installed smackw32.dll was built from (its embedded build tag)."""
+    try:
+        data = open(os.path.join(folder, "smackw32.dll"), "rb").read()
+    except OSError:
+        return None
+    i = data.find(b"INVALUABLE_BUILD=")
+    if i < 0:
+        return None
+    return data[i + 17:i + 57].split(b"\0")[0].decode("ascii", "replace")
+
+
+def show_versions(folder):
+    tools, dll = repo_commit(), dll_commit(folder)
+    print("Tools: commit %s" % (tools[:7] if tools else "unknown (no .git folder found)"))
+    if dll is None:
+        print("DLL:   build unknown (built before version tags were added, or smackw32.dll not found)")
+    elif dll == "local":
+        print("DLL:   a local build (not from GitHub Actions)")
+    else:
+        print("DLL:   built from commit %s" % dll[:7])
+    if tools and dll and dll not in ("local",):
+        if dll == tools:
+            print("       Same commit: tools and DLL are up to date with each other.")
+        else:
+            print("       WARNING: different commits. Every push builds a new DLL, so either the DLL")
+            print("       is older than your pull (download the newest from Actions) or you haven't")
+            print("       pulled the latest changes.")
+    print()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("folder", help="game folder containing go_start.exe and Invaluable's smackw32.dll")
@@ -134,6 +185,7 @@ def main():
     folder = os.path.abspath(args.folder)
     if not os.path.exists(os.path.join(folder, "go_start.exe")):
         sys.exit("go_start.exe not found in " + folder)
+    show_versions(folder)
     outdir = os.path.join(folder, "invaluable_test")
     os.makedirs(outdir, exist_ok=True)
     demos = DEMOS if args.all else [int(d) for d in args.demos.split(",")]

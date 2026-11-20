@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- demo_check.py shows the tools' commit and the commit the DLL was built from (now embedded in the DLL), and warns if they differ.
 - Stage 11 batch 7: the script interpreter and opcode handlers 0–30, checked in the emulator.
 - Stage 10 batch 6: lvl_Setup (level object table), checked in the emulator on randomised levels.
 - Stage 10 batch 5: the three TMD model parsers, with hooks for register-argument functions. Checked against the original on every model file in an emulator (tools/emu).

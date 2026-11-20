@@ -16,6 +16,9 @@
 #define INV_BUILD_ID "local"
 #endif
 
+/* Searched for by tools/demo_check.py to show which commit this DLL was built from. */
+const char g_buildTag[] = "INVALUABLE_BUILD=" INV_BUILD_ID;
+
 #define GAME_TIMESTAMP 0x3725BCD7u /* PE header timestamp of go_start.exe, 1999-04-27 */
 
 static char g_dir[MAX_PATH];  /* folder containing this DLL, with trailing backslash */
@@ -131,7 +134,7 @@ static void startup(HMODULE self)
 
     if (ini_int("log", "enabled", 1))
         log_open(logpath);
-    log_printf("Invaluable hook DLL, build %s", INV_BUILD_ID);
+    log_printf("Invaluable hook DLL, build %s", g_buildTag + 17);
 
     if (!game_is_expected()) {
         log_printf("Not the expected go_start.exe (1999-04-27 build). No patches or hooks applied.");

@@ -288,7 +288,10 @@ The per-type section was translated from Ghidra's output by a script that turns 
 
 ## Stage 11: script VM
 
-### Batch 7: interpreter and opcodes 0–30 (hooked 2026-11-20)
+### Batch 7: interpreter and opcodes 0–30 (verified 2026-11-20)
+
+Demo check: all six demos identical.
+
 
 **scr_RunObjectScript** (0x43ED50) runs the current object's script for one logic step. The current object is g_scriptObj (0x1B89154) and its state block g_scriptState (0x1BB6E44). Opcodes are 16-bit: bit 15 is a flag, the low 15 bits index the handler table at 0x1C0A700. Handlers read operands from g_scriptPC (0x1B358CC) and set g_scriptYield (0x1BC0260) to end the turn; a flagged opcode never ends the turn. If the object has flag 0x20000, the script first runs from its start until opcode 0x69 (an "end of initialisation" marker) or until the PC leaves the script. State block fields: +0x84/+0x88 script start/end, +0x90 resume PC, +0x94 the last opcode run, +0xC4 script number (−1 = none), +0xD8 a counter that resets to −1 whenever a different opcode runs (used by "wait n steps" opcodes), +0x1BC..+0x1C2 four loop counters.
 
