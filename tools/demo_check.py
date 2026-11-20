@@ -8,6 +8,9 @@ usage (from the repository folder):
     python tools/demo_check.py "C:\\Games\\Expendable test"            # demo 30, hooks off vs on
     python tools/demo_check.py "C:\\Games\\Expendable test" --all      # all six playable demos
     python tools/demo_check.py "C:\\Games\\Expendable test" --selftest # check the checker itself
+    python tools/demo_check.py "C:\\Games\\Expendable test" --demos 3 --repeat      # original twice
+    python tools/demo_check.py "C:\\Games\\Expendable test" --demos 3 --off name1,name2
+                                       # decompiled run with those hooks switched off
 
 The game folder must contain Invaluable's smackw32.dll (see INSTALL.txt).
 Each run plays the demo with no frame cap and quits by itself; don't touch the game window.
@@ -24,8 +27,9 @@ import time
 DEMOS = [1, 2, 3, 4, 30, 31]
 
 
-def run_game(folder, demo, hooks, out_path, break_tick=None, timeout=1800):
+def run_game(folder, demo, hooks, out_path, break_tick=None, timeout=1800, off=""):
     env = dict(os.environ)
+    env["INVALUABLE_HOOKS_OFF"] = off
     env["INVALUABLE_DEMO"] = str(demo)
     env["INVALUABLE_HOOKS"] = "1" if hooks else "0"
     env["INVALUABLE_FPLOG"] = out_path
@@ -97,6 +101,10 @@ def main():
     ap.add_argument("folder", help="game folder containing go_start.exe and Invaluable's smackw32.dll")
     ap.add_argument("--demos", default="30", help="comma-separated demo levels (default: 30, the attract-mode demo)")
     ap.add_argument("--all", action="store_true", help="all six playable demos (1, 2, 3, 4, 30, 31)")
+    ap.add_argument("--repeat", action="store_true",
+                    help="run the original code twice and compare (is this demo deterministic?)")
+    ap.add_argument("--off", default="",
+                    help="comma-separated hook names to switch off in the decompiled run (for narrowing down a difference)")
     ap.add_argument("--selftest", action="store_true",
                     help="check the checker: hooks off twice must match, and a deliberate fault must be caught")
     args = ap.parse_args()
@@ -118,10 +126,16 @@ def main():
                          "fault", dict(hooks=False, break_tick=500))
         print("  " + ("OK: the fault was caught" if caught else "FAIL: the fault was NOT caught"))
         ok &= caught
+    elif args.repeat:
+        print("Comparing the original code with itself (off twice).")
+        for demo in demos:
+            ok &= one(folder, outdir, demo, "off1", dict(hooks=False), "off2", dict(hooks=False))
     else:
         print("Comparing original code (off) with decompiled code (on).")
+        if args.off:
+            print("Hooks switched off in the decompiled run: " + args.off)
         for demo in demos:
-            ok &= one(folder, outdir, demo, "off", dict(hooks=False), "on", dict(hooks=True))
+            ok &= one(folder, outdir, demo, "off", dict(hooks=False), "on", dict(hooks=True, off=args.off))
 
     print()
     print("RESULT: " + ("PASS" if ok else "FAIL") + "   (fingerprints in %s)" % outdir)

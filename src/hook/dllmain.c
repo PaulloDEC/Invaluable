@@ -26,6 +26,21 @@ static int ini_int(const char *section, const char *key, int def)
     return (int)GetPrivateProfileIntA(section, key, def, g_ini);
 }
 
+/* 1 if name is in the comma-separated list in environment variable INVALUABLE_HOOKS_OFF
+ * (set by tools/demo_check.py --off to switch hooks off without editing the ini). */
+static int hook_off_by_env(const char *name)
+{
+    char list[2048];
+    char *tok, *ctx = NULL;
+    DWORD n = GetEnvironmentVariableA("INVALUABLE_HOOKS_OFF", list, sizeof list);
+    if (n == 0 || n >= sizeof list)
+        return 0;
+    for (tok = strtok_s(list, ",", &ctx); tok; tok = strtok_s(NULL, ",", &ctx))
+        if (_stricmp(tok, name) == 0)
+            return 1;
+    return 0;
+}
+
 static int game_is_expected(void)
 {
     const BYTE *base = (const BYTE *)GetModuleHandleA(NULL);
@@ -146,8 +161,9 @@ static void startup(HMODULE self)
     log_printf("hooks:");
     for (h = g_hooks; h->name; h++) {
         total++;
-        if (!ini_int("hooks", h->name, 1)) {
-            log_printf("  %-24s 0x%06X  off (invaluable.ini)", h->name, h->address);
+        if (!ini_int("hooks", h->name, 1) || hook_off_by_env(h->name)) {
+            log_printf("  %-24s 0x%06X  off (%s)", h->name, h->address,
+                       hook_off_by_env(h->name) ? "INVALUABLE_HOOKS_OFF" : "invaluable.ini");
             disabled++;
             continue;
         }
