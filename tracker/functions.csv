@@ -1,28 +1,28 @@
 address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x401000,61,math,mat3_RotY,verified,,codeptr,5,0,,,
 0x401040,446,math,mat3_FromAngles,verified,,,12,1,,,[likely] builds a matrix from sin/cos of short angles
-0x401200,452,math,mat3_FromAnglesYXZ,hooked,,,1,1,,,
+0x401200,452,math,mat3_FromAnglesYXZ,verified,,,1,1,,,
 0x4013D0,41,math,mat3_Transpose,verified,,,1,0,,,
 0x401400,45,math,mat3_Scale,verified,,,7,0,,,
 0x401430,66,math,mat3_Flatten,verified,,,1,0,,,
 0x401480,303,math,mat3_Multiply,verified,,,45,0,,,[sure] 3x3 float matrix product
 0x4015B0,105,math,mat3_TransformVec,verified,,,16,0,,,[sure] 3x3 matrix times vector
-0x401620,692,math,cam_SetView,hooked,VIEW,,2,3,,,
+0x401620,692,math,cam_SetView,verified,VIEW,,2,3,,,
 0x4018E0,155,math,vec_AnglesTo,verified,,,66,1,,,"[sure] atan2 between two points, writes 16-bit angles"
-0x401980,402,math,math_InitTables,hooked,VIEW,,1,0,,,
+0x401980,402,math,math_InitTables,verified,VIEW,,1,0,,,
 0x401B20,104,math,vec_RotateX,verified,,,22,0,,,"[sure] rotates (y,z) by angle"
 0x401B90,102,math,vec_RotateY,verified,,,48,0,,,"[sure] rotates (x,z) by angle"
 0x401C00,102,math,vec_RotateZ,verified,,,28,0,,,"[sure] rotates (x,y) by angle"
 0x401C70,239,math,vec_RotateXYZ,verified,,,31,0,,,[likely] three successive rotations
-0x401D60,243,math,vec_RotateYXZ,hooked,,,2,0,,,
-0x401E60,184,math,cam_RotateToView,hooked,,,7,0,,,
-0x401F20,398,math,cam_WorldToView,hooked,VIEW,,11,1,,,[likely] subtracts camera position 0x20A9C40 and rotates by camera angles 0x2129C60
-0x4020B0,398,math,cam_WorldToView640,hooked,VIEW,,1,1,,,
+0x401D60,243,math,vec_RotateYXZ,verified,,,2,0,,,
+0x401E60,184,math,cam_RotateToView,verified,,,7,0,,,
+0x401F20,398,math,cam_WorldToView,verified,VIEW,,11,1,,,[likely] subtracts camera position 0x20A9C40 and rotates by camera angles 0x2129C60
+0x4020B0,398,math,cam_WorldToView640,verified,VIEW,,1,1,,,
 0x402240,88,math,vec_MoveByAngles,verified,,,124,0,,,"[sure] pos += direction(pitch,yaw) * distance"
 0x4022A0,3555,math,FUN_004022a0,unknown,,,10,3,,,
 0x403090,620,math,FUN_00403090,unknown,3DNOW MMX,,1,1,,,
 0x403300,1176,math,FUN_00403300,unknown,3DNOW MMX,,1,2,,,
-0x4037A0,216,math,map_GetHeight,hooked,,,1,0,,,
+0x4037A0,216,math,map_GetHeight,verified,,,1,0,,,
 0x403880,1094,math,FUN_00403880,unknown,3DNOW MMX,,3,2,,,
 0x403CD0,1119,math,FUN_00403cd0,unknown,3DNOW MMX,,2,3,,,
 0x404130,1275,core,cpu_Detect,named,,,1,3,GlobalMemoryStatus,%s MMX Active CPU Flags%d | %s  CPU Flags%d | CPU-type Original OEM Processor | CPU-type OverDrive(R) Processor,
@@ -31,8 +31,8 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x404CE0,308,core,bdf_OpenIndex,verified,,,2,6,,.\bdf\master.dta | FATAL ERROR  The BDF is missing !,"[sure] "".\bdf\master.dta"", ""The BDF is missing"""
 0x404E20,313,core,bdf_LoadEntry,verified,,,2,7,,master.bdf | BDF-LOADING,"[sure] ""master.bdf"", ""BDF-LOADING""; called by res_LoadFile"
 0x404F60,51,core,vec_DistXZ,verified,,,9,0,,,
-0x404FA0,286,core,vec_StepTowards,hooked,,,3,0,,,
-0x4050C0,123,core,ang_StepTowards,hooked,,,1,0,,,
+0x404FA0,286,core,vec_StepTowards,verified,,,3,0,,,
+0x4050C0,123,core,ang_StepTowards,verified,,,1,0,,,
 0x405140,1013,core,FUN_00405140,unknown,,,2,0,,,
 0x405540,778,core,FUN_00405540,unknown,,,4,2,,,
 0x405850,98,core,FUN_00405850,unknown,,,3,0,,,
@@ -57,7 +57,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x4094B0,85,core,FUN_004094b0,unknown,,,1,0,,,
 0x409510,106,core,FUN_00409510,unknown,,,5,0,,,
 0x409580,196,core,FUN_00409580,unknown,,,8,0,,,
-0x409650,95,core,str_LoadLanguage,hooked,,,1,3,,,
+0x409650,95,core,str_LoadLanguage,verified,,,1,3,,,
 0x4096B0,17,core,str_Get,verified,,,182,0,,,[likely] language string by index (LBF offset table)
 0x4096D0,26,core,dbg_Log,verified,,,131,0,,,
 0x4096F0,47,core,mem_Reset,verified,,,6,0,,,
@@ -68,9 +68,9 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x409AE0,133,core,dd_DriverCallback,named,,codeptr,0,4,DirectDrawCreate MessageBoxA,Fatal Error | DIRECT DRAW CREATION ERROR,[likely] DirectDrawEnumerate callback; DirectDrawCreate
 0x409B70,902,core,FUN_00409b70,unknown,,,4,0,,,
 0x409F00,973,core,dd_LogPixelFormat,named,,,2,1,,X%d r%d g%d b%d  a%d  %d,"[guess] ""X%d r%d g%d b%d a%d"""
-0x40A2D0,33,core,pix_ConvertScreen,hooked,,,7,0,,,
-0x40A300,52,core,pix_ConvertTexture,hooked,,,2,0,,,
-0x40A340,15,core,pix_ConvertColour,hooked,,,1,0,,,
+0x40A2D0,33,core,pix_ConvertScreen,verified,,,7,0,,,
+0x40A300,52,core,pix_ConvertTexture,verified,,,2,0,,,
+0x40A340,15,core,pix_ConvertColour,verified,,,1,0,,,
 0x40A350,109,core,dd_Flip,named,,,32,1,,,"[sure] IDirectDrawSurface::Flip (vtable +0x2C), retries on DDERR_SURFACELOST"
 0x40A3C0,61,core,FUN_0040a3c0,unknown,,,1,0,,,
 0x40A400,83,core,FUN_0040a400,unknown,,,1,0,,,

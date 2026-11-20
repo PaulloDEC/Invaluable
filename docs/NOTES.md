@@ -208,7 +208,10 @@ Findings:
 - **The game's C runtime is called where FILE pointers are shared** (`crt.h`), so original and decompiled functions can be mixed through the ini switches.
 - `res_LoadAlloc` returns the loaded pointer by leaving it in eax; Ghidra shows it as void.
 
-### Batch 2 (14 functions, hooked 2026-11-20)
+### Batch 2 (14 functions, verified 2026-11-20)
+
+Demo check: all six demos identical on a second PC. Two earlier failures (demo 3 at the office; demos 3, 4 and 30 at home) happened while someone was using the PC during the run; all 14 functions were also checked against the original in a CPU emulator (Unicorn) with random inputs. Test runs now warn about keyboard/mouse input and focus loss.
+
 
 - **math**: mat3_FromAnglesYXZ (Ry·Rx·Rz), cam_SetView, math_InitTables, vec_RotateYXZ, cam_RotateToView, cam_WorldToView, cam_WorldToView640, vec_StepTowards, ang_StepTowards, map_GetHeight.
 - **core**: str_LoadLanguage, pix_ConvertScreen, pix_ConvertTexture, pix_ConvertColour.
