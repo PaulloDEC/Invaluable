@@ -74,4 +74,7 @@ void mdl_ParseTMDChrome_reg(void);
 void mdl_ParseTMDType2(char *path, int id, int unused);         /* 0x44AE1C, register args */
 void mdl_ParseTMDType2_reg(void);
 
+/* lvl: level setup (lvl_setup.c) */
+void lvl_Setup(void);                                           /* 0x430640 */
+
 #endif

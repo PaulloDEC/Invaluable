@@ -268,3 +268,17 @@ Demo check: all six demos identical; chrome objects looked right in normal play.
 **Register-argument hooks.** These functions take arguments in eax/edx/ecx. Each hook jumps to a small naked entry (`mdl_ParseTMD_reg` etc.) that pushes the registers and calls the C function, so both the original callers (which call the inner entry with registers) and the cdecl entry stubs (which fall through into it) reach the C code.
 
 **Checked in the emulator against all 3,383 TMD files in the game,** byte for byte (converted model, extent, buffers, header fix-ups): no differences. The C was compiled with clang for x86 and run next to the original code; Python stood in for file loading and sprintf. A deliberate fault was detected in each check. The tools are in tools/emu.
+
+### Batch 6: level setup (hooked 2026-11-20)
+
+**lvl_Setup** (0x430640, 6.6 KB) builds the level's object table:
+- placement records at 0x1B358E0 (0x48 bytes each, count 0x1C0A16C), object types at 0x1BB7A60 (0x44 bytes each), objects at 0x1B8AE20 (0xB0 bytes each, 1,024 slots);
+- types in the list at 0x4A2088 get a 0x204-byte state block (0x1B48940 + n × 0x204; block 0 is a shared dummy); types in the list at 0x4A2158 are passed to 0x42FAE0;
+- a per-type section sets up special and multi-part objects (types 8, 0xB, 0xD, 0x10, 0x15, 0x17, 0x18, 0x1A–0x1C, 0x20, 0x2A–0x2E, 0x30, 0x32, 0x33, 100, 0x66), often writing into the neighbouring objects that make up the parts;
+- the first 16 objects (players and their parts) get fixed settings at the end.
+
+The opening copies the players' positions into two tables with an overlapping forward copy (rep movsd), which repeats the 12 bytes through the table; the C does the same dword by dword.
+
+The per-type section was translated from Ghidra's output by a script that turns its address arithmetic into object offsets, then checked: **in the emulator, 40 randomised levels (20–200 objects, type ids covering every special case) left all of the game's memory identical** after the original and the C version. Three deliberate faults in different parts were each caught. Not covered there: objects with flag 4 (they query the terrain map, which isn't loaded in the emulator); the demo check covers them.
+
+0x432B30 is now obj_SetAnimation (sets the object's animation and flags from the table at 0x48D818).

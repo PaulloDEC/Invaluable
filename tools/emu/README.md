@@ -15,3 +15,4 @@ argument) to show it really detects differences.
 
 - `check_tmd_parse.py`: mdl_ParseTMD on every TMD file.
 - `check_tmd_chrome_type2.py chrome|type2 [mut]`: mdl_ParseTMDChrome / mdl_ParseTMDType2.
+- `check_lvl_setup.py [seeds]`: lvl_Setup on randomised levels (random placement records and types, with type ids covering every special case and valid animation slots), comparing all game memory afterwards. Build the C with the same flags as build_rnd.sh, entry `lvl_Setup`, `--defsym rng_Next=0x40B750`. Objects with flag 4 (which call map_QueryCell and need a loaded map) are left out.

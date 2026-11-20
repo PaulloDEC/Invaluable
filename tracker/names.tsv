@@ -203,3 +203,4 @@
 0x40AB00	txt_ResetDefaults	sure	decompiled stage 9 batch 3
 0x40B640	fx_LoadPage	sure	decompiled stage 9 batch 3
 0x44AE1C	mdl_ParseTMDType2	guess	third TMD parser, for models.dta type 2; register args eax/edx/ecx
+0x432B30	obj_SetAnimation	likely	(obj, anim index): stores it at +0x28, reads the animation table 0x48D818

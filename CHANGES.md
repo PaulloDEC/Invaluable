@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage 10 batch 6: lvl_Setup (level object table), checked in the emulator on randomised levels.
 - Stage 10 batch 5: the three TMD model parsers, with hooks for register-argument functions. Checked against the original on every model file in an emulator (tools/emu).
 - Batch 4: game font colour tables; model list loader.
 - Stage 9 batch 3: config.txt reading and writing, PCX images, text drawing entry, effects pages (9 functions). demo_check.py compares config.txt when a run rewrites it.
