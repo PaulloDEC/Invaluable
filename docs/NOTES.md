@@ -114,9 +114,9 @@ Done 2026-11-20.
 
 ## How the game runs a tick (`game_RunLevel`, 0x421E80)
 
-- Game logic runs exactly once per tick, with no variable time step. The frame limiter only decides how often a tick happens.
+- Correction (from the stage 4 self-test): logic runs in small fixed sub-steps. `obj_UpdateAll` runs 3 times per demo tick (the tick counter 0x1C0BA40 and the demo random-table index both advance by 3). Demos always use 3 sub-steps per tick, which is why replays are deterministic. In normal play the number of sub-steps per frame probably comes from the elapsed time rounded to 15 ms; still to be confirmed (stages 4b/18).
 - Frame limiter (GetTickCount): normal play waits at least 15 ms per tick (32 ms when 0x536AD4 is set); network play waits 30 ms; demo playback waits 50 ms (20 ticks per second); timedemo (`g_frameMode` = 2) does not wait at all. The elapsed time is rounded down to a multiple of 15 ms and clamped to 15-499 ms (0x1C6EA64), but only the debug display reads it.
-- For high-framerate rendering this means: keep the tick rate fixed and interpolate drawing between ticks.
+- For high-framerate rendering this means: keep the logic sub-step fixed and interpolate drawing between sub-steps.
 
 ## Demos (`misc\game<N>.rec`)
 
@@ -132,3 +132,7 @@ Done 2026-11-20.
 - Environment variables (set by `tools/demo_check.py`): `INVALUABLE_DEMO=<level>` plays that recording as a timedemo; `INVALUABLE_FPLOG=<file>` writes a fingerprint per tick; `INVALUABLE_HOOKS=0|1` overrides the ini; `INVALUABLE_BREAK=<tick>` injects a deliberate fault.
 - The fingerprint is taken at the call to `app_PumpMessages` inside the tick loop (call site 0x422DBB). It records the tick counter (0x1C0BA40), demo tick, both random-table indices, an FNV hash of the first 0x70 bytes of every live object (list 0x1BC1BE0, count 0x1C0A6C4), both player records (0x1C6EB58, 2 x 0x20E bytes) and the camera position and angles.
 - `python tools/demo_check.py <game folder>` compares original code (hooks off) with decompiled code (hooks on). `--selftest` checks the checker; `--all` runs every playable demo (1-4, 30, 31). The default is demo 30.
+
+## Stage 4 result (2026-11-20)
+
+`demo_check.py --selftest` on demo 30: two original runs identical over 4,735 ticks; a fault injected at tick 500 was caught at once (random index), then spread to objects (+3 ticks), camera (+303) and players (+585). Every fingerprint field takes over 4,000 distinct values, so it tracks real movement.

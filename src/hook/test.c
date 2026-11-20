@@ -4,8 +4,8 @@
  *   - misc\game<N>.rec holds 2 players x 50,000 ticks of 16-bit control bits
  *     (up, down, left, right, fire1-6). The first word doubles as the length in ticks.
  *   - g_demoMode (0x49B834): 0 = normal, 1 = recording, 2 = playback.
- *   - Game logic runs exactly once per game tick, with no variable time step, so replaying
- *     the same input gives the same game. The frame limiter only decides how fast ticks come.
+ *   - Demos always run 3 fixed logic sub-steps per tick (obj_UpdateAll runs 3 times), so
+ *     replaying the same input gives the same game whatever the frame rate.
  *   - -timedemo sets g_frameMode = 2 (no frame limiter), g_timedemoActive = 1 and the start
  *     level to 31; game_StartArcade then plays misc\game31.rec, and WinMain writes
  *     timedemo.txt and exits when the demo ends. Test mode sets the same three values,
