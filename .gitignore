@@ -10,7 +10,8 @@ out/
 *.exp
 
 # never commit game files or analysis databases (they contain the game binary)
-game/
+# (leading slash: only a game/ folder at the top of the repo, not src/game/)
+/game/
 *.gpr
 *.rep/
 *.gzf
