@@ -207,3 +207,14 @@ Findings:
 - **bdf_LoadEntry bug:** it ignores fopen's result and reads through the closed master.dta handle. This works only because the runtime gives the freed FILE slot straight back. The decompiled version uses the new handle.
 - **The game's C runtime is called where FILE pointers are shared** (`crt.h`), so original and decompiled functions can be mixed through the ini switches.
 - `res_LoadAlloc` returns the loaded pointer by leaving it in eax; Ghidra shows it as void.
+
+### Batch 2 (14 functions, hooked 2026-11-20)
+
+- **math**: mat3_FromAnglesYXZ (Ry·Rx·Rz), cam_SetView, math_InitTables, vec_RotateYXZ, cam_RotateToView, cam_WorldToView, cam_WorldToView640, vec_StepTowards, ang_StepTowards, map_GetHeight.
+- **core**: str_LoadLanguage, pix_ConvertScreen, pix_ConvertTexture, pix_ConvertColour.
+
+Findings:
+- **cam_SetView** (0x401620) copies the camera position and angles, adds a random shake (6 rng_Next calls) when g_camShakeOn is set and g_camShake isn't 0, stores the view angles as ~angle (= -angle-1), caches their sin/cos, and builds the camera matrix (mat3_FromAngles, transposed).
+- **math_InitTables** (0x401980) builds the sin/cos tables (65,536 steps) and three per-depth projection tables, each filled outwards from index 0xFFFF: linear below, 1.4/x above. The width-based table (0x1FA9C40) is used for both screen axes; a height-based table (0x2029C40) is built but nothing found so far reads it. A third table assumes a fixed 640x480 screen (cam_WorldToView640). All VIEW seams for widescreen.
+- **map_GetHeight** (0x4037A0) reads the 256x256 height map with 9-bit fixed-point coordinates and interpolates across one of the cell's two triangles; the result is height × 32.
+- **pix_Convert*** convert 16-bit images through lookup tables to the display's pixel format (640x480 screens, 256x256 textures; zero stays transparent).

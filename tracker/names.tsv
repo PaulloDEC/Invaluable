@@ -9,7 +9,7 @@
 0x401B90	vec_RotateY	sure	rotates (x,z) by angle
 0x401C00	vec_RotateZ	sure	rotates (x,y) by angle
 0x401C70	vec_RotateXYZ	likely	three successive rotations
-0x401F20	cam_WorldToView	likely	subtracts camera position 0x20A9C40 and rotates by camera angles 0x2129C60
+0x401F20	cam_WorldToView	sure	subtracts camera position 0x20A9C40 and rotates by camera angles 0x2129C60
 0x402240	vec_MoveByAngles	sure	pos += direction(pitch,yaw) * distance
 0x449470	vec_TransformByAngles	sure	rotate Z,X,Y then add offset
 0x464090	math_RoundToInt	sure	ROUND(float); 264 callers
@@ -184,3 +184,16 @@
 0x4096F0	mem_Reset	sure	resets heap pointer and two 2000-entry pointer tables to 0x1297E60
 0x4098F0	res_LoadAlloc	sure	res_LoadFile(name,2,0); *size = loaded size; returns the pointer
 0x40ACB0	file_Exists	sure	fopen test
+0x401200	mat3_FromAnglesYXZ	sure	decompiled stage 9 batch 2
+0x401620	cam_SetView	sure	decompiled stage 9 batch 2
+0x401980	math_InitTables	sure	decompiled stage 9 batch 2
+0x401D60	vec_RotateYXZ	sure	decompiled stage 9 batch 2
+0x401E60	cam_RotateToView	sure	decompiled stage 9 batch 2
+0x4020B0	cam_WorldToView640	sure	decompiled stage 9 batch 2
+0x4037A0	map_GetHeight	sure	decompiled stage 9 batch 2
+0x404FA0	vec_StepTowards	sure	decompiled stage 9 batch 2
+0x4050C0	ang_StepTowards	sure	decompiled stage 9 batch 2
+0x409650	str_LoadLanguage	sure	decompiled stage 9 batch 2
+0x40A2D0	pix_ConvertScreen	sure	decompiled stage 9 batch 2
+0x40A300	pix_ConvertTexture	sure	decompiled stage 9 batch 2
+0x40A340	pix_ConvertColour	sure	decompiled stage 9 batch 2

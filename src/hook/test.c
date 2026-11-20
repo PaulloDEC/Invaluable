@@ -33,8 +33,6 @@
 #define g_objCount        GVAR(int32_t, 0x1C0A6C4)
 #define g_objList         GARR(uint8_t *, 0x1BC1BE0)
 #define g_players         GARR(uint8_t, 0x1C6EB58)  /* 2 records x 0x20E bytes */
-#define g_camPos          GARR(uint8_t, 0x20A9C40)  /* 3 floats + 1 */
-#define g_camAngles       GARR(uint8_t, 0x2129C60)
 
 #define ORIG_app_PumpMessages 0x4415B0u
 #define PROBE_CALL_SITE       0x422DBBu /* call app_PumpMessages, once per tick in the level loop */
@@ -79,7 +77,7 @@ static void probe(void)
             hobj = fnv(hobj, o, OBJ_BYTES);
     }
     hplr = fnv(FNV_INIT, g_players, 2 * 0x20E);
-    hcam = fnv(fnv(FNV_INIT, g_camPos, 12), g_camAngles, 8);
+    hcam = fnv(fnv(FNV_INIT, (const uint8_t *)g_camPos, 12), (const uint8_t *)g_camViewAngles, 8);
 
     fprintf(g_fp, "t=%u d=%u rng=%u/%u obj=%d:%08X plr=%08X cam=%08X\n",
             g_tickCounter, g_demoTick, g_rngIndexDemo, g_rngIndex, n, hobj, hplr, hcam);
