@@ -2528,7 +2528,7 @@ void scr_op184(void)
       puVar9 = &DAT_01bc2c40;
       do {
         pfVar2 = (float *)*puVar9;
-        if ((((iVar8 != DAT_01bc0264) && (((uint)pfVar2[4] & 2) != 0)) &&
+        if ((((iVar8 != DAT_01bc0264) && ((*(uint *)(pfVar2 + 4) & 2) != 0) /* raw flag bits, not a float conversion */) &&
             ((float)((uint)uVar1 << 1) <= *pfVar2)) &&
            (((*pfVar2 <= (float)((uint)*puVar4 << 1) && ((float)((uint)*puVar3 << 1) <= pfVar2[2]))
             && (pfVar2[2] <= (float)((uint)*puVar5 << 1))))) {
@@ -2579,7 +2579,7 @@ void scr_op185(void)
       puVar9 = &DAT_01bc2c40;
       do {
         pfVar2 = (float *)*puVar9;
-        if ((((iVar8 != DAT_01bc0264) && (((uint)pfVar2[4] & 2) != 0)) &&
+        if ((((iVar8 != DAT_01bc0264) && ((*(uint *)(pfVar2 + 4) & 2) != 0) /* raw flag bits, not a float conversion */) &&
             ((float)((uint)uVar1 << 1) <= *pfVar2)) &&
            (((*pfVar2 <= (float)((uint)*puVar4 << 1) && ((float)((uint)*puVar3 << 1) <= pfVar2[2]))
             && (pfVar2[2] <= (float)((uint)*puVar5 << 1))))) {

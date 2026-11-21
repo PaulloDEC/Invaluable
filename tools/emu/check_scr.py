@@ -20,6 +20,8 @@ SHAPE={46:BOX,47:BOX,66:BOX,48:lambda r:[IDX(r),r.randrange(-9,9)],50:lambda r:s
  49:lambda r:[r.randrange(-10,120),r.randrange(-9,9)],55:lambda r:[r.randrange(-3,3),r.randrange(-9,9)],
  63:lambda r:[IDX(r)],64:lambda r:[IDX(r),r.randrange(-300,300)],65:lambda r:[IDX(r),r.randrange(-3,3),r.randrange(-9,9)],
  56:lambda r:[r.randrange(-9,9)],
+ 184:lambda r:[r.randrange(0,150),r.randrange(0,150),r.randrange(200,400),r.randrange(200,400),r.randrange(-1,4),r.randrange(-9,9)],
+ 185:lambda r:[r.randrange(0,150),r.randrange(0,150),r.randrange(200,400),r.randrange(200,400),r.randrange(-1,4),r.randrange(-9,9)],
  74:lambda r:[IDX(r),r.choice([30000,r.randrange(-50,1000)])],53:lambda r:[r.choice([r.randrange(0,20),-1,-2,r.randrange(-32768,32767)])],
  59:lambda r:[r.randrange(-500,500) for _ in range(3)]+[r.choice([0,1,2,5,-3,r.randrange(1,40)])]}
 def setup(r, script_words=None, op=None):
@@ -47,6 +49,11 @@ def setup(r, script_words=None, op=None):
         if r.random()<0.3: I(0x1B8AE20+k*0xB0+0x34,r.choice([0,0,1,30000,r.randrange(-50,200)]))
         if r.random()<0.2: I(0x1B8AE20+k*0xB0+0x40,r.choice([0,1,2]))
         if r.random()<0.6: I(0x1B8AE20+k*0xB0+0x0C,0x1B48940+r.randrange(1,60)*0x204)
+    # list of object pointers at 0x1BC2C40 (count 0x1C0A680), used by the "count objects in area" opcodes
+    nl=r.choice([0,3,10,40]); I(0x1C0A680,nl)
+    for k in range(nl):
+        o2=0x1B8AE20+r.randrange(0,300)*0xB0; I(0x1BC2C40+4*k,o2)
+        F(o2,r.uniform(0,600)); F(o2+8,r.uniform(0,600)); I(o2+0x10,r.randrange(0,1<<32))
     I(ob+0x30,r.choice([1,50,100,r.randrange(1,1000)])); I(ob+0x34,r.choice([0,30000,r.randrange(0,500)]))
     I(ob+0x38,r.randrange(0,500)); I(st+0xD8,r.choice([-1,-1,0,3,r.randrange(-5,20)]))
     I(st+0x198,r.choice([0,1])); I(st+0x15C,r.choice([0,1,2]))
