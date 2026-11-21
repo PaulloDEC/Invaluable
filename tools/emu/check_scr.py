@@ -24,6 +24,9 @@ SHAPE={46:BOX,47:BOX,66:BOX,48:lambda r:[IDX(r),r.randrange(-9,9)],50:lambda r:s
  185:lambda r:[r.randrange(0,150),r.randrange(0,150),r.randrange(200,400),r.randrange(200,400),r.randrange(-1,4),r.randrange(-9,9)],
  74:lambda r:[IDX(r),r.choice([30000,r.randrange(-50,1000)])],53:lambda r:[r.choice([r.randrange(0,20),-1,-2,r.randrange(-32768,32767)])],
  59:lambda r:[r.randrange(-500,500) for _ in range(3)]+[r.choice([0,1,2,5,-3,r.randrange(1,40)])]}
+IDXFIRST=lambda r:[IDX(r)]+[r.choice([r.randrange(-3,4),r.randrange(0,400),r.randrange(-9,9)]) for _ in range(5)]
+for _op in (228,256,271,272,273,275,282,383,387,388): SHAPE.setdefault(_op,IDXFIRST)
+SHAPE.setdefault(229,lambda r:[r.randrange(0,400),r.randrange(-50,50),r.randrange(0,400),IDX(r),0,0])
 def setup(r, script_words=None, op=None):
     mu.mem_write(LO,base.tobytes())
     st=0x1B48940+r.randrange(1,60)*0x204; ob=0x1B8AE20+r.randrange(0,300)*0xB0
@@ -46,9 +49,10 @@ def setup(r, script_words=None, op=None):
     I(0x1BC0264,r.randrange(0,300)); I(0x1BC1BC8,r.randrange(0,300))
     mu.mem_write(0x11E0243,bytes(r.choice([0,0,1,7]) for _ in range(4)))
     for k in range(0,300):
+        if r.random()<0.9: I(0x1B8AE20+k*0xB0+0x30,r.randrange(1,1000))
         if r.random()<0.3: I(0x1B8AE20+k*0xB0+0x34,r.choice([0,0,1,30000,r.randrange(-50,200)]))
         if r.random()<0.2: I(0x1B8AE20+k*0xB0+0x40,r.choice([0,1,2]))
-        if r.random()<0.6: I(0x1B8AE20+k*0xB0+0x0C,0x1B48940+r.randrange(1,60)*0x204)
+        if r.random()<0.97: I(0x1B8AE20+k*0xB0+0x0C,0x1B48940+r.randrange(1,60)*0x204)
     # list of object pointers at 0x1BC2C40 (count 0x1C0A680), used by the "count objects in area" opcodes
     nl=r.choice([0,3,10,40]); I(0x1C0A680,nl)
     for k in range(nl):
@@ -101,7 +105,7 @@ if mode=='ops':
     for op,mine in sorted(names.items()):
         if only and op not in only: continue
         orig=int(ops[str(op)],16)
-        for trial in range(60):
+        for trial in range(int(os.environ.get("SCR_TRIALS","60"))):
             r=random.Random(op*1000+trial)
             setup(r,op=op); a=run(orig)
             r=random.Random(op*1000+trial)

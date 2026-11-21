@@ -323,7 +323,9 @@ To move faster:
 
 **Recording demos:** `g_recordLevel` (0x536A74) and `g_skipFrontend` (0x536AD0) are what the game's `-videotape`, `-videotape2..5` switches set (levels 30, 2, 3, 4, 31 only). The DLL sets them from `INVALUABLE_RECORD=<level>`, so `tools/record_demo.py` can record any level. While recording, the game holds each tick to at least 50 ms, and Esc ends the level. The game sets g_demoNumber (0x5320C8) to 1 just before saving, so every recording is saved as misc\game1.rec (even with the original switches), overwriting the original demo 1; record_demo.py backs demo 1 up, renames the recording and restores it. The original recordings are loose files in misc\, not in master.bdf. `demo_check.py --all` picks them up.
 
-### Batch 9: opcodes 76–206 (129 handlers; emulator-checked 2026-11-21)
+### Batch 9: opcodes 76–207 (129 handlers; verified 2026-11-21)
+
+Demo check: all 14 demos identical after one fix. `demo_check.py --bisect` found opcode 185 (and its twin 184): Ghidra had turned the object flag word into a float-to-int conversion. The emulator now sets up the object pointer list these opcodes use.
 
 First batch made the faster way: Ghidra's output for each handler (tools/ghidra_scripts/DecompileGlobals.java, which also lists each global's type) is turned into C by a converter (tools/g2c.py), with Ghidra's type names supplied by `ghidra_compat.h`. The emulator then compares every handler with the original; failures were fixed by hand. What the converter gets wrong, and was fixed:
 - Float comparisons: Ghidra drops the unordered (NaN) case of the x87 flag tests. The player-area handlers (77, 78, 79, 121) are hand-written with `lt9`/`le9`.
@@ -332,3 +334,11 @@ First batch made the faster way: Ghidra's output for each handler (tools/ghidra_
 - The handler at 0x407A40 (`dbg_DrawText`, used by many opcodes) is a single `ret`, too short to hook, and is left alone.
 
 All 129 handlers match on 60 random states each; 107 and 153 crash in both versions in the emulator (they need live game state) and rely on the demo check.
+
+### Batch 10: the remaining opcode handlers, 208–439 (210 handlers; emulator-checked 2026-11-21)
+
+Same method as batch 9. Written by hand where Ghidra's output could not be used: 231, 233 (Ghidra typed the object pointer as a float array), 317–320 (calls to the CRT's `_ftol`, which truncates through a 64-bit integer and keeps the low 32 bits: `ftol10`), 324, 325 (fsqrt of a function's x87 return value), 326, 328, 235 (a byte operand) and 323 (raw position copy). More converter pitfalls found: globals Ghidra writes `(float)` into are floats even when its symbol says otherwise; `(float)_DAT_x` of a double constant is a double multiply. Not hooked: 0x4776E0 (opcode 375), a 5-byte jump into another handler, and opcode 352, which shares opcode 75's handler.
+
+The emulator check now gives object-index operands real object numbers and every object a state block and a non-zero maximum energy, so handlers that work on other objects are compared instead of crashing. Still not comparable there: 224 and 329 (a function that needs live game state), 360 (video wall), 371 (CD audio) and a few that only sometimes run; the demo check covers them.
+
+With this batch every script opcode handler except the no-op at 0x407A40 and the jump at 0x4776E0 is decompiled.
