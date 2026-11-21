@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage 11 batch 9: script opcode handlers 76–206 (129 handlers), converted from Ghidra output and checked in the emulator.
 - tools/record_demo.py records new reference demos for any level; demo_check.py --all includes them.
 - Stage 11 batch 8: script opcode handlers 31–75, checked in the emulator.
 - demo_check.py shows the tools' commit and the commit the DLL was built from (now embedded in the DLL), and warns if they differ.

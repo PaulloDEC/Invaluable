@@ -322,3 +322,13 @@ To move faster:
 - Shorter per-batch write-ups.
 
 **Recording demos:** `g_recordLevel` (0x536A74) and `g_skipFrontend` (0x536AD0) are what the game's `-videotape`, `-videotape2..5` switches set (levels 30, 2, 3, 4, 31 only). The DLL sets them from `INVALUABLE_RECORD=<level>`, so `tools/record_demo.py` can record any level. While recording, the game holds each tick to at least 50 ms, and Esc ends the level. The game sets g_demoNumber (0x5320C8) to 1 just before saving, so every recording is saved as misc\game1.rec (even with the original switches), overwriting the original demo 1; record_demo.py backs demo 1 up, renames the recording and restores it. The original recordings are loose files in misc\, not in master.bdf. `demo_check.py --all` picks them up.
+
+### Batch 9: opcodes 76–206 (129 handlers; emulator-checked 2026-11-21)
+
+First batch made the faster way: Ghidra's output for each handler (tools/ghidra_scripts/DecompileGlobals.java, which also lists each global's type) is turned into C by a converter (tools/g2c.py), with Ghidra's type names supplied by `ghidra_compat.h`. The emulator then compares every handler with the original; failures were fixed by hand. What the converter gets wrong, and was fixed:
+- Float comparisons: Ghidra drops the unordered (NaN) case of the x87 flag tests. The player-area handlers (77, 78, 79, 121) are hand-written with `lt9`/`le9`.
+- The script PC's element type changes per function in Ghidra's view: `(uint)*PC` is an unsigned read, and where Ghidra never dereferences the PC it treats additions as bytes (op 206 and four "repeat this opcode" handlers).
+- Copies of object positions are raw 4-byte copies, not float conversions.
+- The handler at 0x407A40 (`dbg_DrawText`, used by many opcodes) is a single `ret`, too short to hook, and is left alone.
+
+All 129 handlers match on 60 random states each; 107 and 153 crash in both versions in the emulator (they need live game state) and rely on the demo check.
