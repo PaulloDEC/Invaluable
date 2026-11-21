@@ -198,6 +198,65 @@ def show_versions(folder):
     return tools, dll
 
 
+def expand_hooks(folder, spec):
+    """'a,b,c' or 'first..last' (a range of invaluable.ini hook names, in file order)."""
+    names = []
+    try:
+        import re
+        for line in open(os.path.join(folder, "invaluable.ini")):
+            m = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*=", line)
+            if m:
+                names.append(m.group(1))
+    except OSError:
+        pass
+    out = []
+    for part in spec.split(","):
+        part = part.strip()
+        if ".." in part:
+            a, b = part.split("..")
+            if a not in names or b not in names:
+                sys.exit("%s or %s is not in invaluable.ini" % (a, b))
+            out += names[names.index(a):names.index(b) + 1]
+        elif part:
+            out.append(part)
+    return out
+
+
+def bisect(folder, outdir, demo, candidates, base_off):
+    """Find which of the candidate hooks make this demo differ, by switching halves off."""
+    ref, msg = run_game(folder, demo, False, os.path.join(outdir, "bisect_off.txt"))
+    print("  original code: %s" % msg)
+    if ref is None:
+        return
+    runs = [0]
+
+    def differs(on_set):
+        off = [c for c in candidates if c not in on_set] + base_off
+        runs[0] += 1
+        lines, msg = run_game(folder, demo, True, os.path.join(outdir, "bisect_on.txt"), off=",".join(off))
+        if lines is None:
+            print("    run failed: " + msg)
+            return True
+        if "WARNING" in msg:
+            print("    " + msg.split("\n", 1)[1].strip())
+        return compare(ref, lines) is not None
+
+    found = []
+    while len(found) < 6:
+        rest = [c for c in candidates if c not in found]
+        if not differs(rest):
+            break
+        group = rest
+        while len(group) > 1:
+            half = group[:len(group) // 2]
+            group = half if differs(half) else group[len(group) // 2:]
+            print("    narrowed to %d: %s%s" % (len(group), ",".join(group[:4]), "..." if len(group) > 4 else ""))
+        found.append(group[0])
+        print("  FOUND: %s" % group[0])
+    print("  Done after %d runs. Hooks that make demo %d differ: %s"
+          % (runs[0], demo, ", ".join(found) if found else "none (it matches now)"))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("folder", help="game folder containing go_start.exe and Invaluable's smackw32.dll")
@@ -207,6 +266,8 @@ def main():
                     help="run the original code twice and compare (is this demo deterministic?)")
     ap.add_argument("--off", default="",
                     help="comma-separated hook names to switch off in the decompiled run (for narrowing down a difference)")
+    ap.add_argument("--bisect", default="",
+                    help="hook names (or first..last from invaluable.ini) to search for the cause of a difference")
     ap.add_argument("--any-dll", action="store_true",
                     help="run even if the DLL's commit cannot be confirmed or differs from the tools'")
     ap.add_argument("--selftest", action="store_true",
@@ -228,6 +289,14 @@ def main():
     demos = DEMOS + extra_demos(folder) if args.all else [int(d) for d in args.demos.split(",")]
 
     ok = True
+    if args.bisect:
+        cands = expand_hooks(folder, args.bisect)
+        base_off = [x for x in args.off.split(",") if x]
+        print("Searching %d hooks for the cause of each difference." % len(cands))
+        for demo in demos:
+            print("demo %d:" % demo)
+            bisect(folder, outdir, demo, cands, base_off)
+        return
     if args.selftest:
         demo = demos[0]
         print("Self-test 1: original code twice; the runs must match.")
