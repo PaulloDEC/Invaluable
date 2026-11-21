@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage 12 batch 1: 46 game functions, converted with tools/g2c2.py and checked with tools/emu/check_fn.py.
 - Stage 11 batch 10: the remaining 210 script opcode handlers (208–439), checked in the emulator. All script opcodes are now decompiled.
 - Stage 11 batch 9: script opcode handlers 76–206 (129 handlers), converted from Ghidra output and checked in the emulator.
 - tools/record_demo.py records new reference demos for any level; demo_check.py --all includes them.

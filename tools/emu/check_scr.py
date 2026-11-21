@@ -118,7 +118,7 @@ if mode=='ops':
             if len(d):
                 bad+=1; print('op',op,'trial',trial,'diff at',[hex(LO+x) for x in d[:6]]); break
     print('handler trials',tested,'problems',bad,'crashed in both (not compared):',both_err)
-else:
+elif mode=='vm':
     SAFE=[1,3,4,5,6,7,8,9,11,12,13,14,15,16,19,22,24,25,27,28,29,30,
           31,32,33,34,35,36,37,44,52,54,55,57,58,60,61,62,68,69,70,71,72,75]
     for trial in range(int(sys.argv[2]) if len(sys.argv)>2 else 200):

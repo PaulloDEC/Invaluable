@@ -344,3 +344,13 @@ Same method as batch 9. Written by hand where Ghidra's output could not be used:
 The emulator check now gives object-index operands real object numbers and every object a state block and a non-zero maximum energy, so handlers that work on other objects are compared instead of crashing. Still not comparable there: 224 and 329 (a function that needs live game state), 360 (video wall), 371 (CD audio) and a few that only sometimes run; the demo check covers them.
 
 With this batch every script opcode handler except the no-op at 0x407A40 and the jump at 0x4776E0 is decompiled.
+
+## Stage 12: game objects
+
+### Batch 1 (46 functions in 0x40E000–0x421FFF and script helpers; emulator-checked 2026-11-21)
+
+Ordinary functions go through `tools/g2c2.py`, a version of the converter for functions with parameters. Ghidra's project now has the decompiler's prototypes committed for every function (`CommitParams.java`), so calls to functions not yet in C get correct prototypes; game code is `__cdecl`. `DecompileGlobals.java` also prints how each function accesses each global (size, and whether a float operation uses it), so globals are typed per function. Other converter rules: casts between `undefined4` and `float` reinterpret bits (`U2F`/`F2U`); `x._2_2_` is a partial access; 8-byte constants are doubles. Hand fixes are in `tools/fixes_b11.py`.
+
+`tools/emu/check_fn.py` compares any converted function with the original: it calls both with arguments chosen from the prototype (object pointers, scratch data, plausible floats and indices) on random game state and compares all memory and the return value. All 46 match.
+
+Left for later batches (tools/skips_b11.txt): functions Ghidra's C can't express (calls through `__ftol` with the x87 argument lost, register arguments, function-pointer tables), ones that never ran in the emulator, and the `objb_*` functions, which fill render structures (not in the fingerprints) and belong with the rendering stage.

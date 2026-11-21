@@ -115,32 +115,32 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x40DDF0,235,input,FUN_0040ddf0,unknown,,,1,0,,,
 0x40DEE0,130,input,ff_LoadEffects,named,,,1,3,,forcefeedback\chainsaw.frc | forcefeedback\dribble1.frc,[sure] forcefeedback\*.frc
 0x40DF70,200,input,FUN_0040df70,unknown,,,1,0,,,
-0x40E040,95,game,FUN_0040e040,unknown,,,2,0,,,
-0x40E0A0,26,game,FUN_0040e0a0,unknown,,,1,0,,,
+0x40E040,95,game,FUN_0040e040,verified,,,2,0,,,
+0x40E0A0,26,game,FUN_0040e0a0,verified,,,1,0,,,
 0x40E0C0,288,game,FUN_0040e0c0,unknown,,,1,1,,,
-0x40E1E0,278,game,FUN_0040e1e0,unknown,,,3,1,,,
-0x40E300,197,game,FUN_0040e300,unknown,,,1,1,,,
-0x40E3D0,319,game,FUN_0040e3d0,unknown,,,3,2,,,
+0x40E1E0,278,game,FUN_0040e1e0,verified,,,3,1,,,
+0x40E300,197,game,FUN_0040e300,verified,,,1,1,,,
+0x40E3D0,319,game,FUN_0040e3d0,verified,,,3,2,,,
 0x40E510,129,game,FUN_0040e510,unknown,,,2,1,,,
-0x40E5A0,198,game,FUN_0040e5a0,unknown,,,26,1,,,
-0x40E670,198,game,FUN_0040e670,unknown,,,1,1,,,
+0x40E5A0,198,game,FUN_0040e5a0,verified,,,26,1,,,
+0x40E670,198,game,FUN_0040e670,verified,,,1,1,,,
 0x40E740,374,game,FUN_0040e740,unknown,,,1,3,,,
 0x40E8C0,42,game,map_GetHeightByte,named,,,25,1,,,"[guess] byte from map layer 0x1E1A380 at (x>>9, z>>9)"
 0x40E8F0,62,game,FUN_0040e8f0,unknown,,,1,1,,,
-0x40E930,268,game,FUN_0040e930,unknown,,,1,0,,,
+0x40E930,268,game,FUN_0040e930,verified,,,1,0,,,
 0x40EA40,212,game,FUN_0040ea40,unknown,,,1,3,,,
-0x40EB20,633,game,map_QueryCell,named,,,30,1,,,"[guess] reads map layers at (x>>9, z>>9)"
+0x40EB20,633,game,map_QueryCell,verified,,,30,1,,,"[guess] reads map layers at (x>>9, z>>9)"
 0x40EDA0,567,game,FUN_0040eda0,unknown,,,14,1,,,
 0x40EFE0,347,game,FUN_0040efe0,unknown,,,1,0,,,
-0x40F140,315,game,FUN_0040f140,unknown,,,1,2,,,
+0x40F140,315,game,FUN_0040f140,verified,,,1,2,,,
 0x40F280,418,game,FUN_0040f280,unknown,,,1,3,,,
 0x40F430,771,game,FUN_0040f430,unknown,,,1,4,,,
 0x40F740,544,game,FUN_0040f740,unknown,,,12,1,,,
-0x40F960,504,game,FUN_0040f960,unknown,,,1,5,,,
+0x40F960,504,game,FUN_0040f960,verified,,,1,5,,,
 0x40FB60,626,game,FUN_0040fb60,unknown,,,46,1,,,
 0x40FDE0,608,game,FUN_0040fde0,unknown,,,3,1,,,
 0x410040,608,game,obj_DefaultBehaviour,named,,codeptr objBehaviour,0,1,,,
-0x4102A0,757,game,FUN_004102a0,unknown,,,45,1,,,
+0x4102A0,757,game,FUN_004102a0,verified,,,45,1,,,
 0x4105A0,310,game,objb_001,named,,objBehaviour,0,3,,,
 0x4106E0,310,game,objb_002,named,,objBehaviour,0,3,,,
 0x410820,310,game,objb_003,named,,objBehaviour,0,3,,,
@@ -261,49 +261,49 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x415200,4997,game,FUN_00415200,unknown,,,1,2,,,
 0x416650,7153,game,FUN_00416650,unknown,,,1,1,,,
 0x418290,29,game,hud_ShowMessage,named,,,23,1,,,"[likely] formats a message, sets a 200-frame timer"
-0x4182B0,183,game,FUN_004182b0,unknown,,,2,0,,,
-0x418370,174,game,FUN_00418370,unknown,,,6,0,,,
+0x4182B0,183,game,FUN_004182b0,verified,,,2,0,,,
+0x418370,174,game,FUN_00418370,verified,,,6,0,,,
 0x418420,297,game,FUN_00418420,unknown,,,1,3,,,
 0x418550,727,game,FUN_00418550,unknown,,,1,5,,,
 0x418830,1979,game,hud_DrawPlayerPanel,named,,,2,4,,%3.3d,"[guess] per-player text, player records 0x20E bytes at 0x1C6EBC0"
-0x418FF0,685,game,FUN_00418ff0,unknown,,,1,4,,,
+0x418FF0,685,game,FUN_00418ff0,verified,,,1,4,,,
 0x4192A0,277,game,td_FrameStats,named,,,1,2,,AVERAGE FPS %f | MINIMUM FPS %d | MAXIMUM FPS %d | CURRENT FPS %d,[sure] AVERAGE/MINIMUM/MAXIMUM FPS
 0x4193C0,2870,game,dbg_DrawStatusOverlay,named,,,1,9,,X%d Y%d Z%d | CAM %d | CAM2 %d  | 1UP  LIVES %d NX %d RX %d RZ %d RD %d,"[likely] ""X%d Y%d Z%d"", ""CAM %d"", ""1UP LIVES %d"""
-0x419F00,16,game,FUN_00419f00,unknown,,,1,0,,,
-0x419F10,117,game,FUN_00419f10,unknown,,,1,0,,,
+0x419F00,16,game,FUN_00419f00,verified,,,1,0,,,
+0x419F10,117,game,FUN_00419f10,verified,,,1,0,,,
 0x419F90,112,game,hud_AddScorePopup,named,,,10,1,,,[guess] formats score values of 250+
-0x41A000,331,game,FUN_0041a000,unknown,,dataptr,1,3,,,
+0x41A000,331,game,FUN_0041a000,verified,,dataptr,1,3,,,
 0x41A150,342,game,lvl_ShowLoadingScreen,named,,,1,2,,CAVE1 | loadscr\pyra.p16 | loadscr\city.p16 | loadscr\xxxx.p16,[sure] loadscr\*.p16
 0x41A2B0,354,game,FUN_0041a2b0,unknown,,,1,3,,,
-0x41A420,135,game,FUN_0041a420,unknown,,,2,0,,,
-0x41A4B0,142,game,FUN_0041a4b0,unknown,,,1,0,,,
+0x41A420,135,game,FUN_0041a420,verified,,,2,0,,,
+0x41A4B0,142,game,FUN_0041a4b0,verified,,,1,0,,,
 0x41A540,628,game,FUN_0041a540,unknown,,,1,2,,,
 0x41A7C0,182,game,FUN_0041a7c0,unknown,,,1,0,,,
-0x41A880,946,game,FUN_0041a880,unknown,,,21,3,,,
-0x41AC40,824,game,FUN_0041ac40,unknown,,,1,5,,,
+0x41A880,946,game,FUN_0041a880,verified,,,21,3,,,
+0x41AC40,824,game,FUN_0041ac40,verified,,,1,5,,,
 0x41AF80,312,game,hud_DrawPlayerLabel,named,,,1,4,,%dUP %s,"[guess] ""%dUP %s"""
 0x41B0C0,1009,game,FUN_0041b0c0,unknown,,,2,3,,,
-0x41B4C0,303,game,FUN_0041b4c0,unknown,,,1,3,,,
-0x41B5F0,451,game,FUN_0041b5f0,unknown,,,1,3,,,
+0x41B4C0,303,game,FUN_0041b4c0,verified,,,1,3,,,
+0x41B5F0,451,game,FUN_0041b5f0,verified,,,1,3,,,
 0x41B7C0,2673,game,FUN_0041b7c0,unknown,,,1,13,,,
 0x41C240,1429,game,FUN_0041c240,unknown,,,2,9,,,
 0x41C7E0,51,game,FUN_0041c7e0,unknown,,,2,1,,,
 0x41C820,47,game,FUN_0041c820,unknown,,,9,1,,,
 0x41C850,2424,game,dbg_SwitchKeys,named,,,2,10,,FRIED DEATH | SWITCH 1 ONB | SWITCH 1 OFF | SWITCH 2 ON,"[guess] ""FRIED DEATH"", ""SWITCH 1 ONB"""
 0x41D1D0,1597,game,FUN_0041d1d0,unknown,,,1,7,,SWITCH 1 ONA | SWITCH 1 OFF | SWITCH 2 ON | SWITCH 2 OFF,
-0x41D810,369,game,FUN_0041d810,unknown,,,3,7,,,
+0x41D810,369,game,FUN_0041d810,verified,,,3,7,,,
 0x41D990,311,game,FUN_0041d990,unknown,,,1,4,,,
-0x41DAD0,799,game,FUN_0041dad0,unknown,,,2,8,,,
+0x41DAD0,799,game,FUN_0041dad0,verified,,,2,8,,,
 0x41DDF0,2421,game,FUN_0041ddf0,unknown,,,1,4,,,
-0x41E890,58,game,FUN_0041e890,unknown,,,20,1,,,
-0x41E8D0,20,game,FUN_0041e8d0,unknown,,,18,1,,,
-0x41E8F0,30,game,FUN_0041e8f0,unknown,,,6,1,,,
+0x41E890,58,game,FUN_0041e890,verified,,,20,1,,,
+0x41E8D0,20,game,FUN_0041e8d0,verified,,,18,1,,,
+0x41E8F0,30,game,FUN_0041e8f0,verified,,,6,1,,,
 0x41E910,33,game,FUN_0041e910,unknown,,,1,1,,,
 0x41E940,169,game,FUN_0041e940,unknown,,,7,5,,,
 0x41E9F0,10263,game,game_UpdatePlayers,named,,,1,27,,STUCKS VILLE 20 | MAGIC SPLATTER | STUCKS VILLE,[guess] loops over players (count at 0x49E158)
-0x4212F0,21,game,FUN_004212f0,unknown,,,2,0,,,
+0x4212F0,21,game,FUN_004212f0,verified,,,2,0,,,
 0x421310,512,game,FUN_00421310,unknown,,,3,0,,,
-0x421510,1166,game,FUN_00421510,unknown,,,1,8,,,
+0x421510,1166,game,FUN_00421510,verified,,,1,8,,,
 0x4219A0,1246,game,dbg_MemoryReport,named,,,4,38,SetCursor,%d AT %f | %d BYTES,"[guess] ""%d AT %f"", ""%d BYTES"""
 0x421E80,9772,game,game_RunLevel,named,TIME,,1,119,GetTickCount SetCursor,misc\table.rnd | LEVEL:%d MAX %d                          | NUM OBJ:%d   NUM OBLIST:%d | NEW_CAM STUFF,"[likely] loads and sets up a level, then runs the per-tick loop: frame limiter (GetTickCount), input, demo record/playback, updates"
 0x4244B0,148,fe,FUN_004244b0,unknown,,,1,0,,,
@@ -855,7 +855,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x46EF00,167,flow,FUN_0046ef00,unknown,,,2,5,,,
 0x46EFB0,227,flow,FUN_0046efb0,unknown,,,1,5,,,
 0x46F0A0,255,flow,FUN_0046f0a0,unknown,,,1,6,,,
-0x46F1A0,55,scr,FUN_0046f1a0,unknown,,,1,0,,,
+0x46F1A0,55,scr,FUN_0046f1a0,verified,,,1,0,,,
 0x46F1E0,49,scr,scr_op000,verified,,codeptr scriptop,0,0,,,script opcodes 0
 0x46F220,11,scr,scr_op001,verified,,codeptr scriptop,0,0,,,script opcodes 1
 0x46F230,29,scr,scr_op003,verified,,codeptr scriptop,0,0,,,script opcodes 3
@@ -877,8 +877,8 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x46F580,24,scr,scr_op317,verified,,codeptr scriptop,0,1,,,script opcodes 317
 0x46F5A0,24,scr,scr_op318,verified,,codeptr scriptop,0,1,,,script opcodes 318
 0x46F5C0,24,scr,scr_op319,verified,,codeptr scriptop,0,1,,,script opcodes 319
-0x46F5E0,598,scr,FUN_0046f5e0,unknown,,,2,0,,,
-0x46F840,420,scr,FUN_0046f840,unknown,,,4,3,,,
+0x46F5E0,598,scr,FUN_0046f5e0,verified,,,2,0,,,
+0x46F840,420,scr,FUN_0046f840,verified,,,4,3,,,
 0x46F9F0,625,scr,FUN_0046f9f0,unknown,,,2,2,,,
 0x46FC70,450,scr,FUN_0046fc70,unknown,,,2,2,,,
 0x46FE40,11,scr,scr_op017,verified,,codeptr scriptop,0,1,,,script opcodes 17
@@ -906,8 +906,8 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x470730,14,scr,scr_op035,verified,,codeptr scriptop,0,0,,,script opcodes 35
 0x470740,14,scr,scr_op036,verified,,codeptr scriptop,0,0,,,script opcodes 36
 0x470750,14,scr,scr_op037,verified,,codeptr scriptop,0,0,,,script opcodes 37
-0x470760,282,scr,FUN_00470760,unknown,,,6,0,,,
-0x470880,269,scr,FUN_00470880,unknown,,,6,0,,,
+0x470760,282,scr,FUN_00470760,verified,,,6,0,,,
+0x470880,269,scr,FUN_00470880,verified,,,6,0,,,
 0x470990,32,scr,scr_op038,verified,,codeptr scriptop,0,1,,,script opcodes 38
 0x4709B0,32,scr,scr_op039,verified,,codeptr scriptop,0,1,,,script opcodes 39
 0x4709D0,32,scr,scr_op040,verified,,codeptr scriptop,0,1,,,script opcodes 40
@@ -959,8 +959,8 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x471BB0,35,scr,scr_op301,verified,,codeptr scriptop,0,0,,,script opcodes 301
 0x471BE0,35,scr,scr_op297,verified,,codeptr scriptop,0,0,,,script opcodes 297
 0x471C10,35,scr,scr_op302,verified,,codeptr scriptop,0,0,,,script opcodes 302
-0x471C40,46,scr,scr_op298,named,,codeptr scriptop,0,0,,,script opcodes 298
-0x471C70,46,scr,scr_op303,named,,codeptr scriptop,0,0,,,script opcodes 303
+0x471C40,46,scr,scr_op298,verified,,codeptr scriptop,0,0,,,script opcodes 298
+0x471C70,46,scr,scr_op303,verified,,codeptr scriptop,0,0,,,script opcodes 303
 0x471CA0,28,scr,scr_op304,verified,,codeptr scriptop,0,0,,,script opcodes 304
 0x471CC0,28,scr,scr_op305,verified,,codeptr scriptop,0,0,,,script opcodes 305
 0x471CE0,41,scr,scr_op306,verified,,codeptr scriptop,0,0,,,script opcodes 306
@@ -1046,7 +1046,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x4737D0,55,scr,scr_op411,verified,,codeptr scriptop,0,0,,,script opcodes 411
 0x473810,93,scr,scr_op320,verified,,codeptr scriptop,0,1,,,script opcodes 320
 0x473870,82,scr,scr_op321,verified,,codeptr scriptop,0,0,,,script opcodes 321
-0x4738D0,82,scr,scr_op390,named,,codeptr scriptop,0,1,,,script opcodes 390
+0x4738D0,82,scr,scr_op390,verified,,codeptr scriptop,0,1,,,script opcodes 390
 0x473930,68,scr,scr_op100,verified,,codeptr scriptop,0,0,,,script opcodes 100
 0x473980,68,scr,scr_op101,verified,,codeptr scriptop,0,0,,,script opcodes 101
 0x4739D0,68,scr,scr_op291,verified,,codeptr scriptop,0,0,,,script opcodes 291
@@ -1075,7 +1075,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x474DE0,48,scr,scr_op224,verified,,codeptr scriptop,0,1,,,script opcodes 224
 0x474E10,23,scr,scr_op329,verified,,codeptr scriptop,0,1,,,script opcodes 329
 0x474E30,343,scr,scr_op231,verified,,codeptr scriptop,0,1,,,script opcodes 231
-0x474F90,590,scr,FUN_00474f90,unknown,,,8,1,,,
+0x474F90,590,scr,FUN_00474f90,verified,,,8,1,,,
 0x4751E0,38,scr,scr_op278,verified,,codeptr scriptop,0,1,,,script opcodes 278
 0x475210,38,scr,scr_op279,verified,,codeptr scriptop,0,1,,,script opcodes 279
 0x475240,38,scr,scr_op397,verified,,codeptr scriptop,0,1,,,script opcodes 397
@@ -1103,7 +1103,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x475830,234,scr,scr_op326,verified,,codeptr scriptop,0,1,,,script opcodes 326
 0x475920,92,scr,scr_op338,verified,,codeptr scriptop,0,0,,,script opcodes 338
 0x475980,92,scr,scr_op339,verified,,codeptr scriptop,0,0,,,script opcodes 339
-0x4759E0,299,scr,scr_op327,named,,codeptr scriptop,0,1,,,script opcodes 327
+0x4759E0,299,scr,scr_op327,verified,,codeptr scriptop,0,1,,,script opcodes 327
 0x475B10,79,scr,scr_op328,verified,,codeptr scriptop,0,1,,,script opcodes 328
 0x475B60,98,scr,scr_op109,verified,,codeptr scriptop,0,0,,,script opcodes 109
 0x475BD0,124,scr,scr_op277,verified,,codeptr scriptop,0,0,,,script opcodes 277
@@ -1154,11 +1154,11 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x476C10,259,scr,scr_op229,verified,,codeptr scriptop,0,0,,,script opcodes 229
 0x476D20,206,scr,scr_op153,verified,,codeptr scriptop,0,1,,,script opcodes 153
 0x476DF0,150,scr,scr_op154,verified,,codeptr scriptop,0,1,,,script opcodes 154
-0x476E90,74,scr,FUN_00476e90,unknown,,,2,0,,,
-0x476EE0,228,scr,FUN_00476ee0,unknown,,,3,0,,,
+0x476E90,74,scr,FUN_00476e90,verified,,,2,0,,,
+0x476EE0,228,scr,FUN_00476ee0,verified,,,3,0,,,
 0x476FD0,163,scr,FUN_00476fd0,unknown,,,2,3,,,
 0x477080,517,scr,scr_op159,verified,,codeptr scriptop,0,4,,,script opcodes 159
-0x477290,1035,scr,FUN_00477290,unknown,,,2,5,,,
+0x477290,1035,scr,FUN_00477290,verified,,,2,5,,,
 0x4776A0,51,scr,scr_op362,verified,,codeptr scriptop,0,2,,,script opcodes 362
 0x4776E0,5,scr,scr_op375,named,,codeptr scriptop,0,0,,,script opcodes 375
 0x4776F0,92,scr,scr_op160,verified,,codeptr scriptop,0,0,,,script opcodes 160
@@ -1179,8 +1179,8 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x477BA0,111,scr,scr_op169,verified,,codeptr scriptop,0,0,,,script opcodes 169
 0x477C10,113,scr,scr_op170,verified,,codeptr scriptop,0,0,,,script opcodes 170
 0x477C90,113,scr,scr_op171,verified,,codeptr scriptop,0,0,,,script opcodes 171
-0x477D10,96,scr,FUN_00477d10,unknown,,codeptr,0,0,,,
-0x477D70,96,scr,FUN_00477d70,unknown,,codeptr,0,0,,,
+0x477D10,96,scr,FUN_00477d10,verified,,codeptr,0,0,,,
+0x477D70,96,scr,FUN_00477d70,verified,,codeptr,0,0,,,
 0x477DD0,113,scr,scr_op427,verified,,codeptr scriptop,0,0,,,script opcodes 427
 0x477E50,113,scr,scr_op428,verified,,codeptr scriptop,0,0,,,script opcodes 428
 0x477ED0,113,scr,scr_op429,verified,,codeptr scriptop,0,0,,,script opcodes 429

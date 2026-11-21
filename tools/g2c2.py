@@ -1,0 +1,121 @@
+"""Turn Ghidra decompiler output (tools/ghidra_scripts/DecompileGlobals.java) for ordinary
+functions into C for the hook DLL.
+
+usage: g2c2.py in.c defined.txt out.c [skip-addresses...]
+
+- Each function keeps Ghidra's body. Definitions are renamed so they never clash with existing
+  declarations: FUN_xxxxxxxx -> fn_xxxxxxxx, a named function -> <name>_dc. (Hook entries use
+  these names.)
+- Callees already implemented in C (names listed in defined.txt) are called directly; every
+  other callee becomes a macro that calls the original at its address, with the prototype the
+  Ghidra decompiler committed (see CommitParams.java). Game code is __cdecl.
+- Globals become GVAR macros typed from Ghidra's map, as in g2c.py.
+Functions that use registers Ghidra could not map to parameters (in_EAX, unaff_...) are skipped.
+"""
+import re
+import sys
+
+src = open(sys.argv[1]).read()
+defined = set(open(sys.argv[2]).read().split())
+skip = set(a.lower().replace('0x', '').zfill(8) for a in sys.argv[4:])
+STDCALL = {'00464090'}
+TYPEMAP = {'int': 'int', 'uint': 'uint32_t', 'float': 'float', 'undefined4': 'int', 'undefined2': 'int16_t',
+           'undefined': 'uint8_t', 'undefined1': 'uint8_t', 'short': 'int16_t', 'ushort': 'uint16_t',
+           'char': 'char', 'byte': 'uint8_t', 'double': 'double', 'undefined8': 'double', 'bool': 'uint8_t',
+           'dword': 'uint32_t', 'word': 'uint16_t'}
+
+gtype = {}
+for m in re.finditer(r'// GLOBAL (\S+) (\S+) (\S+) (\d+)', src):
+    name, addr, t, size = m.groups()
+    if name.startswith('DAT_') and t != 'pointer':
+        ty = TYPEMAP.get(t, {1: 'uint8_t', 2: 'int16_t', 4: 'int', 8: 'double'}.get(int(size), 'int'))
+        if gtype.get(addr.lower()) != 'float':
+            gtype[addr.lower()] = ty if (ty == 'float' or addr.lower() not in gtype) else gtype[addr.lower()]
+
+funcs, callees, skipped = [], {}, []
+for block in re.split(r'(?m)^// ===== ', src)[1:]:
+    head, _, body = block.partition('\n')
+    addr, name = head.split()[0], head.split()[1]
+    for m in re.finditer(r'// CALLEE (\S+) (\S+) \| (\S+) \| (.*)', body):
+        callees[m.group(2)] = (m.group(1), m.group(4).strip())
+    access = {}
+    for m in re.finditer(r'// ACCESS ([0-9a-f]{8}) (\d+) (\w+)', body):
+        a, size, kind = m.group(1), int(m.group(2)), m.group(3)
+        if size == 8 and 0x487000 <= int(a, 16) < 0x48C000:
+            kind = 'float'  # 8-byte constants are doubles
+        t = ('float' if size == 4 else 'double') if kind == 'float' else {1: 'uint8_t', 2: 'int16_t', 4: 'int', 8: 'int64_t'}.get(size, 'int')
+        if a not in access or '*' not in access[a] and size > {'uint8_t': 1, 'int16_t': 2, 'int': 4, 'float': 4, 'double': 8, 'int64_t': 8}[access[a]]:
+            access[a] = t
+    for m in re.finditer(r'// GLOBAL DAT_([0-9a-f]{8}) \S+ (\S+\*) 4', body):
+        access[m.group(1)] = m.group(2).replace('_', ' ').replace('undefined4', 'undefined4').strip()
+    body = re.sub(r'(?m)^// (GLOBAL|SIG|CALLEE|ACCESS).*\n', '', body)
+    body = re.sub(r'(?m)^/\* WARNING.*\*/\n', '', body)
+    if addr in skip or re.search(r'\b(in_[A-Z]\w*|unaff_\w+|extraout_\w+|__ftol)\b', body) \
+            or name.startswith('objb_'):
+        skipped.append((addr, name))
+        continue
+    funcs.append((addr, name, body.strip(), access))
+
+def fix_reinterpret(body):
+    """In Ghidra's C a cast between an undefined4 and a float reinterprets the bits."""
+    u4 = set(re.findall(r'\bundefined4 \*?(\w+)[;,)]', body))
+    u4p = set(re.findall(r'\bundefined4 \*(\w+)[;,)]', body))
+    fl = set(re.findall(r'\bfloat (\w+);', body))
+    # (float)uVar / (float)*puVar / (float)puVar[i]
+    body = re.sub(r'\(float\)(\*?)(\w+)(\[[^\]]+\])?', lambda m: ('U2F(%s%s%s)' % m.groups('')) if m.group(2) in u4 and
+                  (m.group(1) or m.group(3) or m.group(2) not in u4p) else m.group(0), body)
+    # undefined4 lvalue = float variable
+    body = re.sub(r'(?m)^(\s*)(\*?)(\w+)(\[[^\]]+\])? = (\w+);', lambda m: ('%s%s%s%s = F2U(%s);' % m.groups('')) if
+                  m.group(3) in u4 and m.group(5) in fl and (m.group(2) or m.group(4) or m.group(3) not in u4p) else m.group(0), body)
+    return body
+
+
+def cname(addr, name):
+    return 'fn_' + addr if name.startswith('FUN_') else name + '_dc'
+
+out = ['/* Generated from Ghidra output by tools/g2c2.py; fixed by hand where noted. */',
+       '#include <stdint.h>', '#include "globals.h"', '#include "game.h"', '#include "ghidra_compat.h"', '']
+used = set(re.findall(r'\b_?DAT_([0-9a-f]{8})\b', ''.join(f[2] for f in funcs)))
+for a in sorted(used):
+    t = gtype.get(a, 'int')
+    out.append('#define DAT_%s GVAR(%s, 0x%s)' % (a, t, a.lstrip('0').upper()))
+    out.append('#define _DAT_%s GVAR(int, 0x%s)' % (a, a.lstrip('0').upper()))
+out.append('#define g_scriptPC_ GVAR(int16_t *, 0x1B358CC)')
+out.append('')
+names_here = set(f[1] for f in funcs)
+for name, (addr, proto) in sorted(callees.items()):
+    if name in defined and name not in names_here:
+        continue
+    m = re.match(r'(.*?)\b' + re.escape(name) + r'\((.*)\)$', proto)
+    ret, params = m.group(1).strip(), m.group(2).strip()
+    params = re.sub(r'\b(param_\d+)\b', '', params).replace(' ,', ',').strip()
+    params = params if params else 'void'
+    ret = 'double' if ret == 'float10' else ret
+    params = params.replace('float10', 'double')
+    conv = '__stdcall' if addr in STDCALL else '__cdecl'
+    out.append('#undef %s' % name)
+    out.append('#define %s ((%s (%s *)(%s))0x%s)' % (name, ret, conv, params, addr.lstrip('0').upper()))
+out.append('')
+for addr, name, body, access in funcs:
+    local = [a for a in sorted(set(re.findall(r'\b_?DAT_([0-9a-f]{8})\b', body))) if a in access]
+    for a in local:  # the type this function accesses the global with
+        out.append('#undef DAT_%s\n#undef _DAT_%s' % (a, a))
+        out.append('#define DAT_%s GVAR(%s, 0x%s)\n#define _DAT_%s GVAR(%s, 0x%s)' % (a, access[a], a.lstrip('0').upper(), a, access[a], a.lstrip('0').upper()))
+    body = re.sub(r'\bg_scriptPC\b', 'g_scriptPC_', body)
+    body = body.replace('float10', 'double')
+    body = fix_reinterpret(body)
+    # partial access x._offset_size_
+    T = {'1': 'uint8_t', '2': 'uint16_t', '4': 'uint32_t'}
+    body = re.sub(r'\b_?DAT_([0-9a-f]{8})\._(\d+)_(\d+)_', lambda m: 'GVAR(%s, 0x%X)' % (T[m.group(3)], int(m.group(1), 16) + int(m.group(2))), body)
+    body = re.sub(r'\b(\w+)\._(\d+)_(\d+)_', lambda m: '(*(%s *)((uint8_t *)&%s + %s))' % (T[m.group(3)], m.group(1), m.group(2)), body)
+    body = re.sub(r'\(uint\)\*g_scriptPC_', '(uint)*(ushort *)g_scriptPC_', body)  # an unsigned operand read
+    body = re.sub(r'\(uint\)g_scriptPC_\[', '(uint)((ushort *)g_scriptPC_)[', body)
+    # rename the definition (first line containing name followed by '(')
+    body = re.sub(r'(?m)^([^/\n]*?)\b' + re.escape(name) + r'\(', lambda m: m.group(1) + cname(addr, name) + '(', body, count=1)
+    out.append('/* 0x%s %s */' % (addr.lstrip('0').upper(), name))
+    out.append(body)
+    out.append('')
+with open(sys.argv[3], 'w') as f:
+    f.write('\n'.join(out))
+print('%d functions, %d callee macros, skipped: %s' % (len(funcs), sum(1 for l in out if l.startswith('#define') and '(__' in l),
+      ' '.join('%s(%s)' % x for x in skipped)))

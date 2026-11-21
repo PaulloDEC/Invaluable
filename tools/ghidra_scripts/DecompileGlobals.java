@@ -24,7 +24,30 @@ public class DecompileGlobals extends GhidraScript {
                 DecompileResults r = di.decompileFunction(f, 60, monitor);
                 w.println("// ===== " + f.getEntryPoint() + " " + f.getName() + " size " + f.getBody().getNumAddresses());
                 if (!r.decompileCompleted()) { w.println("// decompile failed: " + r.getErrorMessage()); continue; }
+                w.println("// SIG " + f.getCallingConventionName() + " | " + f.getSignature().getPrototypeString(false));
+                for (Function c : f.getCalledFunctions(monitor)) {
+                    w.println("// CALLEE " + c.getEntryPoint() + " " + c.getName() + " | " + c.getCallingConventionName() + " | " + c.getSignature().getPrototypeString(false));
+                }
                 HighFunction hf = r.getHighFunction();
+                // How each global is accessed: size, and whether a float operation uses it.
+                Map<String, String> acc = new TreeMap<>();
+                Iterator<PcodeOpAST> ops = hf.getPcodeOps();
+                while (ops.hasNext()) {
+                    PcodeOpAST op = ops.next();
+                    boolean fop = op.getMnemonic().startsWith("FLOAT_");
+                    List<Varnode> vs = new ArrayList<>(Arrays.asList(op.getInputs()));
+                    if (op.getOutput() != null) vs.add(op.getOutput());
+                    for (Varnode v : vs) {
+                        if (v == null || !v.getAddress().isMemoryAddress() || v.isConstant()) continue;
+                        if (!v.getAddress().getAddressSpace().getName().equals("ram")) continue;
+                        boolean isFloat = fop && !(op.getMnemonic().equals("FLOAT_INT2FLOAT") && v != op.getOutput())
+                            && !((op.getMnemonic().equals("FLOAT_TRUNC") || op.getMnemonic().equals("FLOAT_ROUND")) && v == op.getOutput());
+                        String k = v.getAddress().toString() + " " + v.getSize();
+                        String old = acc.get(k);
+                        acc.put(k, (old != null && old.equals("float")) || isFloat ? "float" : "int");
+                    }
+                }
+                for (Map.Entry<String, String> e : acc.entrySet()) w.println("// ACCESS " + e.getKey() + " " + e.getValue());
                 Iterator<HighSymbol> it = hf.getGlobalSymbolMap().getSymbols();
                 while (it.hasNext()) {
                     HighSymbol s = it.next();

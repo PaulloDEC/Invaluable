@@ -13,6 +13,17 @@ typedef uint16_t ushort;
 typedef uint32_t uint;
 typedef long long longlong;
 typedef unsigned long long ulonglong;
+typedef uint64_t undefined8;
+typedef int code(); /* Ghidra's type for code called through a pointer */
+typedef uint32_t uint3; /* only appears as (uint)(uint3)x * 0x100, where the top byte drops out anyway */
+#ifndef true
+#define true 1
+#define false 0
+#endif
+#define CONCAT22(a, b) ((uint32_t)(uint16_t)(a) << 16 | (uint16_t)(b))
+#define CONCAT44(a, b) ((uint64_t)(uint32_t)(a) << 32 | (uint32_t)(b))
+#define CONCAT31(a, b) ((uint32_t)(a) << 8 | (uint8_t)(b))
+#define CONCAT13(a, b) ((uint32_t)(uint8_t)(a) << 24 | ((uint32_t)(b) & 0xFFFFFF))
 #ifndef __cplusplus
 typedef uint8_t bool;
 #define FUN_00405540 ((void (__cdecl *)(void *, int))0x405540)
@@ -40,6 +51,10 @@ typedef uint8_t bool;
 #define hud_ShowMessage ((void (__cdecl *)(int))0x418290)
 #define snd_PlayAt ((void (__cdecl *)(int, void *))0x45F380)
 #endif
+
+/* Ghidra's casts between undefined4 and float reinterpret the bits. */
+static __inline float U2F(uint32_t u) { union { uint32_t u; float f; } x; x.u = u; return x.f; }
+static __inline uint32_t F2U(float f) { union { uint32_t u; float f; } x; x.f = f; return x.u; }
 
 /* fabs: the x87 fabs instruction, as in the original. */
 #ifdef _MSC_VER
