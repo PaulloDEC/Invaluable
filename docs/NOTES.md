@@ -335,7 +335,9 @@ First batch made the faster way: Ghidra's output for each handler (tools/ghidra_
 
 All 129 handlers match on 60 random states each; 107 and 153 crash in both versions in the emulator (they need live game state) and rely on the demo check.
 
-### Batch 10: the remaining opcode handlers, 208–439 (210 handlers; emulator-checked 2026-11-21)
+### Batch 10: the remaining opcode handlers, 208–439 (210 handlers; verified 2026-11-21)
+
+Demo check: all 14 demos identical. Stage 11 (script VM) is complete.
 
 Same method as batch 9. Written by hand where Ghidra's output could not be used: 231, 233 (Ghidra typed the object pointer as a float array), 317–320 (calls to the CRT's `_ftol`, which truncates through a 64-bit integer and keeps the low 32 bits: `ftol10`), 324, 325 (fsqrt of a function's x87 return value), 326, 328, 235 (a byte operand) and 323 (raw position copy). More converter pitfalls found: globals Ghidra writes `(float)` into are floats even when its symbol says otherwise; `(float)_DAT_x` of a double constant is a double multiply. Not hooked: 0x4776E0 (opcode 375), a 5-byte jump into another handler, and opcode 352, which shares opcode 75's handler.
 
