@@ -70,6 +70,40 @@ def fix_reinterpret(body):
     return body
 
 
+SZ = {'float': 4, 'int': 4, 'uint': 4, 'undefined4': 4, 'short': 2, 'ushort': 2, 'undefined2': 2,
+      'byte': 1, 'char': 1, 'undefined': 1, 'undefined1': 1}
+
+
+def fix_stack_arrays(body):
+    """Ghidra splits arrays and structs on the stack into separate locals (local_18, local_14,
+    local_10 at offsets -0x18, -0x14, -0x10). When one is passed by address the callee reads the
+    neighbours too, so they must stay contiguous: put the run into one frame array."""
+    decl = {m.group(2): m.group(1) for m in re.finditer(r'(?m)^  (\w+) (local_[0-9a-f]+);$', body)}
+    off = {n: int(n[6:], 16) for n in decl}
+    done = set()
+    for start in sorted(set(re.findall(r'&(local_[0-9a-f]+)\b', body)), key=lambda n: -off.get(n, 0)):
+        if start not in decl or start in done:
+            continue
+        run, o = [start], off[start]
+        while True:
+            nxt = [n for n in decl if off[n] == o - SZ.get(decl[o and run[-1]], 4)]
+            if not nxt or nxt[0] in done:
+                break
+            run.append(nxt[0])
+            o = off[nxt[0]]
+        if len(run) < 2:
+            continue
+        size = off[start] - off[run[-1]] + SZ.get(decl[run[-1]], 4)
+        arr = 'frame_' + start[6:]
+        for n in run:
+            done.add(n)
+            body = re.sub(r'(?m)^  \w+ ' + n + r';\n', '', body)
+            body = re.sub(r'&' + n + r'\b', '((%s *)(%s + %d))' % (decl[n], arr, off[start] - off[n]), body)
+            body = re.sub(r'\b' + n + r'\b', '(*(%s *)(%s + %d))' % (decl[n], arr, off[start] - off[n]), body)
+        body = body.replace('\n{\n', '\n{\n  uint8_t %s[%d]; /* %s: contiguous, as on the original stack */\n' % (arr, size, ', '.join(run)), 1)
+    return body
+
+
 def cname(addr, name):
     return 'fn_' + addr if name.startswith('FUN_') else name + '_dc'
 
@@ -83,12 +117,42 @@ for a in sorted(used):
 out.append('#define g_scriptPC_ GVAR(int16_t *, 0x1B358CC)')
 out.append('')
 names_here = set(f[1] for f in funcs)
+# callee arguments Ghidra writes as (float)... : the callee takes a float there
+float_args = {}
+def _split_args(a):
+    depth, cur, out_ = 0, '', []
+    for ch in a:
+        if ch == ',' and depth == 0:
+            out_.append(cur); cur = ''
+            continue
+        depth += ch in '(['
+        depth -= ch in ')]'
+        cur += ch
+    return out_ + [cur]
+for f in funcs:
+    flvars = set(re.findall(r'\bfloat (\w+)[;,)]', f[2]))
+    for cal in callees:
+        for m in re.finditer(r'\b' + re.escape(cal) + r'\(', f[2]):
+            i, depth = m.end(), 1
+            while depth and i < len(f[2]):
+                depth += f[2][i] == '('
+                depth -= f[2][i] == ')'
+                i += 1
+            for k, a in enumerate(_split_args(f[2][m.end():i - 1])):
+                a = a.strip()
+                if a.startswith('(float)') or a in flvars or re.match(r'^-?\d+\.\d*$', a):
+                    float_args.setdefault(cal, set()).add(k)
 for name, (addr, proto) in sorted(callees.items()):
     if name in defined and name not in names_here:
         continue
     m = re.match(r'(.*?)\b' + re.escape(name) + r'\((.*)\)$', proto)
     ret, params = m.group(1).strip(), m.group(2).strip()
     params = re.sub(r'\b(param_\d+)\b', '', params).replace(' ,', ',').strip()
+    plist = [p.strip() for p in params.split(',')] if params not in ('', 'void') else []
+    for i, p in enumerate(plist):
+        if p == 'undefined4' and i in float_args.get(name, set()):
+            plist[i] = 'float'
+    params = ', '.join(plist)
     params = params if params else 'void'
     ret = 'double' if ret == 'float10' else ret
     params = params.replace('float10', 'double')
@@ -104,6 +168,7 @@ for addr, name, body, access in funcs:
     body = re.sub(r'\bg_scriptPC\b', 'g_scriptPC_', body)
     body = body.replace('float10', 'double')
     body = fix_reinterpret(body)
+    body = fix_stack_arrays(body)
     # partial access x._offset_size_
     T = {'1': 'uint8_t', '2': 'uint16_t', '4': 'uint32_t'}
     body = re.sub(r'\b_?DAT_([0-9a-f]{8})\._(\d+)_(\d+)_', lambda m: 'GVAR(%s, 0x%X)' % (T[m.group(3)], int(m.group(1), 16) + int(m.group(2))), body)

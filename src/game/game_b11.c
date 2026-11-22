@@ -605,7 +605,7 @@
 #undef FUN_00443350
 #define FUN_00443350 ((void (__cdecl *)(void))0x443350)
 #undef FUN_00443aa0
-#define FUN_00443aa0 ((void (__cdecl *)(undefined4, undefined4, undefined4))0x443AA0)
+#define FUN_00443aa0 ((void (__cdecl *)(float, float, float))0x443AA0)
 #undef FUN_00447dc0
 #define FUN_00447dc0 ((undefined4 (__cdecl *)(int))0x447DC0)
 #undef FUN_00449650
@@ -2000,24 +2000,22 @@ void fn_00419f10(uint param_1,undefined2 *param_2)
 void fn_0041a000(void)
 
 {
+  uint8_t frame_c[12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
   uint uVar1;
   float *pfVar2;
   float fVar3;
   uint uVar4;
   byte local_10;
-  float local_c;
-  float local_8;
-  float local_4;
   
   pfVar2 = (float *)&DAT_01c2c4e0;
   do {
     if ((((*(short *)(pfVar2 + 5) != 0) && (ABS(*pfVar2 - DAT_020a9c40) < (float)_DAT_004877a8)) &&
         (ABS(pfVar2[1] - DAT_020a9c44) < (float)_DAT_004877a8)) &&
        (ABS(pfVar2[2] - DAT_020a9c48) < (float)_DAT_004877a8)) {
-      cam_WorldToView(pfVar2,&local_c);
-      if (((_DAT_00487828 < local_4) && ((float)_DAT_00487830 < local_c)) &&
-         ((local_c < DAT_0049b7b8 - (float)_DAT_00487838 &&
-          (((float)_DAT_00487840 < local_8 && (local_8 < DAT_0049b7bc - (float)_DAT_00487848)))))) {
+      cam_WorldToView(pfVar2,((float *)(frame_c + 0)));
+      if (((_DAT_00487828 < (*(float *)(frame_c + 8))) && ((float)_DAT_00487830 < (*(float *)(frame_c + 0)))) &&
+         (((*(float *)(frame_c + 0)) < DAT_0049b7b8 - (float)_DAT_00487838 &&
+          (((float)_DAT_00487840 < (*(float *)(frame_c + 4)) && ((*(float *)(frame_c + 4)) < DAT_0049b7bc - (float)_DAT_00487848)))))) {
         local_10 = *(byte *)(pfVar2 + 5);
         if (0x7f < local_10) {
           local_10 = 0x7f;
@@ -2025,7 +2023,7 @@ void fn_0041a000(void)
         uVar4 = 0x11;
         fVar3 = 0.75;
         uVar1 = FUN_0047d110();
-        FUN_00462720(local_c,local_8,(undefined1 *)(pfVar2 + 3),
+        FUN_00462720((*(float *)(frame_c + 0)),(*(float *)(frame_c + 4)),(undefined1 *)(pfVar2 + 3),
                      (float)(((uVar1 & 0x1f) << 7 | (uint)local_10) << 9 | (uint)(local_10 >> 1)),
                      fVar3,uVar4);
       }
@@ -2149,14 +2147,12 @@ undefined4
 fn_0041a880(float *param_1,short *param_2,short param_3,float *param_4,float param_5,float param_6)
 
 {
+  uint8_t frame_18[12]; /* local_18, local_14, local_10: contiguous, as on the original stack */
   byte bVar1;
   short sVar2;
   float fVar3;
   int iVar4;
   short *psVar5;
-  float local_18;
-  float local_14;
-  float local_10;
   
   iVar4 = (int)param_3;
   if (*(char *)((int)&DAT_0123ef60 + iVar4) != '\0') {
@@ -2165,41 +2161,41 @@ fn_0041a880(float *param_1,short *param_2,short param_3,float *param_4,float par
     fVar3 = *(float *)(psVar5 + 0xe) + param_5;
     if (((ABS(*param_1 - *param_4) < fVar3) && (ABS(param_1[1] - param_4[1]) < fVar3)) &&
        (ABS(param_1[2] - param_4[2]) < fVar3)) {
-      local_18 = *param_4 - *param_1;
-      local_14 = param_4[1] - param_1[1];
-      local_10 = param_4[2] - param_1[2];
+      (*(float *)(frame_18 + 0)) = *param_4 - *param_1;
+      (*(float *)(frame_18 + 4)) = param_4[1] - param_1[1];
+      (*(float *)(frame_18 + 8)) = param_4[2] - param_1[2];
       if (param_2[1] != 0) {
-        vec_RotateY(&local_18,-param_2[1]);
+        vec_RotateY(((float *)(frame_18 + 0)),-param_2[1]);
       }
       if (*param_2 != 0) {
-        vec_RotateX((int)&local_18,-*param_2);
+        vec_RotateX((int)((float *)(frame_18 + 0)),-*param_2);
       }
       if (param_2[2] != 0) {
-        vec_RotateZ(&local_18,-param_2[2]);
+        vec_RotateZ(((float *)(frame_18 + 0)),-param_2[2]);
       }
       sVar2 = *psVar5;
       if (sVar2 == 0) {
         if (*(float *)(psVar5 + 8) <
-            (local_10 * local_10 + local_14 * local_14 + local_18 * local_18) - param_6) {
+            ((*(float *)(frame_18 + 8)) * (*(float *)(frame_18 + 8)) + (*(float *)(frame_18 + 4)) * (*(float *)(frame_18 + 4)) + (*(float *)(frame_18 + 0)) * (*(float *)(frame_18 + 0))) - param_6) {
           return 0;
         }
       }
       else if (sVar2 == 2) {
-        if (*(float *)(psVar5 + 10) < ABS(local_14) - param_5) {
+        if (*(float *)(psVar5 + 10) < ABS((*(float *)(frame_18 + 4))) - param_5) {
           return 0;
         }
-        if (*(float *)(psVar5 + 8) < (local_10 * local_10 + local_18 * local_18) - param_6) {
+        if (*(float *)(psVar5 + 8) < ((*(float *)(frame_18 + 8)) * (*(float *)(frame_18 + 8)) + (*(float *)(frame_18 + 0)) * (*(float *)(frame_18 + 0))) - param_6) {
           return 0;
         }
       }
       else if (sVar2 == 1) {
-        if (*(float *)(psVar5 + 8) < ABS(local_18) - param_5) {
+        if (*(float *)(psVar5 + 8) < ABS((*(float *)(frame_18 + 0))) - param_5) {
           return 0;
         }
-        if (*(float *)(psVar5 + 10) < ABS(local_14) - param_5) {
+        if (*(float *)(psVar5 + 10) < ABS((*(float *)(frame_18 + 4))) - param_5) {
           return 0;
         }
-        if (*(float *)(psVar5 + 0xc) < ABS(local_10) - param_5) {
+        if (*(float *)(psVar5 + 0xc) < ABS((*(float *)(frame_18 + 8))) - param_5) {
           return 0;
         }
       }
@@ -2213,27 +2209,27 @@ fn_0041a880(float *param_1,short *param_2,short param_3,float *param_4,float par
         do {
           sVar2 = psVar5[0x10];
           if (sVar2 == 0) {
-            if (((*(float *)(psVar5 + 0x16) - local_10) * (*(float *)(psVar5 + 0x16) - local_10) +
-                (*(float *)(psVar5 + 0x14) - local_14) * (*(float *)(psVar5 + 0x14) - local_14) +
-                (*(float *)(psVar5 + 0x12) - local_18) * (*(float *)(psVar5 + 0x12) - local_18)) -
+            if (((*(float *)(psVar5 + 0x16) - (*(float *)(frame_18 + 8))) * (*(float *)(psVar5 + 0x16) - (*(float *)(frame_18 + 8))) +
+                (*(float *)(psVar5 + 0x14) - (*(float *)(frame_18 + 4))) * (*(float *)(psVar5 + 0x14) - (*(float *)(frame_18 + 4))) +
+                (*(float *)(psVar5 + 0x12) - (*(float *)(frame_18 + 0))) * (*(float *)(psVar5 + 0x12) - (*(float *)(frame_18 + 0)))) -
                 param_6 < *(float *)(psVar5 + 0x18)) {
               DAT_011a9bc0 = (int)psVar5[0x11];
               return 1;
             }
           }
           else if (sVar2 == 2) {
-            if ((ABS(*(float *)(psVar5 + 0x14) - local_14) - param_5 < *(float *)(psVar5 + 0x1a)) &&
-               (((*(float *)(psVar5 + 0x16) - local_10) * (*(float *)(psVar5 + 0x16) - local_10) +
-                (*(float *)(psVar5 + 0x12) - local_18) * (*(float *)(psVar5 + 0x12) - local_18)) -
+            if ((ABS(*(float *)(psVar5 + 0x14) - (*(float *)(frame_18 + 4))) - param_5 < *(float *)(psVar5 + 0x1a)) &&
+               (((*(float *)(psVar5 + 0x16) - (*(float *)(frame_18 + 8))) * (*(float *)(psVar5 + 0x16) - (*(float *)(frame_18 + 8))) +
+                (*(float *)(psVar5 + 0x12) - (*(float *)(frame_18 + 0))) * (*(float *)(psVar5 + 0x12) - (*(float *)(frame_18 + 0)))) -
                 param_6 < *(float *)(psVar5 + 0x18))) {
               DAT_011a9bc0 = (int)psVar5[0x11];
               return 1;
             }
           }
           else if (sVar2 == 1) {
-            if (((ABS(*(float *)(psVar5 + 0x12) - local_18) - param_5 < *(float *)(psVar5 + 0x18))
-                && (ABS(*(float *)(psVar5 + 0x14) - local_14) - param_5 < *(float *)(psVar5 + 0x1a))
-                ) && (ABS(*(float *)(psVar5 + 0x16) - local_10) - param_5 <
+            if (((ABS(*(float *)(psVar5 + 0x12) - (*(float *)(frame_18 + 0))) - param_5 < *(float *)(psVar5 + 0x18))
+                && (ABS(*(float *)(psVar5 + 0x14) - (*(float *)(frame_18 + 4))) - param_5 < *(float *)(psVar5 + 0x1a))
+                ) && (ABS(*(float *)(psVar5 + 0x16) - (*(float *)(frame_18 + 8))) - param_5 <
                       *(float *)(psVar5 + 0x1c))) {
               DAT_011a9bc0 = (int)psVar5[0x11];
               return 1;
@@ -2295,21 +2291,15 @@ fn_0041a880(float *param_1,short *param_2,short param_3,float *param_4,float par
 void fn_0041ac40(int param_1,short *param_2)
 
 {
+  uint8_t frame_20[24]; /* local_20, local_1c, local_18, local_14, local_10, local_c: contiguous, as on the original stack */
+  uint8_t frame_38[4]; /* local_38, local_36: contiguous, as on the original stack */
   float *pfVar1;
   int iVar2;
   int iVar3;
   double fVar4;
-  short local_38;
-  short local_36;
   undefined8 local_30;
   undefined4 local_28;
   undefined4 uStack_24;
-  float local_20;
-  float local_1c;
-  float local_18;
-  float local_14;
-  float local_10;
-  float local_c;
   
   iVar3 = DAT_01bc888c;
   if (DAT_005465ac != '\0') {
@@ -2318,9 +2308,9 @@ void fn_0041ac40(int param_1,short *param_2)
     FUN_00432010();
   }
   iVar2 = param_1 * 0x20e;
-  local_14 = *(float *)((int)&DAT_01c6ea80 + iVar2);
-  local_c = *(float *)((int)&DAT_01c6ea88 + iVar2);
-  local_10 = *(float *)((int)&DAT_01c6ea84 + iVar2) - _DAT_00487890;
+  (*(float *)(frame_20 + 12)) = *(float *)((int)&DAT_01c6ea80 + iVar2);
+  (*(float *)(frame_20 + 20)) = *(float *)((int)&DAT_01c6ea88 + iVar2);
+  (*(float *)(frame_20 + 16)) = *(float *)((int)&DAT_01c6ea84 + iVar2) - _DAT_00487890;
   if ((DAT_01bc888c != 0) && (*(int *)((int)&DAT_01c6eb68 + iVar2) != 0)) {
     DAT_01186540 = -1;
     iVar2 = 0;
@@ -2335,60 +2325,60 @@ void fn_0041ac40(int param_1,short *param_2)
         if (DAT_005465ac == '\0') {
           if (((pfVar1[0xd] != 0.0) && (((uint)pfVar1[5] & 2) != 0)) &&
              (0xf < (int)(&DAT_01b47920)[iVar2])) {
-            local_20 = *pfVar1;
-            local_1c = (float)(int)pfVar1[0x14] + pfVar1[1];
-            local_18 = pfVar1[2];
-            fVar4 = FUN_00404f60(&local_14,&local_20);
+            (*(float *)(frame_20 + 0)) = *pfVar1;
+            (*(float *)(frame_20 + 4)) = (float)(int)pfVar1[0x14] + pfVar1[1];
+            (*(float *)(frame_20 + 8)) = pfVar1[2];
+            fVar4 = FUN_00404f60(((float *)(frame_20 + 12)),((float *)(frame_20 + 0)));
             local_30 = (double)fVar4;
             if (fVar4 < (double)(double)CONCAT44(uStack_24,local_28)) {
-              vec_AnglesTo(&local_14,&local_20,&local_38);
-              local_20 = local_20 - local_14;
-              local_18 = local_18 - local_c;
-              vec_RotateY(&local_20,-param_2[1]);
-              if ((ABS(local_20) < (float)_DAT_00487898) && (_DAT_004878a0 <= local_18)) {
+              vec_AnglesTo(((float *)(frame_20 + 12)),((float *)(frame_20 + 0)),((short *)(frame_38 + 0)));
+              (*(float *)(frame_20 + 0)) = (*(float *)(frame_20 + 0)) - (*(float *)(frame_20 + 12));
+              (*(float *)(frame_20 + 8)) = (*(float *)(frame_20 + 8)) - (*(float *)(frame_20 + 20));
+              vec_RotateY(((float *)(frame_20 + 0)),-param_2[1]);
+              if ((ABS((*(float *)(frame_20 + 0))) < (float)_DAT_00487898) && (_DAT_004878a0 <= (*(float *)(frame_20 + 8)))) {
                 local_28 = (undefined4)local_30;
                 uStack_24 = (*(uint32_t *)((uint8_t *)&local_30 + 4));
                 DAT_01186540 = iVar2;
                 if (DAT_005465ac == '\0') {
                   DAT_01186540 = (&DAT_01b47920)[iVar2];
                 }
-                if (2000 < local_38) {
-                  local_38 = 2000;
+                if (2000 < (*(short *)(frame_38 + 0))) {
+                  (*(short *)(frame_38 + 0)) = 2000;
                 }
-                if (local_38 < -2000) {
-                  local_38 = -2000;
+                if ((*(short *)(frame_38 + 0)) < -2000) {
+                  (*(short *)(frame_38 + 0)) = -2000;
                 }
 LAB_0041af4d:
-                _DAT_01186baa = local_36;
-                _DAT_01186bac = local_36 - param_2[1];
-                DAT_01186ba8 = local_38;
+                _DAT_01186baa = (*(short *)(frame_38 + 2));
+                _DAT_01186bac = (*(short *)(frame_38 + 2)) - param_2[1];
+                DAT_01186ba8 = (*(short *)(frame_38 + 0));
               }
             }
           }
         }
         else if ((pfVar1[0xd] != 0.0) && (((uint)pfVar1[5] & 2) != 0)) {
-          local_20 = *pfVar1;
-          local_1c = (float)(int)pfVar1[0x14] + pfVar1[1];
-          local_18 = pfVar1[2];
-          fVar4 = FUN_00404f60(&local_14,&local_20);
+          (*(float *)(frame_20 + 0)) = *pfVar1;
+          (*(float *)(frame_20 + 4)) = (float)(int)pfVar1[0x14] + pfVar1[1];
+          (*(float *)(frame_20 + 8)) = pfVar1[2];
+          fVar4 = FUN_00404f60(((float *)(frame_20 + 12)),((float *)(frame_20 + 0)));
           local_30 = (double)fVar4;
           if (fVar4 < (double)(double)CONCAT44(uStack_24,local_28)) {
-            vec_AnglesTo(&local_14,&local_20,&local_38);
-            local_20 = local_20 - local_14;
-            local_18 = local_18 - local_c;
-            vec_RotateY(&local_20,-param_2[1]);
-            if ((ABS(local_20) < (float)_DAT_004878a8) && (_DAT_004878a0 <= local_18)) {
+            vec_AnglesTo(((float *)(frame_20 + 12)),((float *)(frame_20 + 0)),((short *)(frame_38 + 0)));
+            (*(float *)(frame_20 + 0)) = (*(float *)(frame_20 + 0)) - (*(float *)(frame_20 + 12));
+            (*(float *)(frame_20 + 8)) = (*(float *)(frame_20 + 8)) - (*(float *)(frame_20 + 20));
+            vec_RotateY(((float *)(frame_20 + 0)),-param_2[1]);
+            if ((ABS((*(float *)(frame_20 + 0))) < (float)_DAT_004878a8) && (_DAT_004878a0 <= (*(float *)(frame_20 + 8)))) {
               uStack_24 = (*(uint32_t *)((uint8_t *)&local_30 + 4));
               local_28 = (undefined4)local_30;
               DAT_01186540 = iVar2;
               if (DAT_005465ac == '\0') {
                 DAT_01186540 = (&DAT_01b47920)[iVar2];
               }
-              if (0xdac < local_38) {
-                local_38 = 0xdac;
+              if (0xdac < (*(short *)(frame_38 + 0))) {
+                (*(short *)(frame_38 + 0)) = 0xdac;
               }
-              if (local_38 < -0xdac) {
-                local_38 = -0xdac;
+              if ((*(short *)(frame_38 + 0)) < -0xdac) {
+                (*(short *)(frame_38 + 0)) = -0xdac;
               }
               goto LAB_0041af4d;
             }
@@ -2429,78 +2419,50 @@ LAB_0041af4d:
 void fn_0041b4c0(void)
 
 {
+  uint8_t frame_8c[116]; /* local_8c, local_88, local_84, local_80, local_7c, local_78, local_74, local_70, local_6c, local_68, local_64, local_60, local_5c, local_58, local_54, local_50, local_4c, local_48, local_44, local_40, local_3c, local_38, local_34, local_30, local_2c, local_28, local_24, local_20, local_1c: contiguous, as on the original stack */
   uint uVar1;
   uint uVar2;
   uint uVar3;
-  float local_8c;
-  undefined4 local_88;
-  undefined4 local_84;
-  float local_80;
-  undefined4 local_7c;
-  undefined4 local_78;
-  undefined4 local_74;
-  undefined4 local_70;
-  undefined4 local_6c;
-  undefined4 local_68;
-  undefined4 local_64;
-  undefined4 local_60;
-  undefined4 local_5c;
-  undefined4 local_58;
-  undefined4 local_54;
-  undefined4 local_50;
-  undefined4 local_4c;
-  undefined4 local_48;
-  undefined4 local_44;
-  undefined4 local_40;
-  undefined4 local_3c;
-  uint local_38;
-  uint local_34;
-  uint local_30;
-  uint local_2c;
-  undefined4 local_28;
-  undefined4 local_24;
-  undefined4 local_20;
-  undefined4 local_1c;
   undefined1 local_8;
   undefined1 local_7;
   
   if (DAT_00532168 != 0) {
     local_7 = 4;
-    local_3c = 0x16881;
+    (*(undefined4 *)(frame_8c + 80)) = 0x16881;
     local_8 = 0x1e;
     uVar1 = rng_Next();
     uVar2 = rng_Next();
     uVar3 = FUN_0047d110();
-    local_88 = DAT_01e9b520;
-    local_38 = ((uVar1 & 0x1f) + 0xe0) * 0x100 | (uVar2 & 0x1f) + 0xe0 |
+    (*(undefined4 *)(frame_8c + 4)) = DAT_01e9b520;
+    (*(uint *)(frame_8c + 84)) = ((uVar1 & 0x1f) + 0xe0) * 0x100 | (uVar2 & 0x1f) + 0xe0 |
                ((uVar3 & 0x1f) + 0xe0) * 0x10000;
-    local_20 = 0xff000000;
-    local_1c = 0xff000000;
-    local_28 = 0xff000000;
-    local_24 = 0xff000000;
-    local_84 = DAT_01e9b520;
-    local_8c = DAT_01e6aee4;
-    local_80 = DAT_01e6aee4;
-    local_78 = DAT_01f070c0;
-    local_7c = DAT_01f070c0;
-    local_74 = DAT_01ee2ec8;
-    local_68 = DAT_0049f150;
-    local_70 = DAT_01ee2ec8;
-    local_5c = 0x3b000000;
-    local_58 = 0x3e7a0000;
-    local_54 = 0x3e7a0000;
-    local_50 = 0x3b000000;
-    local_4c = 0x3f408000;
-    local_48 = 0x3f408000;
-    local_44 = 0x3f7e0000;
-    local_40 = 0x3f7e0000;
-    local_6c = DAT_0049f150;
-    local_64 = DAT_0049f150;
-    local_60 = DAT_0049f150;
-    local_34 = local_38;
-    local_30 = local_38;
-    local_2c = local_38;
-    FUN_00458e70(&local_8c);
+    (*(undefined4 *)(frame_8c + 108)) = 0xff000000;
+    (*(undefined4 *)(frame_8c + 112)) = 0xff000000;
+    (*(undefined4 *)(frame_8c + 100)) = 0xff000000;
+    (*(undefined4 *)(frame_8c + 104)) = 0xff000000;
+    (*(undefined4 *)(frame_8c + 8)) = DAT_01e9b520;
+    (*(float *)(frame_8c + 0)) = DAT_01e6aee4;
+    (*(float *)(frame_8c + 12)) = DAT_01e6aee4;
+    (*(undefined4 *)(frame_8c + 20)) = DAT_01f070c0;
+    (*(undefined4 *)(frame_8c + 16)) = DAT_01f070c0;
+    (*(undefined4 *)(frame_8c + 24)) = DAT_01ee2ec8;
+    (*(undefined4 *)(frame_8c + 36)) = DAT_0049f150;
+    (*(undefined4 *)(frame_8c + 28)) = DAT_01ee2ec8;
+    (*(undefined4 *)(frame_8c + 48)) = 0x3b000000;
+    (*(undefined4 *)(frame_8c + 52)) = 0x3e7a0000;
+    (*(undefined4 *)(frame_8c + 56)) = 0x3e7a0000;
+    (*(undefined4 *)(frame_8c + 60)) = 0x3b000000;
+    (*(undefined4 *)(frame_8c + 64)) = 0x3f408000;
+    (*(undefined4 *)(frame_8c + 68)) = 0x3f408000;
+    (*(undefined4 *)(frame_8c + 72)) = 0x3f7e0000;
+    (*(undefined4 *)(frame_8c + 76)) = 0x3f7e0000;
+    (*(undefined4 *)(frame_8c + 32)) = DAT_0049f150;
+    (*(undefined4 *)(frame_8c + 40)) = DAT_0049f150;
+    (*(undefined4 *)(frame_8c + 44)) = DAT_0049f150;
+    (*(uint *)(frame_8c + 88)) = (*(uint *)(frame_8c + 84));
+    (*(uint *)(frame_8c + 92)) = (*(uint *)(frame_8c + 84));
+    (*(uint *)(frame_8c + 96)) = (*(uint *)(frame_8c + 84));
+    FUN_00458e70(((float *)(frame_8c + 0)));
   }
   return;
 }
@@ -2645,6 +2607,7 @@ LAB_0041b6f3:
 void fn_0041d810(float *param_1,int param_2)
 
 {
+  uint8_t frame_c[12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
   float *pfVar1;
   float *pfVar2;
   float fVar3;
@@ -2652,9 +2615,6 @@ void fn_0041d810(float *param_1,int param_2)
   undefined *puVar5;
   undefined4 *local_14;
   int local_10;
-  float local_c;
-  float local_8;
-  float local_4;
   
   if (DAT_01bc888c != 0) {
     DAT_011a9bc0 = 0;
@@ -2664,11 +2624,11 @@ void fn_0041d810(float *param_1,int param_2)
       do {
         pfVar2 = (float *)*local_14;
         if (pfVar2[0xd] != 0.0) {
-          local_c = *param_1;
-          local_8 = param_1[1];
-          local_4 = param_1[2];
+          (*(float *)(frame_c + 0)) = *param_1;
+          (*(float *)(frame_c + 4)) = param_1[1];
+          (*(float *)(frame_c + 8)) = param_1[2];
           pfVar1 = pfVar2 + 6;
-          FUN_0041a880(pfVar2,(short *)pfVar1,*(short *)(pfVar2 + 9),&local_c,75.0,5625.0);
+          FUN_0041a880(pfVar2,(short *)pfVar1,*(short *)(pfVar2 + 9),((float *)(frame_c + 0)),75.0,5625.0);
           if (DAT_011a9bc0 != 0) {
             if (DAT_011a9bc0 == 2) {
               DAT_01c73644 = DAT_01c73644 + 1;
@@ -2744,6 +2704,7 @@ void fn_0041d810(float *param_1,int param_2)
 void fn_0041dad0(int param_1)
 
 {
+  uint8_t frame_18[24]; /* local_18, local_14, local_10, local_c, local_8, local_4: contiguous, as on the original stack */
   short sVar1;
   float *pfVar2;
   undefined4 uVar3;
@@ -2753,37 +2714,31 @@ void fn_0041dad0(int param_1)
   int iVar7;
   int iVar8;
   int local_1c;
-  float local_18;
-  float local_14;
-  undefined4 local_10;
-  float local_c;
-  float local_8;
-  undefined4 local_4;
   
   _DAT_01d143e0 = 0;
   FUN_0041a420(param_1);
   iVar5 = DAT_01bc888c;
   local_1c = 0;
   iVar7 = param_1 * 0x20e;
-  local_18 = *(float *)((int)&DAT_01c6ea80 + iVar7);
-  local_8 = *(float *)((int)&DAT_01c6ea84 + iVar7);
-  local_10 = *(undefined4 *)((int)&DAT_01c6ea88 + iVar7);
-  local_14 = local_8 - _DAT_004879ac;
+  (*(float *)(frame_18 + 0)) = *(float *)((int)&DAT_01c6ea80 + iVar7);
+  (*(float *)(frame_18 + 16)) = *(float *)((int)&DAT_01c6ea84 + iVar7);
+  (*(undefined4 *)(frame_18 + 8)) = *(undefined4 *)((int)&DAT_01c6ea88 + iVar7);
+  (*(float *)(frame_18 + 4)) = (*(float *)(frame_18 + 16)) - _DAT_004879ac;
   *(undefined4 *)((int)&DAT_01c6eb30 + iVar7) = 0xffffffff;
   DAT_01c2bf04 = -1;
-  local_4 = local_10;
+  (*(undefined4 *)(frame_18 + 20)) = (*(undefined4 *)(frame_18 + 8));
   do {
     if (iVar5 != 0) {
-      local_c = local_18;
+      (*(float *)(frame_18 + 12)) = (*(float *)(frame_18 + 0));
       iVar8 = 0;
-      local_8 = local_14;
-      local_4 = local_10;
+      (*(float *)(frame_18 + 16)) = (*(float *)(frame_18 + 4));
+      (*(undefined4 *)(frame_18 + 20)) = (*(undefined4 *)(frame_18 + 8));
       if (0 < iVar5) {
         puVar6 = &DAT_01bc07a0;
         do {
           pfVar2 = (float *)*puVar6;
           if (((pfVar2[0xd] != 0.0) &&
-              (iVar4 = FUN_0041a880(pfVar2,(short *)(pfVar2 + 6),*(short *)(pfVar2 + 9),&local_c,
+              (iVar4 = FUN_0041a880(pfVar2,(short *)(pfVar2 + 6),*(short *)(pfVar2 + 9),((float *)(frame_18 + 12)),
                                     75.0,5625.0), iVar5 = DAT_01bc888c, iVar4 != 0)) &&
              (DAT_011a9bc0 == 3)) {
             DAT_01c2bf04 = (&DAT_01b47920)[iVar8];
@@ -2799,10 +2754,10 @@ LAB_0041dbb8:
     iVar8 = DAT_01c2bf04;
     if (iVar4 != 0) {
       pfVar2 = (float *)(&DAT_01c6ea8c + iVar7);
-      local_14 = local_14 - _DAT_004879b0;
+      (*(float *)(frame_18 + 4)) = (*(float *)(frame_18 + 4)) - _DAT_004879b0;
       *(int *)((int)&DAT_01c6eb30 + iVar7) = DAT_01c2bf04;
       *(undefined4 *)((int)&DAT_01c6eabc + iVar7) = 0;
-      *(float *)((int)&DAT_01c6ea84 + iVar7) = local_14;
+      *(float *)((int)&DAT_01c6ea84 + iVar7) = (*(float *)(frame_18 + 4));
       *pfVar2 = *(float *)((int)&DAT_01c6ea80 + iVar7) - (float)(&DAT_01b8ae20)[iVar8 * 0x2c];
       *(float *)(&DAT_01c6ea90 + iVar7) =
            *(float *)((int)&DAT_01c6ea84 + iVar7) - (float)(&DAT_01b8ae24)[iVar8 * 0x2c];
@@ -2820,34 +2775,34 @@ LAB_0041dbb8:
       }
       goto LAB_0041dcb3;
     }
-    local_14 = local_14 - _DAT_00487908;
+    (*(float *)(frame_18 + 4)) = (*(float *)(frame_18 + 4)) - _DAT_00487908;
     local_1c = local_1c + 1;
     if (0x6d < local_1c) {
       *(undefined4 *)((int)&DAT_01c6eb30 + iVar7) = 0xffffffff;
 LAB_0041dcb3:
-      local_14 = *(float *)((int)&DAT_01c6ea84 + iVar7) - _DAT_004879ac;
-      local_18 = *(float *)((int)&DAT_01c6ea80 + iVar7);
+      (*(float *)(frame_18 + 4)) = *(float *)((int)&DAT_01c6ea84 + iVar7) - _DAT_004879ac;
+      (*(float *)(frame_18 + 0)) = *(float *)((int)&DAT_01c6ea80 + iVar7);
       _DAT_00532124 = 0;
-      local_10 = DAT_01c73658;
-      FUN_0041d810(&local_18,param_1);
-      iVar5 = dbg_SwitchKeys(&local_18,param_1);
+      (*(undefined4 *)(frame_18 + 8)) = DAT_01c73658;
+      FUN_0041d810(((float *)(frame_18 + 0)),param_1);
+      iVar5 = dbg_SwitchKeys(((float *)(frame_18 + 0)),param_1);
       if (iVar5 == 0) {
-        local_c = *(float *)((int)&DAT_01c6ea80 + iVar7);
+        (*(float *)(frame_18 + 12)) = *(float *)((int)&DAT_01c6ea80 + iVar7);
       }
       else {
-        local_c = DAT_01c73650;
+        (*(float *)(frame_18 + 12)) = DAT_01c73650;
       }
-      local_14 = *(float *)((int)&DAT_01c6ea84 + iVar7) - _DAT_004879ac;
-      local_10 = *(undefined4 *)((int)&DAT_01c6ea88 + iVar7);
-      local_18 = DAT_01c73650;
-      FUN_0041d810(&local_18,param_1);
-      iVar5 = dbg_SwitchKeys(&local_18,param_1);
+      (*(float *)(frame_18 + 4)) = *(float *)((int)&DAT_01c6ea84 + iVar7) - _DAT_004879ac;
+      (*(undefined4 *)(frame_18 + 8)) = *(undefined4 *)((int)&DAT_01c6ea88 + iVar7);
+      (*(float *)(frame_18 + 0)) = DAT_01c73650;
+      FUN_0041d810(((float *)(frame_18 + 0)),param_1);
+      iVar5 = dbg_SwitchKeys(((float *)(frame_18 + 0)),param_1);
       uVar3 = DAT_01c73658;
       if (iVar5 == 0) {
         uVar3 = *(undefined4 *)((int)&DAT_01c6ea88 + iVar7);
       }
       pfVar2 = (float *)((int)&DAT_01c6ea80 + iVar7);
-      *pfVar2 = local_c;
+      *pfVar2 = (*(float *)(frame_18 + 12));
       *(undefined4 *)((int)&DAT_01c6ea88 + iVar7) = uVar3;
       FUN_0041d810(pfVar2,param_1);
       iVar5 = *(int *)((int)&DAT_01c6eb30 + iVar7);
@@ -2953,28 +2908,24 @@ void fn_004212f0(void)
 void fn_00421510(void)
 
 {
+  uint8_t frame_c[12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
+  uint8_t frame_14[6]; /* local_14, local_12, local_10: contiguous, as on the original stack */
   uint uVar1;
   int iVar2;
   uint uVar3;
   int iVar4;
-  ushort local_14;
-  short local_12;
-  undefined2 local_10;
-  float local_c;
-  float local_8;
-  undefined4 local_4;
   
   if ((DAT_01c0a600 & 1) != 0) {
-    local_8 = DAT_020a9c44 - _DAT_00487a00;
-    local_c = DAT_020a9c40;
-    local_4 = DAT_020a9c48;
-    local_14 = 0;
+    (*(float *)(frame_c + 4)) = DAT_020a9c44 - _DAT_00487a00;
+    (*(float *)(frame_c + 0)) = DAT_020a9c40;
+    (*(undefined4 *)(frame_c + 8)) = DAT_020a9c48;
+    (*(ushort *)(frame_14 + 0)) = 0;
     uVar1 = FUN_0047d110();
-    local_10 = 0;
-    local_12 = ((ushort)uVar1 & 0x7fff) + GVAR(uint16_t, 0x1F27682) + -0x4000;
+    (*(undefined2 *)(frame_14 + 4)) = 0;
+    (*(short *)(frame_14 + 2)) = ((ushort)uVar1 & 0x7fff) + GVAR(uint16_t, 0x1F27682) + -0x4000;
     uVar1 = FUN_0047d110();
-    vec_MoveByAngles(&local_c,&local_14,(float)((uVar1 & 0xfff) + 0x898));
-    iVar2 = FUN_0040eda0(&local_c,&local_c);
+    vec_MoveByAngles(((float *)(frame_c + 0)),((ushort *)(frame_14 + 0)),(float)((uVar1 & 0xfff) + 0x898));
+    iVar2 = FUN_0040eda0(((float *)(frame_c + 0)),((float *)(frame_c + 0)));
     uVar1 = FUN_0047d110();
     if ((uVar1 & 3) != 0) {
       iVar2 = 1;
@@ -2984,82 +2935,82 @@ void fn_00421510(void)
       uVar1 = FUN_0047d110();
       if ((uVar1 & 3) != 0xfffffffd) {
         do {
-          local_14 = 0;
+          (*(ushort *)(frame_14 + 0)) = 0;
           uVar1 = rng_Next();
-          local_12 = (short)uVar1;
-          local_10 = 0;
+          (*(short *)(frame_14 + 2)) = (short)uVar1;
+          (*(undefined2 *)(frame_14 + 4)) = 0;
           uVar1 = rng_Next();
-          fx_SpawnParticle(&local_c,&local_14,(uVar1 & 3) + 0xa7);
+          fx_SpawnParticle(((float *)(frame_c + 0)),((ushort *)(frame_14 + 0)),(uVar1 & 3) + 0xa7);
           iVar4 = iVar4 + 1;
           uVar1 = FUN_0047d110();
         } while (iVar4 < (int)((uVar1 & 3) + 3));
       }
     }
     if (iVar2 == 2) {
-      FUN_0044b020(&local_c,&DAT_01d09718,0x1b);
+      FUN_0044b020(((float *)(frame_c + 0)),&DAT_01d09718,0x1b);
     }
     iVar2 = 0;
     uVar1 = FUN_0047d110();
     if ((uVar1 & 1) != 0xffffffff) {
       do {
-        local_8 = DAT_020a9c44 - _DAT_00487a04;
-        local_c = DAT_020a9c40;
-        local_4 = DAT_020a9c48;
-        local_14 = 0;
+        (*(float *)(frame_c + 4)) = DAT_020a9c44 - _DAT_00487a04;
+        (*(float *)(frame_c + 0)) = DAT_020a9c40;
+        (*(undefined4 *)(frame_c + 8)) = DAT_020a9c48;
+        (*(ushort *)(frame_14 + 0)) = 0;
         uVar1 = FUN_0047d110();
-        local_10 = 0;
-        local_12 = ((ushort)uVar1 & 0x7fff) + GVAR(uint16_t, 0x1F27682) + -0x4000;
+        (*(undefined2 *)(frame_14 + 4)) = 0;
+        (*(short *)(frame_14 + 2)) = ((ushort)uVar1 & 0x7fff) + GVAR(uint16_t, 0x1F27682) + -0x4000;
         uVar1 = FUN_0047d110();
-        vec_MoveByAngles(&local_c,&local_14,(float)((uVar1 & 0xfff) + 0x4b0));
-        local_14 = 0;
-        local_12 = GVAR(uint16_t, 0x1F27682);
-        local_10 = 0;
+        vec_MoveByAngles(((float *)(frame_c + 0)),((ushort *)(frame_14 + 0)),(float)((uVar1 & 0xfff) + 0x4b0));
+        (*(ushort *)(frame_14 + 0)) = 0;
+        (*(short *)(frame_14 + 2)) = GVAR(uint16_t, 0x1F27682);
+        (*(undefined2 *)(frame_14 + 4)) = 0;
         uVar1 = FUN_0047d110();
-        fx_SpawnParticle(&local_c,&local_14,(uVar1 & 3) + 0xab);
+        fx_SpawnParticle(((float *)(frame_c + 0)),((ushort *)(frame_14 + 0)),(uVar1 & 3) + 0xab);
         iVar2 = iVar2 + 1;
         uVar1 = FUN_0047d110();
       } while (iVar2 < (int)((uVar1 & 1) + 1));
     }
   }
   if ((DAT_01c0a600 & 0x20) != 0) {
-    local_8 = DAT_020a9c44 - _DAT_00487a00;
-    local_c = DAT_020a9c40;
-    local_4 = DAT_020a9c48;
-    local_14 = 0;
+    (*(float *)(frame_c + 4)) = DAT_020a9c44 - _DAT_00487a00;
+    (*(float *)(frame_c + 0)) = DAT_020a9c40;
+    (*(undefined4 *)(frame_c + 8)) = DAT_020a9c48;
+    (*(ushort *)(frame_14 + 0)) = 0;
     uVar1 = FUN_0047d110();
-    local_10 = 0;
-    local_12 = ((ushort)uVar1 & 0x7fff) + GVAR(uint16_t, 0x1F27682) + -0x4000;
+    (*(undefined2 *)(frame_14 + 4)) = 0;
+    (*(short *)(frame_14 + 2)) = ((ushort)uVar1 & 0x7fff) + GVAR(uint16_t, 0x1F27682) + -0x4000;
     uVar1 = FUN_0047d110();
-    vec_MoveByAngles(&local_c,&local_14,(float)((uVar1 & 0xfff) + 0x898));
-    FUN_0040eda0(&local_c,&local_c);
+    vec_MoveByAngles(((float *)(frame_c + 0)),((ushort *)(frame_14 + 0)),(float)((uVar1 & 0xfff) + 0x898));
+    FUN_0040eda0(((float *)(frame_c + 0)),((float *)(frame_c + 0)));
     iVar2 = 0;
     uVar1 = FUN_0047d110();
     if ((uVar1 & 3) != 0xffffffff) {
       do {
-        local_14 = 0;
+        (*(ushort *)(frame_14 + 0)) = 0;
         uVar1 = rng_Next();
-        local_12 = (short)uVar1;
-        local_10 = 0;
+        (*(short *)(frame_14 + 2)) = (short)uVar1;
+        (*(undefined2 *)(frame_14 + 4)) = 0;
         uVar1 = FUN_0047d110();
-        fx_SpawnParticle(&local_c,&local_14,(uVar1 & 3) + 0xa7);
+        fx_SpawnParticle(((float *)(frame_c + 0)),((ushort *)(frame_14 + 0)),(uVar1 & 3) + 0xa7);
         iVar2 = iVar2 + 1;
         uVar1 = FUN_0047d110();
       } while (iVar2 < (int)((uVar1 & 3) + 1));
     }
-    local_8 = DAT_020a9c44 - _DAT_00487a04;
-    local_c = DAT_020a9c40;
-    local_4 = DAT_020a9c48;
-    local_14 = 0;
+    (*(float *)(frame_c + 4)) = DAT_020a9c44 - _DAT_00487a04;
+    (*(float *)(frame_c + 0)) = DAT_020a9c40;
+    (*(undefined4 *)(frame_c + 8)) = DAT_020a9c48;
+    (*(ushort *)(frame_14 + 0)) = 0;
     uVar1 = FUN_0047d110();
-    local_10 = 0;
-    local_12 = ((ushort)uVar1 & 0x7fff) + GVAR(uint16_t, 0x1F27682) + -0x4000;
+    (*(undefined2 *)(frame_14 + 4)) = 0;
+    (*(short *)(frame_14 + 2)) = ((ushort)uVar1 & 0x7fff) + GVAR(uint16_t, 0x1F27682) + -0x4000;
     uVar1 = FUN_0047d110();
-    vec_MoveByAngles(&local_c,&local_14,(float)((uVar1 & 0xfff) + 0x4b0));
-    local_14 = 0;
-    local_12 = GVAR(uint16_t, 0x1F27682);
-    local_10 = 0;
+    vec_MoveByAngles(((float *)(frame_c + 0)),((ushort *)(frame_14 + 0)),(float)((uVar1 & 0xfff) + 0x4b0));
+    (*(ushort *)(frame_14 + 0)) = 0;
+    (*(short *)(frame_14 + 2)) = GVAR(uint16_t, 0x1F27682);
+    (*(undefined2 *)(frame_14 + 4)) = 0;
     uVar1 = FUN_0047d110();
-    fx_SpawnParticle(&local_c,&local_14,(uVar1 & 3) + 0xa3);
+    fx_SpawnParticle(((float *)(frame_c + 0)),((ushort *)(frame_14 + 0)),(uVar1 & 3) + 0xa3);
   }
   if ((DAT_01c0a600 & 0x10) != 0) {
     FUN_0040f280();
@@ -3069,21 +3020,21 @@ void fn_00421510(void)
     DAT_01185f2c = 0;
   }
   if ((DAT_01c0a600 & 2) != 0) {
-    local_8 = DAT_020a9c44 - _DAT_00487a08;
-    local_c = DAT_020a9c40;
-    local_4 = DAT_020a9c48;
-    local_14 = 0;
+    (*(float *)(frame_c + 4)) = DAT_020a9c44 - _DAT_00487a08;
+    (*(float *)(frame_c + 0)) = DAT_020a9c40;
+    (*(undefined4 *)(frame_c + 8)) = DAT_020a9c48;
+    (*(ushort *)(frame_14 + 0)) = 0;
     uVar1 = FUN_0047d110();
-    local_10 = 0;
-    local_12 = ((ushort)uVar1 & 0x7fff) + GVAR(uint16_t, 0x1F27682) + -0x4000;
+    (*(undefined2 *)(frame_14 + 4)) = 0;
+    (*(short *)(frame_14 + 2)) = ((ushort)uVar1 & 0x7fff) + GVAR(uint16_t, 0x1F27682) + -0x4000;
     uVar1 = FUN_0047d110();
     uVar3 = FUN_0047d110();
-    vec_MoveByAngles(&local_c,&local_14,(float)((uVar1 & 0x7ff) + 500 + (uVar3 & 0xfff)));
-    local_14 = 0xf060;
-    local_12 = GVAR(uint16_t, 0x1F27682);
-    local_10 = 0;
+    vec_MoveByAngles(((float *)(frame_c + 0)),((ushort *)(frame_14 + 0)),(float)((uVar1 & 0x7ff) + 500 + (uVar3 & 0xfff)));
+    (*(ushort *)(frame_14 + 0)) = 0xf060;
+    (*(short *)(frame_14 + 2)) = GVAR(uint16_t, 0x1F27682);
+    (*(undefined2 *)(frame_14 + 4)) = 0;
     uVar1 = FUN_0047d110();
-    fx_SpawnParticle(&local_c,&local_14,(uVar1 & 3) + 0x48);
+    fx_SpawnParticle(((float *)(frame_c + 0)),((ushort *)(frame_14 + 0)),(uVar1 & 3) + 0x48);
   }
   FUN_00462400();
   return;
@@ -3876,6 +3827,7 @@ int fn_00476ee0(float param_1,float param_2,float param_3,float param_4,int para
 void fn_00477290(void)
 
 {
+  uint8_t frame_c[12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
   float fVar1;
   bool bVar2;
   bool bVar3;
@@ -3885,9 +3837,6 @@ void fn_00477290(void)
   int iVar7;
   int iVar8;
   int iVar9;
-  float local_c;
-  undefined4 local_8;
-  float local_4;
   
   fVar1 = DAT_01b89154[0x1a];
   bVar3 = false;
@@ -3907,13 +3856,13 @@ void fn_00477290(void)
     DAT_01b478e0 = *DAT_01b89154 - _DAT_0048813c;
     DAT_01c09120 = DAT_01b89154[2] - _DAT_00488138;
     DAT_01b478e8 = DAT_01b89154[2] - _DAT_0048813c;
-    local_c = *DAT_01b89154;
-    local_4 = DAT_01b89154[2];
-    local_8 = 0x46ea6000;
-    map_QueryCell(&local_c,&local_c);
-    DAT_01bc1bd8 = local_4;
-    DAT_01bc1bd0 = local_c;
-    DAT_01bc1bd4 = local_8;
+    (*(float *)(frame_c + 0)) = *DAT_01b89154;
+    (*(float *)(frame_c + 8)) = DAT_01b89154[2];
+    (*(undefined4 *)(frame_c + 4)) = 0x46ea6000;
+    map_QueryCell(((float *)(frame_c + 0)),((float *)(frame_c + 0)));
+    DAT_01bc1bd8 = (*(float *)(frame_c + 8));
+    DAT_01bc1bd0 = (*(float *)(frame_c + 0));
+    DAT_01bc1bd4 = (*(undefined4 *)(frame_c + 4));
     if (((DAT_01c6eb68 != 0) && (ABS(*DAT_01b89154 - DAT_01c6ea80) < (float)_DAT_00488140)) &&
        (ABS(DAT_01b89154[2] - DAT_01c6ea88) < (float)_DAT_00488140)) {
       bVar2 = false;
