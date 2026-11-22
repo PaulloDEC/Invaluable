@@ -32,6 +32,9 @@ jobs:
           $db = Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x86\dumpbin.exe" | Select-Object -First 1
           Get-ChildItem build -Recurse -Include core_math.obj,core_sys.obj,rnd_models.obj | ForEach-Object { & $db.FullName /disasm:nobytes $_.FullName }
 
+      - name: Print the DLL as base64 (lets a Claude session, which cannot download artifacts, check the MSVC code in its emulator)
+        run: python -c "import base64; d=open('build/Release/smackw32.dll','rb').read(); print('DLLB64-BEGIN'); [print('DLLB64:'+base64.b64encode(d[i:i+3000]).decode()) for i in range(0,len(d),3000)]; print('DLLB64-END')"
+
       - name: Package
         shell: pwsh
         run: |
