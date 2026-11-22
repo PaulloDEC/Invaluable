@@ -241,6 +241,10 @@ def bisect(folder, outdir, demo, candidates, base_off):
             print("    " + msg.split("\n", 1)[1].strip())
         return compare(ref, lines) is not None
 
+    if differs([]):
+        print("  It differs even with all %d of these hooks off, so the cause is elsewhere: another hook" % len(candidates))
+        print("  (search a wider range), or the demo doesn't repeat exactly (check with --repeat).")
+        return
     found = []
     while len(found) < 6:
         rest = [c for c in candidates if c not in found]
@@ -248,9 +252,21 @@ def bisect(folder, outdir, demo, candidates, base_off):
             break
         group = rest
         while len(group) > 1:
-            half = group[:len(group) // 2]
-            group = half if differs(half) else group[len(group) // 2:]
+            half, other = group[:len(group) // 2], group[len(group) // 2:]
+            if differs(half):
+                group = half
+            elif differs(other):
+                group = other
+            else:
+                print("  It differs only with hooks from both of these groups on together:")
+                print("    " + ",".join(half))
+                print("    " + ",".join(other))
+                print("  (switch one hook off at a time with --off to find the pair)")
+                group = []
+                break
             print("    narrowed to %d: %s%s" % (len(group), ",".join(group[:4]), "..." if len(group) > 4 else ""))
+        if not group:
+            break
         found.append(group[0])
         print("  FOUND: %s" % group[0])
     print("  Done after %d runs. Hooks that make demo %d differ: %s"
