@@ -119,6 +119,22 @@ def fix_float_int_casts(body, gfptr=()):
             return '(%s)F2U(%s%s%s)' % (t, star, v, idx)
         return m.group(0)
     body = re.sub(r'\((u?int|short|ushort|byte)\)(\*?)(\w+)(\[[^\]]+\])?', cast, body)
+    # (float)(... F2U(x) ...): integer bits going back into a float
+    out_, i = '', 0
+    while True:
+        j = body.find('(float)(', i)
+        if j < 0:
+            out_ += body[i:]
+            break
+        k, depth = j + 8, 1
+        while depth and k < len(body):
+            depth += body[k] == '('
+            depth -= body[k] == ')'
+            k += 1
+        inner = body[j + 7:k]
+        out_ += body[i:j] + ('U2F' + inner if 'F2U(' in inner else '(float)' + inner)
+        i = k
+    body = out_
     def lit(m):
         v = float(m.group(0))
         if v != 0 and abs(v) < 1e-37:

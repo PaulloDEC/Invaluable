@@ -3940,7 +3940,7 @@ LAB_00477480:
 LAB_0047761c:
   psVar4 = g_scriptPC_;
   if ((bVar3) &&
-     (DAT_01b89154[4] = (float)((uint)F2U(DAT_01b89154[4]) | 0x1000), psVar4 = g_scriptPC_,
+     (DAT_01b89154[4] = U2F((uint)F2U(DAT_01b89154[4]) | 0x1000), psVar4 = g_scriptPC_,
      fVar1 == U2F(48U))) {
     *(undefined4 *)(DAT_01bb6e44 + 0x15c) = 0x1b;
     *(undefined4 *)(DAT_01bb6e44 + 0x104) = 0;
