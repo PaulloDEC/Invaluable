@@ -276,6 +276,16 @@ def fix_float_casts_nofild(body, macro='FCAST'):
         i = k
 
 
+def fix_fst_square(body):
+    """MSVC's distance-squared idiom: dx is computed in a register, stored to a float temporary (fst),
+    and the register value is multiplied by the stored copy; dz stays in a register. Ghidra squares the
+    float temporary. Here: dx and dz are doubles (register values), the temporary is float."""
+    pat = re.compile(r'(?m)^(\s*)(\(\*\(float \*\)\(frame_\w+ \+ \d+\)\)) = ([^;=]+?) - ([^;=]+?);\n'
+                     r'\s*([^;=\n]+?) =\s*\(([^;=()]+?) - ([^;=()]+?)\) \* \(\6 - \7\) \+\s*\2 \* \2;')
+    return pat.sub(lambda m: '%s{ double dx_ = (double)%s - %s, dz_ = (double)%s - %s; %s = (float)dx_; %s = (float)(dz_ * dz_ + dx_ * (double)%s); }'
+                   % (m.group(1), m.group(3), m.group(4), m.group(6), m.group(7), m.group(2), m.group(5), m.group(2)), body)
+
+
 def cname(addr, name):
     return 'fn_' + addr if name.startswith('FUN_') else name + '_dc'
 
@@ -347,6 +357,7 @@ for addr, name, body, access in funcs:
     body = fix_float_store(body, access)
     body = fix_float_casts_nofild(body, 'FCAST' if addr in nofild else 'FILD')
     body = fix_plain_copies(body)
+    body = fix_fst_square(body)
     # SUB42(x, n): two bytes of x's bits at byte n (a float's bits, not its value)
     flv = set(re.findall(r'\bfloat (\w+)[;,)]', body))
     body = re.sub(r'\bSUB42\((\w+),(\d)\)', lambda m: '((int16_t)(%s(%s) >> %d))' % ('F2U' if m.group(1) in flv else '(uint32_t)', m.group(1), 8 * int(m.group(2))), body)

@@ -7,6 +7,11 @@ R = [
     # 0x46B230: a float squared stored into an int slot keeps its bits (no __ftol)
     ('piVar2[8] = (int)(param_3 * param_3);', 'piVar2[8] = (int)F2U((float)(param_3 * param_3));'),
 ]
+# 0x435ED0: the two distances it compares stay in x87 registers (one gets an integer added), so doubles
+i = s.index('/* 0x435ED0 '); j = s.index('\n}\n', i)
+f = s[i:j]
+assert '  float fVar2;\n  float fVar3;\n' in f
+s = s[:i] + f.replace('  float fVar2;\n  float fVar3;\n', '  double fVar2;\n  double fVar3;\n', 1) + s[j:]
 for a, b in R:
     if a not in s:
         sys.exit('fix not found: ' + a)

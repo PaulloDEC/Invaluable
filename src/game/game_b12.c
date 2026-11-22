@@ -724,12 +724,10 @@ void fn_004302c0(float *param_1)
     (&DAT_01b8ae84)[iVar3 * 0x2c] = 100;
     DAT_01bc02cc = 1e+10;
     if (bVar5) {
-      (*(float *)(frame_18 + 12)) = DAT_01bc2c00 - *pfVar2;
-      DAT_01b33a88 = (DAT_01bc2c08 - pfVar2[2]) * (DAT_01bc2c08 - pfVar2[2]) + (*(float *)(frame_18 + 12)) * (*(float *)(frame_18 + 12));
+      { double dx_ = (double)DAT_01bc2c00 - *pfVar2, dz_ = (double)DAT_01bc2c08 - pfVar2[2]; (*(float *)(frame_18 + 12)) = (float)dx_; DAT_01b33a88 = (float)(dz_ * dz_ + dx_ * (double)(*(float *)(frame_18 + 12))); }
     }
     if (DAT_01c6ed76 != 0) {
-      (*(float *)(frame_18 + 12)) = DAT_01bc2c0c - *pfVar2;
-      DAT_01bc02cc = (DAT_01bc2c14 - pfVar2[2]) * (DAT_01bc2c14 - pfVar2[2]) + (*(float *)(frame_18 + 12)) * (*(float *)(frame_18 + 12));
+      { double dx_ = (double)DAT_01bc2c0c - *pfVar2, dz_ = (double)DAT_01bc2c14 - pfVar2[2]; (*(float *)(frame_18 + 12)) = (float)dx_; DAT_01bc02cc = (float)(dz_ * dz_ + dx_ * (double)(*(float *)(frame_18 + 12))); }
     }
     if (DAT_01bc02cc <= DAT_01b33a88) {
       MOV4((*(float *)(frame_18 + 0)), DAT_01c6ec8e);
@@ -2481,21 +2479,17 @@ void fn_00435ed0(void)
 {
   uint8_t frame_c[12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
   int iVar1;
-  float fVar2;
-  float fVar3;
+  double fVar2;
+  double fVar3;
   uint uVar4;
   
   DAT_01b33a88 = 1e+10;
   DAT_01bc02cc = 1e+10;
   if (DAT_01c6eb68 != 0) {
-    (*(float *)(frame_c + 0)) = DAT_01bc2c00 - *DAT_01b89154;
-    DAT_01b33a88 = (DAT_01bc2c08 - DAT_01b89154[2]) * (DAT_01bc2c08 - DAT_01b89154[2]) +
-                   (*(float *)(frame_c + 0)) * (*(float *)(frame_c + 0));
+    { double dx_ = (double)DAT_01bc2c00 - *DAT_01b89154, dz_ = (double)DAT_01bc2c08 - DAT_01b89154[2]; (*(float *)(frame_c + 0)) = (float)dx_; DAT_01b33a88 = (float)(dz_ * dz_ + dx_ * (double)(*(float *)(frame_c + 0))); }
   }
   if (DAT_01c6ed76 != 0) {
-    (*(float *)(frame_c + 0)) = DAT_01bc2c0c - *DAT_01b89154;
-    DAT_01bc02cc = (DAT_01bc2c14 - DAT_01b89154[2]) * (DAT_01bc2c14 - DAT_01b89154[2]) +
-                   (*(float *)(frame_c + 0)) * (*(float *)(frame_c + 0));
+    { double dx_ = (double)DAT_01bc2c0c - *DAT_01b89154, dz_ = (double)DAT_01bc2c14 - DAT_01b89154[2]; (*(float *)(frame_c + 0)) = (float)dx_; DAT_01bc02cc = (float)(dz_ * dz_ + dx_ * (double)(*(float *)(frame_c + 0))); }
   }
   if (DAT_01c0ba40 == 0) {
     uVar4 = rng_Next();
