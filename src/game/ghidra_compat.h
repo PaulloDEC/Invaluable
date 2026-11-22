@@ -63,6 +63,9 @@ static __inline uint32_t F2U(float f) { union { uint32_t u; float f; } x; x.f = 
 #define MOV4(d, s) (sizeof(d) == 4 && sizeof(s) == 4 ? (void)(*(uint32_t *)&(d) = *(uint32_t *)&(s)) : (void)((d) = (s)))
 /* FCAST(x): a (float) cast in a function with no fild instruction: an integer's bits seen as a
  * float (MSVC converts integers to floats only with fild). ((x)*0+1)/2 is 0 only for integers. */
+/* FILD(x): a (float) cast in a function that has fild: an integer is loaded exactly (fild), held
+ * in a double like any x87 register value; a float or double expression is rounded to float. */
+#define FILD(x) ((((x) * 0 + 1) / 2 == 0) ? (double)(x) : (double)(float)(x))
 #define FCAST(x) ((((x) * 0 + 1) / 2 == 0) ? U2F((uint32_t)(x)) : (float)(x))
 
 /* fabs: the x87 fabs instruction, as in the original. */

@@ -752,8 +752,8 @@ void fn_004302c0(float *param_1)
     (&DAT_01b8ae30)[iVar3 * 0x2c] = (&DAT_01b8ae30)[iVar3 * 0x2c] & 0xfffffffb | 2;
     *(undefined4 *)(iVar1 + 0x104) = 0xfffffffe;
     uVar4 = rng_Next();
-    *(float *)(iVar1 + 0x70) = _DAT_00487ad0 - (float)(uVar4 & 7);
-    *(float *)(iVar1 + 0x74) = (float)(uVar4 & 7) - _DAT_00487ad0;
+    *(float *)(iVar1 + 0x70) = _DAT_00487ad0 - FILD((uVar4 & 7));
+    *(float *)(iVar1 + 0x74) = FILD((uVar4 & 7)) - _DAT_00487ad0;
   }
   return;
 }
@@ -819,13 +819,13 @@ void fn_004304c0(float *param_1)
     MOV4(DAT_01bc1bd0, *param_1);
     MOV4(fVar1, param_1[3]);
     uVar3 = rng_Next();
-    DAT_01bc1bd0 = (float)(int)((uVar3 & 0x7f) - 0x40) + DAT_01bc1bd0;
+    DAT_01bc1bd0 = FILD((int)((uVar3 & 0x7f) - 0x40)) + DAT_01bc1bd0;
     DAT_01bc1bd4 = param_1[1] - _DAT_00487ad4;
     uVar3 = rng_Next();
-    DAT_01bc1bd4 = (float)(int)((uVar3 & 0x7f) - 0x40) + DAT_01bc1bd4;
+    DAT_01bc1bd4 = FILD((int)((uVar3 & 0x7f) - 0x40)) + DAT_01bc1bd4;
     MOV4(DAT_01bc1bd8, param_1[2]);
     uVar3 = rng_Next();
-    DAT_01bc1bd8 = (float)(int)((uVar3 & 0x7f) - 0x40) + DAT_01bc1bd8;
+    DAT_01bc1bd8 = FILD((int)((uVar3 & 0x7f) - 0x40)) + DAT_01bc1bd8;
     uVar3 = rng_Next();
     uVar4 = rng_Next();
     DAT_01bb6e3a = (short)uVar3 + (short)uVar4;
@@ -841,7 +841,7 @@ void fn_004304c0(float *param_1)
     MOV4(iVar2, (&DAT_01b8ae2c)[iVar5 * 0x2c]);
     (&DAT_01b8ae84)[iVar5 * 0x2c] = 0x1e;
     uVar3 = rng_Next();
-    *(float *)(iVar2 + 0x70) = (float)((uVar3 & 0xf) + 8);
+    *(float *)(iVar2 + 0x70) = FILD(((uVar3 & 0xf) + 8));
     (*(float *)(frame_c + 0)) = U2F((&DAT_01b8ae20)[iVar5 * 0x2c]);
     (*(float *)(frame_c + 4)) = 30000.0;
     MOV4((*(undefined4 *)(frame_c + 8)), (&DAT_01b8ae28)[iVar5 * 0x2c]);
@@ -1668,7 +1668,7 @@ LAB_0043353f:
   uVar4 = (int)*(uint *)(DAT_01bb6e44 + 0xcc) >> 0x1f;
   *(float *)(DAT_01bb6e44 + 0x70) =
        *(float *)(DAT_01bb6e44 + 0x70) -
-       (float)(int)((*(uint *)(DAT_01bb6e44 + 0xcc) ^ uVar4) - uVar4) *
+       FILD((int)((*(uint *)(DAT_01bb6e44 + 0xcc) ^ uVar4) - uVar4)) *
        *(float *)(DAT_01bb6e44 + 0x7c);
   if (*(float *)(DAT_01bb6e44 + 0x70) < _DAT_00487abc) {
     *(undefined4 *)(DAT_01bb6e44 + 0x70) = 0;
@@ -2508,10 +2508,10 @@ void fn_00435ed0(void)
        ((_DAT_00487b88 < DAT_01bc02cc && (*(float *)(DAT_01bb6e44 + 0x70) == _DAT_00487abc)))) {
       MOV4(iVar1, *(int *)(DAT_01bb6e44 + 0x1b8));
       if (DAT_01bc02cc <= DAT_01b33a88) {
-        fVar3 = DAT_01bc02cc + (float)(iVar1 * iVar1);
+        fVar3 = DAT_01bc02cc + FILD((iVar1 * iVar1));
       }
       else {
-        fVar2 = (float)(iVar1 * iVar1) + DAT_01b33a88;
+        fVar2 = FILD((iVar1 * iVar1)) + DAT_01b33a88;
       }
     }
     if (fVar3 <= fVar2) {

@@ -20,7 +20,8 @@ sys.argv, ARGV = [sys.argv[0], 'none'], sys.argv
 os.environ['SCR_ELF'] = os.environ.get('FN_ELF', '/tmp/ctest/fn.elf')
 import check_scr as cs  # noqa: E402  (loads the ELF, sets up the emulator and the random state)
 from emu import mu, call, RET, SCR  # noqa: E402
-from unicorn.x86_const import UC_X86_REG_EIP, UC_X86_REG_FP0, UC_X86_REG_FPSW, UC_X86_REG_FPTAG  # noqa: E402
+from unicorn.x86_const import UC_X86_REG_EIP, UC_X86_REG_FP0, UC_X86_REG_FPSW, UC_X86_REG_FPTAG, UC_X86_REG_FPCW  # noqa: E402
+FPCW = int(os.environ.get('FN_FPCW', '0x37F'), 16)  # x87 control word: 0x27F = 53-bit, 0x07F = 24-bit (as the game runs)
 
 src = open(ARGV[1]).read()
 trials = int(ARGV[2]) if len(ARGV) > 2 else 40
@@ -83,6 +84,7 @@ def run(addr, args, ret):
     try:
         mu.reg_write(UC_X86_REG_FPSW, 0)       # empty x87 stack, so the depth left behind can be compared
         mu.reg_write(UC_X86_REG_FPTAG, 0xFFFF)
+        mu.reg_write(UC_X86_REG_FPCW, FPCW)
         eax = call(addr, *raw)
         if mu.reg_read(UC_X86_REG_EIP) != RET:
             return ('ERR', 'did not finish')

@@ -260,7 +260,7 @@ def _operand_end(b, i):
     return i
 
 
-def fix_float_casts_nofild(body):
+def fix_float_casts_nofild(body, macro='FCAST'):
     """In a function with no fild-family instruction every (float) cast reinterprets bits (FCAST)."""
     out, i = '', 0
     while True:
@@ -272,7 +272,7 @@ def fix_float_casts_nofild(body):
         if re.match(r'^-?\d+\.\d*', operand) or operand.startswith('*(float *)') or not operand:
             out += body[i:k]
         else:
-            out += body[i:j] + 'FCAST(' + operand + ')'
+            out += body[i:j] + macro + '(' + operand + ')'
         i = k
 
 
@@ -345,8 +345,7 @@ for addr, name, body, access in funcs:
     body = fix_stack_arrays(body)
     body = fix_float_int_casts(body, set('DAT_' + a for a, t in access.items() if t.replace(' ', '') == 'float*'))
     body = fix_float_store(body, access)
-    if addr in nofild:
-        body = fix_float_casts_nofild(body)
+    body = fix_float_casts_nofild(body, 'FCAST' if addr in nofild else 'FILD')
     body = fix_plain_copies(body)
     # SUB42(x, n): two bytes of x's bits at byte n (a float's bits, not its value)
     flv = set(re.findall(r'\bfloat (\w+)[;,)]', body))
