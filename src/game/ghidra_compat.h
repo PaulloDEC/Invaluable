@@ -58,6 +58,13 @@ typedef uint8_t bool;
 static __inline float U2F(uint32_t u) { union { uint32_t u; float f; } x; x.u = u; return x.f; }
 static __inline uint32_t F2U(float f) { union { uint32_t u; float f; } x; x.f = f; return x.u; }
 
+/* MOV4(d, s): Ghidra's plain copy d = s. When both are 4 bytes it is a raw copy (the original's mov),
+ * even if the converter typed one side float and the other int. */
+#define MOV4(d, s) (sizeof(d) == 4 && sizeof(s) == 4 ? (void)(*(uint32_t *)&(d) = *(uint32_t *)&(s)) : (void)((d) = (s)))
+/* FCAST(x): a (float) cast in a function with no fild instruction: an integer's bits seen as a
+ * float (MSVC converts integers to floats only with fild). ((x)*0+1)/2 is 0 only for integers. */
+#define FCAST(x) ((((x) * 0 + 1) / 2 == 0) ? U2F((uint32_t)(x)) : (float)(x))
+
 /* fabs: the x87 fabs instruction, as in the original. */
 #ifdef _MSC_VER
 #include <math.h>

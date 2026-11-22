@@ -33,9 +33,23 @@ for m in re.finditer(r'// GLOBAL (\S+) (\S+) (\S+) (\d+)', src):
             gtype[addr.lower()] = ty if (ty == 'float' or addr.lower() not in gtype) else gtype[addr.lower()]
 
 funcs, callees, skipped = [], {}, []
+import os as _os
+try:
+    import pefile as _pefile, capstone as _cs
+    _pe = _pefile.PE(_os.environ.get('GO_START', '/home/claude/exp/src/go_start.exe'), fast_load=True)
+    _img = _pe.get_memory_mapped_image()
+    _md = _cs.Cs(_cs.CS_ARCH_X86, _cs.CS_MODE_32)
+except Exception as _e:
+    sys.exit('g2c2 needs go_start.exe (GO_START=path) to check for fild: %s' % _e)
+def has_fild(addr, size):
+    a = int(addr, 16)
+    return any(x.mnemonic.startswith('fi') for x in _md.disasm(_img[a - 0x400000:a - 0x400000 + size], a))
+nofild = set()
 for block in re.split(r'(?m)^// ===== ', src)[1:]:
     head, _, body = block.partition('\n')
     addr, name = head.split()[0], head.split()[1]
+    if not has_fild(addr, int(head.split()[-1])):
+        nofild.add(addr)
     for m in re.finditer(r'// CALLEE (\S+) (\S+) \| (\S+) \| (.*)', body):
         callees[m.group(2)] = (m.group(1), m.group(4).strip())
     access = {}
@@ -173,6 +187,95 @@ def fix_float_store(body, access):
     return re.sub(r'(?m)^(\s*)(\*?)(_?DAT_([0-9a-f]{8}))(\[[^\]]+\])? = ([^;]+);$', rep2, body)
 
 
+def _toplevel_ops(e):
+    """Characters of e outside brackets (to spot binary operators)."""
+    depth, out = 0, ''
+    for ch in e:
+        if ch in '([':
+            depth += 1
+        elif ch in ')]':
+            depth -= 1
+        elif depth == 0:
+            out += ch
+    return out
+
+
+def is_lvalue(e):
+    e = e.strip()
+    if not e or re.match(r'^-?(0x[0-9a-fA-F]+|\d)', e) or '?' in e:
+        return False
+    if re.search(r'\b(?!GVAR\b)[A-Za-z_]\w*\s*\(', e):
+        return False  # a call
+    if re.match(r'^\((float|double|u?int|short|ushort|char|byte|bool|undefined\d?)\)', e):
+        return False  # a value cast is a conversion, not a copy
+    if re.match(r'^\([\w ]+\*+\)', e):
+        return False  # a pointer cast is not an lvalue
+    rest = _toplevel_ops(e.lstrip('*'))
+    return not re.search(r'[-+/%<>=!&|^~,]|\*', rest.replace('->', '').replace('.', ''))
+
+
+def fix_plain_copies(body):
+    """d = s with s a bare lvalue: a raw copy when both are 4 bytes (MOV4)."""
+    def rep(m):
+        ind, d, s_ = m.groups()
+        if is_lvalue(d) and is_lvalue(s_) and re.search(r'DAT_|GVAR|\*|\[', d + s_):
+            return '%sMOV4(%s, %s);' % (ind, d.strip(), s_.strip())
+        return m.group(0)
+    return re.sub(r'(?m)^(\s*)([^=;\n{}]+?) = ([^=;\n]+);$', lambda m: m.group(0) if m.group(2).strip().split()[0] in ('return',) or re.match(r'^\s*(\w+\s+)+\**\w+$', m.group(2)) else rep(m), body)
+
+
+def _operand_end(b, i):
+    """End index of the unary expression starting at b[i]."""
+    n = len(b)
+    while i < n and b[i] == ' ':
+        i += 1
+    while True:  # casts and unary prefixes
+        m = re.match(r'\((?:unsigned |signed )?\w+(?: \*+)?\)', b[i:])
+        if m:
+            i += m.end()
+            continue
+        if b[i] in '*-&':
+            i += 1
+            continue
+        break
+    if b[i] == '(':
+        depth = 0
+        while i < n:
+            depth += b[i] == '('
+            depth -= b[i] == ')'
+            i += 1
+            if depth == 0:
+                break
+    else:
+        m = re.match(r'[\w.]+', b[i:])
+        i += m.end() if m else 0
+    while i < n and b[i] == '[':
+        depth = 0
+        while i < n:
+            depth += b[i] == '['
+            depth -= b[i] == ']'
+            i += 1
+            if depth == 0:
+                break
+    return i
+
+
+def fix_float_casts_nofild(body):
+    """In a function with no fild-family instruction every (float) cast reinterprets bits (FCAST)."""
+    out, i = '', 0
+    while True:
+        j = body.find('(float)', i)
+        if j < 0:
+            return out + body[i:]
+        k = _operand_end(body, j + 7)
+        operand = body[j + 7:k].strip()
+        if re.match(r'^-?\d+\.\d*', operand) or operand.startswith('*(float *)') or not operand:
+            out += body[i:k]
+        else:
+            out += body[i:j] + 'FCAST(' + operand + ')'
+        i = k
+
+
 def cname(addr, name):
     return 'fn_' + addr if name.startswith('FUN_') else name + '_dc'
 
@@ -242,6 +345,9 @@ for addr, name, body, access in funcs:
     body = fix_stack_arrays(body)
     body = fix_float_int_casts(body, set('DAT_' + a for a, t in access.items() if t.replace(' ', '') == 'float*'))
     body = fix_float_store(body, access)
+    if addr in nofild:
+        body = fix_float_casts_nofild(body)
+    body = fix_plain_copies(body)
     # SUB42(x, n): two bytes of x's bits at byte n (a float's bits, not its value)
     flv = set(re.findall(r'\bfloat (\w+)[;,)]', body))
     body = re.sub(r'\bSUB42\((\w+),(\d)\)', lambda m: '((int16_t)(%s(%s) >> %d))' % ('F2U' if m.group(1) in flv else '(uint32_t)', m.group(1), 8 * int(m.group(2))), body)

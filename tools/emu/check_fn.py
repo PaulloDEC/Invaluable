@@ -20,11 +20,16 @@ sys.argv, ARGV = [sys.argv[0], 'none'], sys.argv
 os.environ['SCR_ELF'] = os.environ.get('FN_ELF', '/tmp/ctest/fn.elf')
 import check_scr as cs  # noqa: E402  (loads the ELF, sets up the emulator and the random state)
 from emu import mu, call, RET, SCR  # noqa: E402
-from unicorn.x86_const import UC_X86_REG_EIP, UC_X86_REG_FP0, UC_X86_REG_FPSW  # noqa: E402
+from unicorn.x86_const import UC_X86_REG_EIP, UC_X86_REG_FP0, UC_X86_REG_FPSW, UC_X86_REG_FPTAG  # noqa: E402
 
 src = open(ARGV[1]).read()
 trials = int(ARGV[2]) if len(ARGV) > 2 else 40
 protos = {}
+gl = {}  # per function: its non-pointer globals in the game's data, to fill with random values
+for blk in re.split(r'(?m)^// ===== ', src)[1:]:
+    head = blk.split('\n', 1)[0].split()
+    gl[head[1]] = sorted(set((int(a, 16), 4) for a, n, k in re.findall(r'// ACCESS ([0-9a-f]{8}) (\d+) (\w+)', blk)
+                             if k == 'float' and n == '4' and 0x1100000 <= int(a, 16) < 0x2100000))
 for m in re.finditer(r'// ===== ([0-9a-f]+) (\S+) .*?\n// SIG \S+ \| (.*)', src):
     protos[m.group(2)] = (int(m.group(1), 16), m.group(3).strip())
 
@@ -76,12 +81,15 @@ def run(addr, args, ret):
     for kind, v in args:
         raw.append(struct.unpack('<I', struct.pack('<f', v))[0] if kind == 'f' else v & 0xFFFFFFFF)
     try:
+        mu.reg_write(UC_X86_REG_FPSW, 0)       # empty x87 stack, so the depth left behind can be compared
+        mu.reg_write(UC_X86_REG_FPTAG, 0xFFFF)
         eax = call(addr, *raw)
         if mu.reg_read(UC_X86_REG_EIP) != RET:
             return ('ERR', 'did not finish')
         st0 = None
         if ret in ('float', 'float10', 'double'):
             st0 = mu.reg_read(UC_X86_REG_FP0)
+        st0 = (st0, 'x87 depth %d' % ((8 - (mu.reg_read(UC_X86_REG_FPSW) >> 11 & 7)) & 7))
         if ret in ('bool', 'char', 'byte', 'uchar', 'undefined', 'undefined1'):
             eax &= 0xFF
         elif ret in ('short', 'ushort', 'undefined2'):
@@ -92,6 +100,30 @@ def run(addr, args, ret):
 
 
 names = {s: a for s, a in cs.sym.items() if s.startswith('fn_') or s.endswith('_dc')}
+if os.environ.get('FN_DLL'):
+    # Run the MSVC-compiled functions from the real hook DLL (smackw32.dll from CI) instead of the
+    # clang build: map its sections at its image base and read each hook's replacement address
+    # from the DLL's own hook table ({name, address, replacement, 8 bytes}).
+    import pefile
+    dll = pefile.PE(os.environ['FN_DLL'])
+    ib = dll.OPTIONAL_HEADER.ImageBase
+    img = dll.get_memory_mapped_image()
+    try:
+        mu.mem_map(ib, (len(img) + 0xFFFF) & ~0xFFFF)
+    except Exception:
+        pass
+    mu.mem_write(ib, img)
+    def cstr(va):
+        o = va - ib
+        return img[o:img.index(b'\0', o)].decode('latin1') if 0 <= o < len(img) else None
+    names = {}
+    for o in range(0, len(img) - 20, 4):
+        nm, ad, rp = struct.unpack_from('<III', img, o)
+        if 0x401000 <= ad < 0x490000 and ib <= rp < ib + len(img) and ib <= nm < ib + len(img):
+            n = cstr(nm)
+            if n and (n.startswith('fn_') or n.endswith('_dc')) and img[o + 12:o + 20] == bytes(mu.mem_read(ad, 8)):
+                names[n] = rp
+    print('DLL %s: %d hook entries' % (os.environ['FN_DLL'], len(names)))
 only = set(x for x in os.environ.get('FN_ONLY', '').split(',') if x)
 bad = tested = 0
 both_err = {}
@@ -104,6 +136,10 @@ for cname, mine in sorted(names.items()):
     for t in range(trials):
         r = random.Random(orig * 1000 + t)
         cs.setup(r)
+        for ga, gn in gl.get(gname, []):  # zeros hide float/int mix-ups (0 has the same bits as 0.0)
+            if r.random() < 0.6:
+                v = struct.pack('<f', r.choice([r.uniform(-1000, 1000), r.uniform(0, 5), r.uniform(1e4, 3e4)]))
+                mu.mem_write(ga, v[:gn])
         args = [arg(r, p) for p in ps]
         state = cs.snap()
         a = run(orig, args, ret)
@@ -126,7 +162,7 @@ for cname, mine in sorted(names.items()):
             if a[1] != b[1]:
                 what.append('eax %s/%s' % (a[1], b[1]))
             if a[2] != b[2]:
-                what.append('st0')
+                what.append('st0' if a[2][1] == b[2][1] else 'x87 stack: orig %s, mine %s' % (a[2][1], b[2][1]))
             print('%s trial %d diff at %s' % (gname, t, what))
             break
 print('function trials %d problems %d crashed in both (not compared): %s' % (tested, bad, both_err))
