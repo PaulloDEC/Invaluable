@@ -12,6 +12,7 @@ R = [
     # 0x40F960: a frame counter Ghidra mistook for a float
     ('DAT_0049d464 = (float)((int)DAT_0049d464 + 1);\n  if (DAT_0049d464 == 0.0) {', 'GVAR(int, 0x49D464) = GVAR(int, 0x49D464) + 1;\n  if (GVAR(int, 0x49D464) == 0) {'),
     ('DAT_0049d464 = U2F(1U);', 'GVAR(int, 0x49D464) = 1;'),
+    # (since batch 2, g2c2 does these itself: float stores into integer-typed globals keep the bits)
 ]
 for a, b in R:
     if a not in s:

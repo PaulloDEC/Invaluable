@@ -13,13 +13,14 @@ echo "== game files"
 md5sum $EXP/src/go_start.exe   # expected 04ffd86ca93679648640523d467b2298
 
 echo "== Python and compiler tools"
-pip install --break-system-packages -q unicorn capstone pefile 2>/dev/null || true
+pip install --break-system-packages -q unicorn capstone pefile pyelftools 2>/dev/null || true
 which clang ld.lld java >/dev/null || sudo apt-get install -y -q clang lld openjdk-21-jdk-headless
 
 echo "== Ghidra 11.4.2"
 if [ ! -d $EXP/tools/ghidra_11.4.2_PUBLIC ]; then
   cd $EXP/tools
-  gh release download Ghidra_11.4.2_build -R NationalSecurityAgency/ghidra -p '*.zip' -O ghidra.zip
+  gh release download Ghidra_11.4.2_build -R NationalSecurityAgency/ghidra -p '*.zip' -O ghidra.zip 2>/dev/null ||
+    curl -sSL -o ghidra.zip https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_11.4.2_build/ghidra_11.4.2_PUBLIC_20250826.zip
   unzip -q ghidra.zip
 fi
 mkdir -p $EXP/tools/ghidra_scripts && cp $REPO/tools/ghidra_scripts/*.java $EXP/tools/ghidra_scripts/

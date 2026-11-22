@@ -24,6 +24,7 @@ add_library(invaluable SHARED
     src/game/scr_ops9.c
     src/game/scr_ops10.c
     src/game/game_b11.c
+    src/game/game_b12.c
 )
 
 target_include_directories(invaluable PRIVATE src src/game)

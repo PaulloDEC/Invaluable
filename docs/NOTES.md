@@ -362,3 +362,23 @@ Left for later batches (tools/skips_b11.txt): functions Ghidra's C can't express
 Second demo run: still visual faults (missing terrain, fog, black areas) and two crashing functions (0x41DAD0, 0x41AC40). The functions that set up drawing (fog tables, terrain colour, lighting, effects) were taken out of the batch: they are not in the fingerprints, so the demo check can't verify them, and they belong with the rendering stage. Taken out (code kept, not hooked): 0x40E1E0, 0x40E300, 0x40E3D0, 0x40E5A0, 0x40E670, 0x40E930, 0x40F140, 0x40F960, 0x4102A0, 0x418FF0, 0x41A000, 0x41AC40, 0x41B4C0, 0x41B5F0, 0x41D810, 0x41DAD0, 0x41E890, 0x41E8D0, 0x41E8F0, 0x421510. Rule for later batches: a function that calls into the fx, rnd or d3d modules waits for the rendering stage.
 
 Third demo run: all visuals correct; demos 5, 9 and 17 traced to 0x476EE0 and 0x477290, the same fault as opcode 185 in batch 9. Rule now in g2c2: MSVC 6 converts floats to integers only by calling `__ftol`, never inline, so in this binary every `(int)`/`(uint)` cast of a float in Ghidra's C is a reinterpretation of the bits (`F2U`); so is `(float)` of an `undefined4` global array element, and a denormal float literal is an integer seen as a float.
+
+### Batch 2 (44 functions hooked; emulator-checked 2026-11-22, demo check pending)
+
+The remaining game logic: object behaviours in the lvl module (0x42EE20–0x43FEA0), the flow helpers around plr_TakeDamage (0x46B200–0x46E880), obj_SetAnimation, ang_TurnTowards and a few scr helpers. Most were status `unknown` in the tracker (the `named` pool was nearly all drawing code). Decompiled from `tracker` candidates with `DecompileGlobals.java`, converted with g2c2 plus `tools/fixes_b12.py`; skips in `tools/skips_b12.txt`.
+
+Left out:
+- the 0x405000–0x40E000 part of core (DirectDraw, texture formats, display setup) and the input module (DirectInput): the port replaces them;
+- 0x403090, 0x403300, 0x403880: 3DNow! versions of maths routines (Ghidra writes `PackedFloating*`), used only on CPUs with 3DNow!;
+- 0x46B030 and 0x46E6A0: they build textured quads for **0x4022A0, which is a drawing routine even though the tracker files it under math** — treat its callers as drawing code;
+- ones that don't compile yet (0x42EBA0 lvl_LoadFiles, 0x42F830, 0x42FAE0 (`NAN`), 0x434FB0);
+- ones the emulator never compared (crash in both on random state every time: 0x42FA00, 0x432C30, 0x434690, 0x437B10, 0x437EC0, 0x4384A0, 0x438A90, 0x439810, 0x439E30, 0x43B830) or that differed in ways not settled (0x4338D0, 0x4372B0, 0x4374C0, 0x437830, 0x4382F0: branchy float code).
+
+New converter rules (g2c2):
+- **A float stored into a global Ghidra types as an integer keeps its bits** (`fstp dword`), whether the global is assigned directly or through an integer pointer global (`DAT_01b89154[1] = f` with `undefined4 *`). Not applied when the right-hand side contains a call, whose type isn't known.
+- **`&DAT_x + n` counts in Ghidra's declared size of DAT_x** (usually `undefined`, 1 byte), not the per-function access type; the converter casts accordingly.
+- `PTR_DAT_x` (a global holding a pointer) becomes `GVAR(uint8_t *, x)`; `SUB42` of a float takes its bits; `SBORROW4` is in ghidra_compat.h.
+
+**Batch 1 fix:** the first rule exposed a latent fault in the hooked fn_00477290: four collision-box values (0x1C09128, 0x1B478E0, 0x1C09120, 0x1B478E8, in the `== 48` branch) were converted to integers instead of stored as floats. The demos never take that branch. Fixed in game_b11.c. Regenerating batch 1 with the new rules changes no other hooked function's compiled code.
+
+Emulator: all 44 match on 30 trials each, except 0x42EE20, which differs only in st(0) on one trial (the emulator's FPU runs at 64-bit precision; the game runs at 53 or 24 bits, where the C's double arithmetic is exact). Partly compared (some trials crash in both): 0x4304C0, 0x438EA0, obj_SetAnimation, plr_TakeDamage, 0x46B690, 0x435ED0, 0x4302C0.

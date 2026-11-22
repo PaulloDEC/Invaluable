@@ -49,6 +49,7 @@ for block in re.split(r'(?m)^// ===== ', src)[1:]:
     for m in re.finditer(r'// GLOBAL DAT_([0-9a-f]{8}) \S+ (\S+\*) 4', body):
         access[m.group(1)] = m.group(2).replace('_', ' ').replace('undefined4', 'undefined4').strip()
     u4g = set(re.findall(r'// GLOBAL (DAT_[0-9a-f]{8}) \S+ undefined4 4', body))
+    gsize = {m.group(1): int(m.group(2)) for m in re.finditer(r'// GLOBAL DAT_([0-9a-f]{8}) \S+ \S+ (\d+)', body)}
     body = re.sub(r'(?m)^// (GLOBAL|SIG|CALLEE|ACCESS).*\n', '', body)
     # (float) of an undefined4 global array element reinterprets the bits
     body = re.sub(r'\(float\)\(&(DAT_[0-9a-f]{8})\)\[([^\]]+)\]', lambda m: 'U2F((&%s)[%s])' % m.groups() if m.group(1) in u4g else m.group(0), body)
@@ -57,6 +58,9 @@ for block in re.split(r'(?m)^// ===== ', src)[1:]:
             or name.startswith('objb_'):
         skipped.append((addr, name))
         continue
+    # &DAT_x + n: Ghidra's pointer arithmetic counts in its declared element size (often 1 byte),
+    # not the size the per-function type below gives the global
+    body = re.sub(r'(?<!\))&(_?DAT_([0-9a-f]{8})) \+ ', lambda m: '(%s *)&%s + ' % ({1: 'uint8_t', 2: 'uint16_t'}.get(gsize.get(m.group(2), 4), 'uint32_t'), m.group(1)), body)
     funcs.append((addr, name, body.strip(), access))
 
 def fix_reinterpret(body):
@@ -144,6 +148,31 @@ def fix_float_int_casts(body, gfptr=()):
     return body
 
 
+def fix_float_store(body, access):
+    """A global Ghidra types as an integer but assigns a float expression to holds a float: MSVC 6
+    never converts floats to integers inline, so the store is a copy of the bits."""
+    fl = set(re.findall(r'\bfloat \*?(\w+)[;,)\[]', body)) | set(re.findall(r'\bdouble (\w+)[;,)]', body))
+    fglob = set('DAT_' + a for a, t in access.items() if t in ('float', 'double'))
+    def is_float(e):
+        if re.search(r'\b(?!U2F\b|ABS\b)[A-Za-z_]\w*\(', e):
+            return False  # a call's result type isn't known here
+        if re.search(r'\(float\b|\(double\b|U2F\(|(?<![\w.])\d+\.\d*', e) and 'F2U(' not in e:
+            return True
+        return any(re.search(r'\b_?%s\b' % re.escape(n), e) for n in fl | fglob)
+    def rep(m):
+        ind, g, a, rhs = m.group(1), m.group(2), m.group(3), m.group(4)
+        if access.get(a) in ('float', 'double') or not is_float(rhs) or re.search(r'\(u?int\)|\(short\)|\(char\)', rhs):
+            return m.group(0)
+        return '%sGVAR(float, 0x%s) = %s;' % (ind, a.lstrip('0').upper(), rhs)
+    body = re.sub(r'(?m)^(\s*)(_?DAT_([0-9a-f]{8})) = ([^;]+);$', rep, body)
+    def rep2(m):  # *DAT_x = f / DAT_x[i] = f through an integer pointer global
+        ind, star, g, a, idx, rhs = m.groups()
+        if not (star or idx) or access.get(a, '').replace(' ', '') not in ('undefined4*', 'int*', 'uint*') or not is_float(rhs):
+            return m.group(0)
+        return '%s((float *)%s)[%s] = %s;' % (ind, g, idx[1:-1] if idx else '0', rhs)
+    return re.sub(r'(?m)^(\s*)(\*?)(_?DAT_([0-9a-f]{8}))(\[[^\]]+\])? = ([^;]+);$', rep2, body)
+
+
 def cname(addr, name):
     return 'fn_' + addr if name.startswith('FUN_') else name + '_dc'
 
@@ -154,6 +183,8 @@ for a in sorted(used):
     t = gtype.get(a, 'int')
     out.append('#define DAT_%s GVAR(%s, 0x%s)' % (a, t, a.lstrip('0').upper()))
     out.append('#define _DAT_%s GVAR(int, 0x%s)' % (a, a.lstrip('0').upper()))
+for a in sorted(set(re.findall(r'\bPTR_DAT_([0-9a-f]{8})\b', ''.join(f[2] for f in funcs)))):
+    out.append('#define PTR_DAT_%s GVAR(uint8_t *, 0x%s)' % (a, a.lstrip('0').upper()))  # a global holding a pointer
 out.append('#define g_scriptPC_ GVAR(int16_t *, 0x1B358CC)')
 out.append('')
 names_here = set(f[1] for f in funcs)
@@ -210,6 +241,10 @@ for addr, name, body, access in funcs:
     body = fix_reinterpret(body)
     body = fix_stack_arrays(body)
     body = fix_float_int_casts(body, set('DAT_' + a for a, t in access.items() if t.replace(' ', '') == 'float*'))
+    body = fix_float_store(body, access)
+    # SUB42(x, n): two bytes of x's bits at byte n (a float's bits, not its value)
+    flv = set(re.findall(r'\bfloat (\w+)[;,)]', body))
+    body = re.sub(r'\bSUB42\((\w+),(\d)\)', lambda m: '((int16_t)(%s(%s) >> %d))' % ('F2U' if m.group(1) in flv else '(uint32_t)', m.group(1), 8 * int(m.group(2))), body)
     # partial access x._offset_size_
     T = {'1': 'uint8_t', '2': 'uint16_t', '4': 'uint32_t'}
     body = re.sub(r'\b_?DAT_([0-9a-f]{8})\._(\d+)_(\d+)_', lambda m: 'GVAR(%s, 0x%X)' % (T[m.group(3)], int(m.group(1), 16) + int(m.group(2))), body)

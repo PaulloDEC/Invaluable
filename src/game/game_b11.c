@@ -3852,10 +3852,10 @@ void fn_00477290(void)
   }
   g_scriptPC_ = psVar4;
   if (fVar1 == U2F(48U)) {
-    DAT_01c09128 = *DAT_01b89154 - _DAT_00488138;
-    DAT_01b478e0 = *DAT_01b89154 - _DAT_0048813c;
-    DAT_01c09120 = DAT_01b89154[2] - _DAT_00488138;
-    DAT_01b478e8 = DAT_01b89154[2] - _DAT_0048813c;
+    GVAR(float, 0x1C09128) = *DAT_01b89154 - _DAT_00488138;
+    GVAR(float, 0x1B478E0) = *DAT_01b89154 - _DAT_0048813c;
+    GVAR(float, 0x1C09120) = DAT_01b89154[2] - _DAT_00488138;
+    GVAR(float, 0x1B478E8) = DAT_01b89154[2] - _DAT_0048813c;
     (*(float *)(frame_c + 0)) = *DAT_01b89154;
     (*(float *)(frame_c + 8)) = DAT_01b89154[2];
     (*(undefined4 *)(frame_c + 4)) = 0x46ea6000;

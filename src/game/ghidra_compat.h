@@ -23,6 +23,8 @@ typedef uint32_t uint3; /* only appears as (uint)(uint3)x * 0x100, where the top
 #define CONCAT22(a, b) ((uint32_t)(uint16_t)(a) << 16 | (uint16_t)(b))
 #define CONCAT44(a, b) ((uint64_t)(uint32_t)(a) << 32 | (uint32_t)(b))
 #define CONCAT31(a, b) ((uint32_t)(a) << 8 | (uint8_t)(b))
+/* signed overflow of a - b (the x86 OF flag after sub) */
+#define SBORROW4(a, b) ((int)(((uint32_t)(a) ^ (uint32_t)(b)) & ((uint32_t)(a) ^ ((uint32_t)(a) - (uint32_t)(b)))) < 0)
 #define CONCAT13(a, b) ((uint32_t)(uint8_t)(a) << 24 | ((uint32_t)(b) & 0xFFFFFF))
 #ifndef __cplusplus
 typedef uint8_t bool;
