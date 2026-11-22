@@ -2124,7 +2124,7 @@ void fn_0041a4b0(void)
         *puVar3 = uVar6;
         puVar3[-4] = piVar4[-0x1b];
         uVar6 = piVar4[-0x19];
-        puVar3[-3] = F2U(fVar2);
+        puVar3[-3] = (uint)F2U(fVar2);
         puVar3[-2] = uVar6;
         *(short *)(puVar3 + 2) = (short)piVar4[-0xf];
         *(undefined2 *)((int)puVar3 + 10) = *(undefined2 *)((int)piVar4 + -0x3a);
@@ -2323,10 +2323,10 @@ void fn_0041ac40(int param_1,short *param_2)
       do {
         pfVar1 = (float *)(&DAT_01bc07a0)[iVar2];
         if (DAT_005465ac == '\0') {
-          if (((pfVar1[0xd] != 0.0) && (((uint)pfVar1[5] & 2) != 0)) &&
+          if (((pfVar1[0xd] != 0.0) && (((uint)F2U(pfVar1[5]) & 2) != 0)) &&
              (0xf < (int)(&DAT_01b47920)[iVar2])) {
             (*(float *)(frame_20 + 0)) = *pfVar1;
-            (*(float *)(frame_20 + 4)) = (float)(int)pfVar1[0x14] + pfVar1[1];
+            (*(float *)(frame_20 + 4)) = (float)(int)F2U(pfVar1[0x14]) + pfVar1[1];
             (*(float *)(frame_20 + 8)) = pfVar1[2];
             fVar4 = FUN_00404f60(((float *)(frame_20 + 12)),((float *)(frame_20 + 0)));
             local_30 = (double)fVar4;
@@ -2356,9 +2356,9 @@ LAB_0041af4d:
             }
           }
         }
-        else if ((pfVar1[0xd] != 0.0) && (((uint)pfVar1[5] & 2) != 0)) {
+        else if ((pfVar1[0xd] != 0.0) && (((uint)F2U(pfVar1[5]) & 2) != 0)) {
           (*(float *)(frame_20 + 0)) = *pfVar1;
-          (*(float *)(frame_20 + 4)) = (float)(int)pfVar1[0x14] + pfVar1[1];
+          (*(float *)(frame_20 + 4)) = (float)(int)F2U(pfVar1[0x14]) + pfVar1[1];
           (*(float *)(frame_20 + 8)) = pfVar1[2];
           fVar4 = FUN_00404f60(((float *)(frame_20 + 12)),((float *)(frame_20 + 0)));
           local_30 = (double)fVar4;
@@ -2758,12 +2758,12 @@ LAB_0041dbb8:
       *(int *)((int)&DAT_01c6eb30 + iVar7) = DAT_01c2bf04;
       *(undefined4 *)((int)&DAT_01c6eabc + iVar7) = 0;
       *(float *)((int)&DAT_01c6ea84 + iVar7) = (*(float *)(frame_18 + 4));
-      *pfVar2 = *(float *)((int)&DAT_01c6ea80 + iVar7) - (float)(&DAT_01b8ae20)[iVar8 * 0x2c];
+      *pfVar2 = *(float *)((int)&DAT_01c6ea80 + iVar7) - U2F((&DAT_01b8ae20)[iVar8 * 0x2c]);
       *(float *)(&DAT_01c6ea90 + iVar7) =
-           *(float *)((int)&DAT_01c6ea84 + iVar7) - (float)(&DAT_01b8ae24)[iVar8 * 0x2c];
+           *(float *)((int)&DAT_01c6ea84 + iVar7) - U2F((&DAT_01b8ae24)[iVar8 * 0x2c]);
       sVar1 = *(short *)((int)&DAT_01b8ae38 + iVar8 * 0xb0 + 2);
       *(float *)(&DAT_01c6ea94 + iVar7) =
-           *(float *)((int)&DAT_01c6ea88 + iVar7) - (float)(&DAT_01b8ae28)[iVar8 * 0x2c];
+           *(float *)((int)&DAT_01c6ea88 + iVar7) - U2F((&DAT_01b8ae28)[iVar8 * 0x2c]);
       if (sVar1 != 0) {
         vec_RotateY(pfVar2,-sVar1);
       }
@@ -2807,10 +2807,10 @@ LAB_0041dcb3:
       FUN_0041d810(pfVar2,param_1);
       iVar5 = *(int *)((int)&DAT_01c6eb30 + iVar7);
       if (iVar5 != -1) {
-        *pfVar2 = ((float)(&DAT_01b8ae20)[iVar5 * 0x2c] - (float)(&DAT_01d0f000)[iVar5 * 3]) +
+        *pfVar2 = (U2F((&DAT_01b8ae20)[iVar5 * 0x2c]) - U2F((&DAT_01d0f000)[iVar5 * 3])) +
                   *pfVar2;
         *(float *)((int)&DAT_01c6ea88 + iVar7) =
-             ((float)(&DAT_01b8ae28)[iVar5 * 0x2c] - (float)(&DAT_01d0f008)[iVar5 * 3]) +
+             (U2F((&DAT_01b8ae28)[iVar5 * 0x2c]) - U2F((&DAT_01d0f008)[iVar5 * 3])) +
              *(float *)((int)&DAT_01c6ea88 + iVar7);
       }
       FUN_0041d1d0(param_1);
@@ -3700,8 +3700,8 @@ int fn_00476ee0(float param_1,float param_2,float param_3,float param_4,int para
       do {
         pfVar1 = (float *)*puVar3;
         if (((((iVar2 != param_5) &&
-              (*(int *)(&DAT_0048de48 + ((int)pfVar1[0x1a] + -5) * 0x208) == 0)) &&
-             ((((uint)pfVar1[4] & 2) != 0 || (*(int *)((int)pfVar1[3] + 0x15c) == 0x16)))) &&
+              (*(int *)(&DAT_0048de48 + ((int)F2U(pfVar1[0x1a]) + -5) * 0x208) == 0)) &&
+             ((((uint)F2U(pfVar1[4]) & 2) != 0 || (*(int *)((int)F2U(pfVar1[3]) + 0x15c) == 0x16)))) &&
             (((param_1 <= *pfVar1 && (*pfVar1 <= param_3)) && (param_2 <= pfVar1[2])))) &&
            (pfVar1[2] <= param_4)) {
           local_4 = local_4 + 1;
@@ -3851,7 +3851,7 @@ void fn_00477290(void)
     goto LAB_00477669;
   }
   g_scriptPC_ = psVar4;
-  if (fVar1 == 6.72623e-44) {
+  if (fVar1 == U2F(48U)) {
     DAT_01c09128 = *DAT_01b89154 - _DAT_00488138;
     DAT_01b478e0 = *DAT_01b89154 - _DAT_0048813c;
     DAT_01c09120 = DAT_01b89154[2] - _DAT_00488138;
@@ -3871,13 +3871,13 @@ void fn_00477290(void)
        (ABS(DAT_01b89154[2] - DAT_01c6ec96) < (float)_DAT_00488140)) {
       bVar2 = false;
     }
-    if (((uint)DAT_01b89154[4] & 0x400) != 0) {
+    if (((uint)F2U(DAT_01b89154[4]) & 0x400) != 0) {
       bVar2 = false;
     }
   }
   if (DAT_01bc1bd0 == _DAT_004880f4) {
-    if (((float)_DAT_00488130 <= ABS((float)(&DAT_01b8ae20)[DAT_01bc0264 * 0x2c] - DAT_020a9c40)) ||
-       ((float)_DAT_00488130 <= ABS((float)(&DAT_01b8ae28)[DAT_01bc0264 * 0x2c] - DAT_020a9c48))) {
+    if (((float)_DAT_00488130 <= ABS(U2F((&DAT_01b8ae20)[DAT_01bc0264 * 0x2c]) - DAT_020a9c40)) ||
+       ((float)_DAT_00488130 <= ABS(U2F((&DAT_01b8ae28)[DAT_01bc0264 * 0x2c]) - DAT_020a9c48))) {
 LAB_00477480:
       bVar2 = false;
     }
@@ -3931,7 +3931,7 @@ LAB_00477480:
         iVar9 = *(int *)(&DAT_0048de30 + iVar9 * 0x208);
         (&DAT_01b8ae30)[iVar7 * 0x2c] = (&DAT_01b8ae30)[iVar7 * 0x2c] | 0x1000000;
         (&DAT_01b8ae84)[iVar7 * 0x2c] = iVar9 + 0x46;
-        if (fVar1 == 6.72623e-44) {
+        if (fVar1 == U2F(48U)) {
           *(undefined4 *)(iVar5 + 0x104) = 0xffffffb0;
         }
       }
@@ -3940,8 +3940,8 @@ LAB_00477480:
 LAB_0047761c:
   psVar4 = g_scriptPC_;
   if ((bVar3) &&
-     (DAT_01b89154[4] = (float)((uint)DAT_01b89154[4] | 0x1000), psVar4 = g_scriptPC_,
-     fVar1 == 6.72623e-44)) {
+     (DAT_01b89154[4] = (float)((uint)F2U(DAT_01b89154[4]) | 0x1000), psVar4 = g_scriptPC_,
+     fVar1 == U2F(48U))) {
     *(undefined4 *)(DAT_01bb6e44 + 0x15c) = 0x1b;
     *(undefined4 *)(DAT_01bb6e44 + 0x104) = 0;
     psVar4 = g_scriptPC_ + -3;

@@ -48,7 +48,10 @@ for block in re.split(r'(?m)^// ===== ', src)[1:]:
             access[a] = t
     for m in re.finditer(r'// GLOBAL DAT_([0-9a-f]{8}) \S+ (\S+\*) 4', body):
         access[m.group(1)] = m.group(2).replace('_', ' ').replace('undefined4', 'undefined4').strip()
+    u4g = set(re.findall(r'// GLOBAL (DAT_[0-9a-f]{8}) \S+ undefined4 4', body))
     body = re.sub(r'(?m)^// (GLOBAL|SIG|CALLEE|ACCESS).*\n', '', body)
+    # (float) of an undefined4 global array element reinterprets the bits
+    body = re.sub(r'\(float\)\(&(DAT_[0-9a-f]{8})\)\[([^\]]+)\]', lambda m: 'U2F((&%s)[%s])' % m.groups() if m.group(1) in u4g else m.group(0), body)
     body = re.sub(r'(?m)^/\* WARNING.*\*/\n', '', body)
     if addr in skip or re.search(r'\b(in_[A-Z]\w*|unaff_\w+|extraout_\w+|__ftol)\b', body) \
             or name.startswith('objb_'):
@@ -101,6 +104,27 @@ def fix_stack_arrays(body):
             body = re.sub(r'&' + n + r'\b', '((%s *)(%s + %d))' % (decl[n], arr, off[start] - off[n]), body)
             body = re.sub(r'\b' + n + r'\b', '(*(%s *)(%s + %d))' % (decl[n], arr, off[start] - off[n]), body)
         body = body.replace('\n{\n', '\n{\n  uint8_t %s[%d]; /* %s: contiguous, as on the original stack */\n' % (arr, size, ', '.join(run)), 1)
+    return body
+
+
+def fix_float_int_casts(body, gfptr=()):
+    """MSVC 6 converts floats to integers only through __ftol, never inline, so in this binary a
+    (int)/(uint) cast of a float in Ghidra's C is always a reinterpretation of the bits. Tiny float
+    literals (denormals) are integers seen as floats."""
+    fptr = set(re.findall(r'\bfloat \*(\w+)[;,)]', body)) | set(gfptr)
+    fsc = set(re.findall(r'\bfloat (\w+)[;,)]', body))
+    def cast(m):
+        t, star, v, idx = m.group(1), m.group(2), m.group(3), m.group(4) or ''
+        if (v in fptr and (star or idx)) or (v in fsc and not star and not idx):
+            return '(%s)F2U(%s%s%s)' % (t, star, v, idx)
+        return m.group(0)
+    body = re.sub(r'\((u?int|short|ushort|byte)\)(\*?)(\w+)(\[[^\]]+\])?', cast, body)
+    def lit(m):
+        v = float(m.group(0))
+        if v != 0 and abs(v) < 1e-37:
+            return 'U2F(%dU)' % round(abs(v) / 1.401298464324817e-45) if v > 0 else m.group(0)
+        return m.group(0)
+    body = re.sub(r'(?<![\w.])\d+\.\d+e-\d+', lit, body)
     return body
 
 
@@ -169,6 +193,7 @@ for addr, name, body, access in funcs:
     body = body.replace('float10', 'double')
     body = fix_reinterpret(body)
     body = fix_stack_arrays(body)
+    body = fix_float_int_casts(body, set('DAT_' + a for a, t in access.items() if t.replace(' ', '') == 'float*'))
     # partial access x._offset_size_
     T = {'1': 'uint8_t', '2': 'uint16_t', '4': 'uint32_t'}
     body = re.sub(r'\b_?DAT_([0-9a-f]{8})\._(\d+)_(\d+)_', lambda m: 'GVAR(%s, 0x%X)' % (T[m.group(3)], int(m.group(1), 16) + int(m.group(2))), body)
