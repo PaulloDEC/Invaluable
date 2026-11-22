@@ -347,7 +347,9 @@ With this batch every script opcode handler except the no-op at 0x407A40 and the
 
 ## Stage 12: game objects
 
-### Batch 1 (46 functions in 0x40E000–0x421FFF and script helpers; emulator-checked 2026-11-21)
+### Batch 1 (26 functions hooked; verified 2026-11-22)
+
+Demo check: all 14 demos identical, no visual faults, after the fixes below.
 
 Ordinary functions go through `tools/g2c2.py`, a version of the converter for functions with parameters. Ghidra's project now has the decompiler's prototypes committed for every function (`CommitParams.java`), so calls to functions not yet in C get correct prototypes; game code is `__cdecl`. `DecompileGlobals.java` also prints how each function accesses each global (size, and whether a float operation uses it), so globals are typed per function. Other converter rules: casts between `undefined4` and `float` reinterpret bits (`U2F`/`F2U`); `x._2_2_` is a partial access; 8-byte constants are doubles. Hand fixes are in `tools/fixes_b11.py`.
 
