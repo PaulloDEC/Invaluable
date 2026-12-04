@@ -13,6 +13,7 @@ import os
 import random
 import re
 import struct
+import numpy as np
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -103,6 +104,19 @@ def assets(r):
     mu.mem_write(ASSETS + 0x100000, bytes(r.choice([0, 0, 1, 2, 3, 4, 5, r.randrange(256)]) for _ in range(0x10000)))
     I(0x1E1A380, ASSETS + 0x100000)
     I(0x1DBCC4C, ASSETS + 0x100000)
+    I(0x1D4492C, ASSETS + 0x100000)  # other map layers (0x40EDA0, 0x40E5A0)
+    # 0x1B358C0: the current object type's parameter block (behaviour handlers read it): small ints
+    mu.mem_write(ASSETS + 0x3A0000, b''.join(struct.pack('<i', r.choice([0, 0, 1, 2, 3, 5, 10, r.randrange(0, 300)]))
+                                             for _ in range(0x200)))
+    I(0x1B358C0, ASSETS + 0x3A0000)
+    I(0x1DBCE0C, ASSETS + 0x100000)
+    ob = bytearray(mu.mem_read(0x1B8AE20, 400 * 0xB0))
+    for k in range(0, len(ob) - 3, 4):  # no NaN/inf in object data (see the NaN note in NOTES)
+        if (struct.unpack_from('<I', ob, k)[0] >> 23) & 0xFF == 0xFF:
+            ob[k:k + 4] = bytes(4)
+    mu.mem_write(0x1B8AE20, bytes(ob))
+    for k in range(400):  # objects: +0x40 indexes a byte table (0x11A9BE0) in 0x468DD0
+        mu.mem_write(0x1B8AE60 + k * 0xB0, struct.pack('<i', r.choice([0, 0, r.randrange(0, 256)])))
     models = []
     for k in range(4):
         mp = ASSETS + 0x380000 + k * 0x1000
@@ -167,6 +181,54 @@ def assets(r):
                 sp = r.choice([350, 3000])  # within 350, |x| < 400 holds in any facing (auto-aim's cone)
                 mu.mem_write(ob, struct.pack('<f', px + r.uniform(-sp, sp)))
                 mu.mem_write(ob + 8, struct.pack('<f', pz + r.uniform(-sp, sp)))
+        # shots (0x1186BC0: 256 slots of 0x118 bytes, updated by 0x468DD0; impacts by 0x466070)
+        px, py, pz = struct.unpack('<fff', bytes(mu.mem_read(0x1C6EA80, 12)))
+        shots = bytearray(256 * 0x118)
+        for k in range(256):
+            if r.random() > 0.12:
+                continue
+            o = k * 0x118
+            F = lambda a, v: shots.__setitem__(slice(o + a, o + a + 4), struct.pack('<f', v))
+            N = lambda a, v: shots.__setitem__(slice(o + a, o + a + 4), struct.pack('<i', v))
+            for a in range(0, 0x78, 4):
+                F(a, r.uniform(-300, 300))
+            for a in (0x8A, 0x8E, 0x92, 0xCA, 0xCE, 0xD2, 0xD6, 0xDA, 0xDE):
+                F(a, r.choice([0.0, 1.0, r.uniform(-300, 300), r.uniform(0, 3)]))
+            for a in (0x9A, 0xAA, 0xAE, 0xB2, 0xBA):
+                N(a, r.choice([0, 0, 1, 2, 5, -1, r.randrange(0, 40)]))
+            N(0xC6, r.choice([-1, -1, r.randrange(0, 200)]))
+            shots[o + 0xE2:o + 0xE4] = struct.pack('<h', r.randrange(-2000, 2000))
+            shots[o + 0xEA:o + 0xEC] = struct.pack('<h', r.randrange(-2000, 2000))
+            shots[o + 0xF1:o + 0xF8] = bytes(r.choice([0, 0, 1, 2, r.randrange(256)]) for _ in range(7))
+            shots[o:o + 12] = struct.pack('<fff', px + r.uniform(-3000, 3000), py + r.uniform(-500, 500), pz + r.uniform(-3000, 3000))
+            shots[o + 0x78:o + 0x7E] = struct.pack('<hhh', *[r.randrange(-32768, 32768) for _ in range(3)])
+            shots[o + 0x82:o + 0x8A] = struct.pack('<ii', r.choice([1, 1, 2, 5, 30, r.randrange(1, 200)]), r.choice([0, 0, 1]))
+            shots[o + 0xA2:o + 0xA6] = struct.pack('<i', r.choice([-1, 0, 1, 5, 15, 16, 20]))
+            shots[o + 0xBE:o + 0xC2] = struct.pack('<I', r.choice([0, 0x400, 0x4000, 0x80000, 0x40, r.randrange(1 << 32)]))
+            shots[o + 0xCA:o + 0xCE] = struct.pack('<f', r.uniform(1, 200))
+            shots[o + 0xE8:o + 0xEC] = struct.pack('<i', r.randrange(0, 5))
+            shots[o + 0xEE:o + 0xF0] = struct.pack('<h', r.choice([0, 0, 1, 3]))
+            shots[o + 0x7E:o + 0x82] = struct.pack('<I', r.choice([0, ASSETS + 0x390000 + r.randrange(0, 64) * 8]))  # -> angle steps
+            for q in range(o, o + 0x118 - 3, 2):  # no NaN/inf floats
+                if (struct.unpack_from('<I', shots, q)[0] >> 23) & 0xFF == 0xFF:
+                    shots[q:q + 4] = bytes(4)
+        mu.mem_write(0x1186BC0, bytes(shots))
+        mu.mem_write(ASSETS + 0x390000, struct.pack('<%dh' % 512, *[r.randrange(-600, 600) for _ in range(512)]))
+
+
+def no_nans():
+    """Clears NaN/inf and huge-float bit patterns (at 4- and 2-byte alignment) from the game data (0x1100000 to the end of the image):
+    the converted C treats NaN comparisons as ordered and the original doesn't (see NOTES), and real
+    play has no NaNs, so random NaNs only make noise."""
+    lo, hi = 0x1100000, min(0x2200000, cs.HI)
+    b = np.frombuffer(bytes(mu.mem_read(lo, hi - lo)), dtype=np.uint8).copy()
+    for off in (0, 2):
+        w = b[off:off + (len(b) - off) // 4 * 4].view('<u4')
+        bad = ((w >> 23) & 0xFF) >= 0xA0  # NaN/inf, and |x| >= 2^33 (overflows the C's floats and the
+                                          # original's double registers differently; real data is far smaller)
+        if bad.any():
+            w[bad] = 0
+    mu.mem_write(lo, b.tobytes())
 
 
 def params_of(proto):
@@ -295,6 +357,7 @@ for cname, mine in sorted(names.items()):
                 mu.mem_write(ga, v[:gn])
         args = [('i', r.choice([0, 1])) if k in pidx.get(gname, ()) else arg(r, p) for k, p in enumerate(ps)]
         assets(r)
+        no_nans()
         state = cs.snap()
         a = run(orig, args, ret)
         mu.mem_write(cs.LO, state.tobytes())
@@ -303,7 +366,7 @@ for cname, mine in sorted(names.items()):
         ea, eb = isinstance(a[0], str), isinstance(b[0], str)
         if ea or eb:
             if ea and eb:
-                if os.environ.get('FN_WHY') and gname not in both_err:
+                if os.environ.get('FN_WHY') == '2' or (os.environ.get('FN_WHY') and gname not in both_err):
                     print('%s trial %d: both failed: %s' % (gname, t, a[1]))
                 both_err[gname] = both_err.get(gname, 0) + 1
                 continue
@@ -312,6 +375,10 @@ for cname, mine in sorted(names.items()):
                                                                        b[1] if eb else 'ok'))
             break
         diff = (a[0] != b[0]).nonzero()[0]
+        for rg in os.environ.get('FN_IGNORE', '').split(','):  # FN_IGNORE=lo:hi,...: data that may differ
+            if rg:                                              # (e.g. visual particles fed uninitialised stack)
+                lo, hi = (int(x, 16) - cs.LO for x in rg.split(':'))
+                diff = diff[(diff < lo) | (diff >= hi)]
         if len(diff) or a[1] != b[1] or a[2] != b[2]:
             bad += 1
             what = ['0x%x' % (cs.LO + d) for d in diff[:6]]

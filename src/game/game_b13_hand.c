@@ -6,6 +6,9 @@
 #include "x87.h"
 
 #define G(t, a) (*(t *)(a))
+/* Rounds to float through memory. MSVC rounds on casts anyway; clang (the emulator build) keeps
+   x87 values at full precision across a cast unless they are stored. */
+static float rf(double x) { volatile float f = (float)x; return f; }
 
 #define crt_rand ((uint32_t (__cdecl *)(void))0x47D110)
 #define snd_PlayAt_ ((void (__cdecl *)(int, float *))0x45F380)
@@ -155,4 +158,30 @@ void fn_0041ac40(int pl, int16_t *ang)
         G(int16_t, 0x1186BAA) = to[1];
         G(int16_t, 0x1186BAC) = (int16_t)(to[1] - ang[1]);
     }
+}
+
+/* 0x434690: where a target (b) lies relative to the current object (a, facing +0x1A, type +0x68
+   indexes a range table at 0x48DD40, 0x208 bytes per type): 2 = out of range or ahead, 3 = behind
+   (more than 21000 angle units off), 4/5 = to one side (12000+ off, within the nearer range).
+   x87 detail: the squared distance uses each difference unrounded times its float copy. */
+int fn_00434690(float *a, float *b)
+{
+    uint8_t *ob = G(uint8_t *, 0x1B89154);
+    double t = (double)G(float, 0x48DD40 + (G(int, ob + 0x68) - 5) * 0x208);
+    double dx = (double)b[0] - (double)a[0], dz = (double)b[2] - (double)a[2];
+    float dxf = rf(dx), dzf = rf(dz), r2 = rf(t * t), d2f;
+    double d2 = dz * (double)dzf + dx * (double)dxf;
+    int16_t ang[3], d;
+    int ad;
+    d2f = rf(d2);
+    if (!(d2 < (double)r2 * G(double, 0x487B08)))
+        return 2;
+    vec_AnglesTo(a, b, ang);
+    d = (int16_t)(G(int16_t, ob + 0x1A) - ang[1]);
+    ad = d < 0 ? -d : d;
+    if (ad > 21000)
+        return 3;
+    if (ad < 12000 || !((double)d2f < (double)r2 * G(double, 0x487B10)))
+        return 2;
+    return 4 + (d < 0);
 }

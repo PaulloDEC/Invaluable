@@ -20,6 +20,8 @@ typedef uint32_t uint3; /* only appears as (uint)(uint3)x * 0x100, where the top
 #define true 1
 #define false 0
 #endif
+#define CONCAT11(a, b) ((uint16_t)(((uint32_t)(uint8_t)(a) << 8) | (uint8_t)(b)))
+#define CONCAT21(a, b) (((uint32_t)(uint16_t)(a) << 8) | (uint8_t)(b))
 #define CONCAT22(a, b) ((uint32_t)(uint16_t)(a) << 16 | (uint16_t)(b))
 #define CONCAT44(a, b) ((uint64_t)(uint32_t)(a) << 32 | (uint32_t)(b))
 #define CONCAT31(a, b) ((uint32_t)(a) << 8 | (uint8_t)(b))

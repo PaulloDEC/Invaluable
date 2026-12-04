@@ -26,6 +26,7 @@ add_library(invaluable SHARED
     src/game/game_b11.c
     src/game/game_b12.c
     src/game/game_b13.c
+    src/game/game_b13b.c
     src/game/game_b13_hand.c
 )
 

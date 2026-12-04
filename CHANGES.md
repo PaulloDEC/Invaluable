@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage 13 batch 2: the shots (0x468DD0) and 18 stage 12 leftovers (19 functions hooked). Ghidra now uses cdecl for the game's own functions, which fixes most functions it couldn't decompile cleanly. Converter fixes for integer fields typed as float, double constants, and switches on float-typed fields.
 - Stage 13 batch 1: the player. game_UpdatePlayers and the player-action routine (0x46B9B0), with nine helpers (11 functions hooked). Ghidra now sees what __ftol converts, so float-to-int code can be converted. Converter fixes: per-function global types no longer leak into the next function; local arrays kept contiguous with their neighbours. The emulator check fills the player records and sets up terrain and models.
 - Stage 12 batch 2: 41 game-logic functions (44 at first; 0x438EA0, 0x433370 and 0x43D750 taken out after demo checks) (object behaviours, damage and flow helpers), converted with tools/g2c2.py and checked with tools/emu/check_fn.py. Second build after the first demo run: float/int copy rules in the converter fixed four functions. Also fixes a float-store fault in a batch 1 function (fn_00477290) that the demos do not reach.
 - Stage 12 batch 1: 46 game functions, converted with tools/g2c2.py and checked with tools/emu/check_fn.py.

@@ -16,6 +16,7 @@ functions with a double split into halves (undefined8 locals, CONCAT44): those a
   reset to the file-wide type after it. Local arrays start frame runs. (Stage 13; see NOTES.)
 """
 import re
+import struct
 import sys
 
 src = open(sys.argv[1]).read()
@@ -104,15 +105,16 @@ def fix_stack_arrays(body):
     """Ghidra splits arrays and structs on the stack into separate locals (local_18, local_14,
     local_10 at offsets -0x18, -0x14, -0x10). When one is passed by address the callee reads the
     neighbours too, so they must stay contiguous: put the run into one frame array. A run can
-    start with a local array (float local_18 [2]; then local_10), passed without &."""
+    start with a local array (float local_18 [2]; then local_10), passed without &. Ghidra's
+    fStack_c / uStack_24 names count as locals too."""
     decl, cnt = {}, {}
-    for m in re.finditer(r'(?m)^  (\w+) (local_[0-9a-f]+)(?: \[(\d+)\])?;$', body):
+    for m in re.finditer(r'(?m)^  (\w+) ((?:local|[a-z]{1,2}Stack)_[0-9a-f]+)(?: \[(\d+)\])?;$', body):
         decl[m.group(2)] = m.group(1)
         cnt[m.group(2)] = int(m.group(3)) if m.group(3) else 0
-    off = {n: int(n[6:], 16) for n in decl}
+    off = {n: int(n.split('_')[-1], 16) for n in decl}
     size_of = lambda n: SZ.get(decl[n], 4) * max(cnt[n], 1)
     done = set()
-    starts = set(re.findall(r'&(local_[0-9a-f]+)\b', body)) | set(n for n in decl if cnt[n])
+    starts = set(re.findall(r'&((?:local|[a-z]{1,2}Stack)_[0-9a-f]+)\b', body)) | set(n for n in decl if cnt[n])
     for start in sorted(starts, key=lambda n: -off.get(n, 0)):
         if start not in decl or start in done:
             continue
@@ -126,7 +128,7 @@ def fix_stack_arrays(body):
         if len(run) < 2:
             continue
         size = off[start] - off[run[-1]] + size_of(run[-1])
-        arr = 'frame_' + start[6:]
+        arr = 'frame_' + start.split('_')[-1]
         for n in run:
             done.add(n)
             body = re.sub(r'(?m)^  \w+ ' + n + r'(?: \[\d+\])?;\n', '', body)
@@ -218,8 +220,22 @@ def _toplevel_ops(e):
     return out
 
 
+def _strip_parens(e):
+    while e.startswith('(') and e.endswith(')'):
+        d = 0
+        for k, c in enumerate(e):
+            d += c == '('
+            d -= c == ')'
+            if d == 0:
+                break
+        if k != len(e) - 1:
+            break
+        e = e[1:-1].strip()
+    return e
+
+
 def is_lvalue(e):
-    e = e.strip()
+    e = _strip_parens(e.strip())
     if not e or re.match(r"^-?(0x[0-9a-fA-F]+|\d|')", e) or '?' in e:
         return False
     if re.search(r'\b(?!GVAR\b)[A-Za-z_]\w*\s*\(', e):
@@ -324,6 +340,45 @@ def _close_f2u(body):
         i = j + len(key)
 
 
+def fix_float_switch(body):
+    """switch (x) on a float-typed field with float case labels (case 0.0:, case U2F(5U):) is a
+    switch on the field's bits (the original compares integers): switch on F2U(x), integer cases."""
+    out, i = [], 0
+    while True:
+        j = body.find('switch(', i)
+        if j < 0:
+            out.append(body[i:])
+            return ''.join(out)
+        k, d = j + 6, 0
+        while True:
+            d += body[k] == '('
+            d -= body[k] == ')'
+            k += 1
+            if d == 0:
+                break
+        expr = body[j + 7:k - 1]
+        b0 = body.index('{', k)
+        m, d = b0, 0
+        while True:
+            d += body[m] == '{'
+            d -= body[m] == '}'
+            m += 1
+            if d == 0:
+                break
+        blk = body[b0:m]
+        flt = r'case (U2F\((\d+)U\)|-?\d+\.\d+(?:e[-+]?\d+)?):'
+        if re.search(flt, blk):
+            def lab(c):
+                if c.group(2):
+                    return 'case %s:' % c.group(2)
+                return 'case 0x%X:' % struct.unpack('<I', struct.pack('<f', float(c.group(1))))[0]
+            blk = re.sub(flt, lab, blk)
+            out.append(body[i:j] + 'switch(F2U(%s))' % expr + body[k:b0] + blk)
+        else:
+            out.append(body[i:m])
+        i = m
+
+
 def cname(addr, name):
     return 'fn_' + addr if name.startswith('FUN_') else name + '_dc'
 
@@ -400,11 +455,17 @@ for addr, name, body, access in funcs:
     body = fix_stack_arrays(body)
     body = fix_float_int_casts(body, set('DAT_' + a for a, t in access.items() if t.replace(' ', '') == 'float*'))
     body = fix_float_store(body, access)
+    # (float)_DAT_x on an 8-byte constant: Ghidra's view of fmul/fcomp qword; the original uses the
+    # full double, so the cast (which would round the constant to float) goes
+    for a8 in [a for a, t in access.items() if t == 'double']:
+        body = re.sub(r'\(float\)_?DAT_%s\b' % a8, '_DAT_%s' % a8, body)
     body = fix_float_casts_nofild(body, 'FCAST' if addr in nofild else 'FILD')
     # (uint)(FCAST(x) - y): an integer cast of a float expression keeps the bits (fstp dword), like the
     # casts of plain variables in fix_float_int_casts
+    body = re.sub(r'\((u?int)\)\*\(float \*\)', r'*(\1 *)', body)  # (int)*(float *)p: the field's bits
     body = re.sub(r'\((u?int)\)\(((?:FCAST|U2F)\()', r'(\1)F2U((float)(\2', body)
     body = _close_f2u(body)
+    body = fix_float_switch(body)
     body = fix_plain_copies(body)
     body = fix_fst_square(body)
     # SUB42(x, n): two bytes of x's bits at byte n (a float's bits, not its value)
