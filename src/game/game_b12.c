@@ -56,8 +56,6 @@
 #define _DAT_00487b88 GVAR(int, 0x487B88)
 #define DAT_00487bb0 GVAR(uint8_t, 0x487BB0)
 #define _DAT_00487bb0 GVAR(int, 0x487BB0)
-#define DAT_00487bc8 GVAR(uint8_t, 0x487BC8)
-#define _DAT_00487bc8 GVAR(int, 0x487BC8)
 #define DAT_00487bd0 GVAR(uint8_t, 0x487BD0)
 #define _DAT_00487bd0 GVAR(int, 0x487BD0)
 #define DAT_00487bf4 GVAR(uint8_t, 0x487BF4)
@@ -66,8 +64,6 @@
 #define _DAT_00487bf8 GVAR(int, 0x487BF8)
 #define DAT_00487c34 GVAR(uint8_t, 0x487C34)
 #define _DAT_00487c34 GVAR(int, 0x487C34)
-#define DAT_00487c90 GVAR(uint8_t, 0x487C90)
-#define _DAT_00487c90 GVAR(int, 0x487C90)
 #define DAT_00487fd8 GVAR(uint8_t, 0x487FD8)
 #define _DAT_00487fd8 GVAR(int, 0x487FD8)
 #define DAT_00488004 GVAR(uint8_t, 0x488004)
@@ -1571,109 +1567,6 @@ LAB_00433320:
   return ((int)(short)(param_3[1] - (*(short *)(frame_8 + 2))) ^ uVar2) - uVar2;
 }
 
-#undef DAT_00487abc
-#undef _DAT_00487abc
-#define DAT_00487abc GVAR(float, 0x487ABC)
-#define _DAT_00487abc GVAR(float, 0x487ABC)
-#undef DAT_01b89154
-#undef _DAT_01b89154
-#define DAT_01b89154 GVAR(float *, 0x1B89154)
-#define _DAT_01b89154 GVAR(float *, 0x1B89154)
-#undef DAT_01bb6e44
-#undef _DAT_01bb6e44
-#define DAT_01bb6e44 GVAR(int, 0x1BB6E44)
-#define _DAT_01bb6e44 GVAR(int, 0x1BB6E44)
-/* 0x433370 FUN_00433370 */
-int fn_00433370(float *param_1)
-
-{
-  uint8_t frame_8[4]; /* local_8, local_6: contiguous, as on the original stack */
-  int iVar1;
-  int iVar2;
-  int iVar3;
-  uint uVar4;
-  uint uVar5;
-  int iVar6;
-  
-  vec_AnglesTo(DAT_01b89154,param_1,((undefined2 *)(frame_8 + 0)));
-  MOV4(iVar3, *(int *)(DAT_01bb6e44 + 0xcc));
-  iVar6 = (int)(short)(*(short *)(DAT_01bb6e44 + 0x9e) - (*(short *)(frame_8 + 2)));
-  if (iVar6 < 0) {
-    if (iVar3 < 0) {
-      *(int *)(DAT_01bb6e44 + 0xcc) = *(int *)(DAT_01bb6e44 + 0xd4) + iVar3;
-    }
-    else {
-      MOV4(iVar1, *(int *)(DAT_01bb6e44 + 0xd4));
-      iVar2 = (iVar3 / iVar1 + 1) * (iVar3 >> 1);
-      if (-iVar2 == iVar6 || -iVar6 < iVar2) {
-        *(int *)(DAT_01bb6e44 + 0xcc) = iVar3 - iVar1;
-        if (*(int *)(DAT_01bb6e44 + 0xcc) < 0) {
-          *(undefined4 *)(DAT_01bb6e44 + 0xcc) = 0;
-        }
-      }
-      else {
-        *(int *)(DAT_01bb6e44 + 0xcc) = iVar1 + iVar3;
-      }
-    }
-    iVar3 = -(int)F2U(DAT_01b89154[0x11]);
-    if (SBORROW4(*(int *)(DAT_01bb6e44 + 0xcc),iVar3) !=
-        *(int *)(DAT_01bb6e44 + 0xcc) + (int)F2U(DAT_01b89154[0x11]) < 0) {
-      MOV4(*(int *)(DAT_01bb6e44 + 0xcc), iVar3);
-    }
-    if ((int)F2U(DAT_01b89154[0x11]) < *(int *)(DAT_01bb6e44 + 0xcc)) {
-      MOV4(*(float *)(DAT_01bb6e44 + 0xcc), DAT_01b89154[0x11]);
-    }
-    MOV4(iVar3, *(int *)(DAT_01bb6e44 + 0xcc));
-    if (iVar3 != -iVar6 && SBORROW4(iVar3,-iVar6) == iVar3 + iVar6 < 0) {
-      MOV4(*(short *)(DAT_01bb6e44 + 0x9e), (*(short *)(frame_8 + 2)));
-      *(undefined4 *)(DAT_01bb6e44 + 0xcc) = 0;
-      goto LAB_0043353f;
-    }
-  }
-  else {
-    if (iVar3 < 0) {
-      MOV4(iVar1, *(int *)(DAT_01bb6e44 + 0xd4));
-      if ((1 - iVar3 / iVar1) * (-iVar3 >> 1) < iVar6) goto LAB_004334c3;
-      *(int *)(DAT_01bb6e44 + 0xcc) = iVar1 + iVar3;
-      if (-1 < *(int *)(DAT_01bb6e44 + 0xcc)) {
-        *(undefined4 *)(DAT_01bb6e44 + 0xcc) = 0;
-      }
-    }
-    else {
-      MOV4(iVar1, *(int *)(DAT_01bb6e44 + 0xd4));
-LAB_004334c3:
-      *(int *)(DAT_01bb6e44 + 0xcc) = iVar3 - iVar1;
-    }
-    iVar3 = -(int)F2U(DAT_01b89154[0x11]);
-    if (SBORROW4(*(int *)(DAT_01bb6e44 + 0xcc),iVar3) !=
-        *(int *)(DAT_01bb6e44 + 0xcc) + (int)F2U(DAT_01b89154[0x11]) < 0) {
-      MOV4(*(int *)(DAT_01bb6e44 + 0xcc), iVar3);
-    }
-    if ((int)F2U(DAT_01b89154[0x11]) < *(int *)(DAT_01bb6e44 + 0xcc)) {
-      MOV4(*(float *)(DAT_01bb6e44 + 0xcc), DAT_01b89154[0x11]);
-    }
-    if (-iVar6 != *(int *)(DAT_01bb6e44 + 0xcc) && iVar6 <= -*(int *)(DAT_01bb6e44 + 0xcc)) {
-      MOV4(*(short *)(DAT_01bb6e44 + 0x9e), (*(short *)(frame_8 + 2)));
-      *(undefined4 *)(DAT_01bb6e44 + 0xcc) = 0;
-      goto LAB_0043353f;
-    }
-  }
-  *(short *)(DAT_01bb6e44 + 0x9e) =
-       *(short *)(DAT_01bb6e44 + 0x9e) + *(short *)(DAT_01bb6e44 + 0xcc);
-LAB_0043353f:
-  uVar4 = (int)*(uint *)(DAT_01bb6e44 + 0xcc) >> 0x1f;
-  *(float *)(DAT_01bb6e44 + 0x70) =
-       *(float *)(DAT_01bb6e44 + 0x70) -
-       FILD((int)((*(uint *)(DAT_01bb6e44 + 0xcc) ^ uVar4) - uVar4)) *
-       *(float *)(DAT_01bb6e44 + 0x7c);
-  if (*(float *)(DAT_01bb6e44 + 0x70) < _DAT_00487abc) {
-    *(undefined4 *)(DAT_01bb6e44 + 0x70) = 0;
-  }
-  uVar4 = (uint)(short)(*(short *)(DAT_01bb6e44 + 0x9e) - (*(short *)(frame_8 + 2)));
-  uVar5 = (int)uVar4 >> 0x1f;
-  return (uVar4 ^ uVar5) - uVar5;
-}
-
 /* 0x433770 FUN_00433770 */
 uint fn_00433770(float *param_1,float *param_2,ushort *param_3,float param_4,uint param_5)
 
@@ -3003,46 +2896,6 @@ void fn_0043d540(void)
     snd_PlayAt(0x9c,DAT_01b89154);
     *(undefined4 *)(DAT_01bb6e44 + 0x1ac) = 0x9c;
     *(undefined4 *)(DAT_01bb6e44 + 0x1b0) = 5;
-  }
-  return;
-}
-
-#undef DAT_00487bc8
-#undef _DAT_00487bc8
-#define DAT_00487bc8 GVAR(double, 0x487BC8)
-#define _DAT_00487bc8 GVAR(double, 0x487BC8)
-#undef DAT_00487c90
-#undef _DAT_00487c90
-#define DAT_00487c90 GVAR(float, 0x487C90)
-#define _DAT_00487c90 GVAR(float, 0x487C90)
-#undef DAT_01b89154
-#undef _DAT_01b89154
-#define DAT_01b89154 GVAR(int *, 0x1B89154)
-#define _DAT_01b89154 GVAR(int *, 0x1B89154)
-#undef DAT_01b89de4
-#undef _DAT_01b89de4
-#define DAT_01b89de4 GVAR(float, 0x1B89DE4)
-#define _DAT_01b89de4 GVAR(float, 0x1B89DE4)
-#undef DAT_01bb6e44
-#undef _DAT_01bb6e44
-#define DAT_01bb6e44 GVAR(int, 0x1BB6E44)
-#define _DAT_01bb6e44 GVAR(int, 0x1BB6E44)
-#undef DAT_01bc0264
-#undef _DAT_01bc0264
-#define DAT_01bc0264 GVAR(int, 0x1BC0264)
-#define _DAT_01bc0264 GVAR(int, 0x1BC0264)
-/* 0x43D750 FUN_0043d750 */
-void fn_0043d750(void)
-
-{
-  *(undefined4 *)(DAT_01bb6e44 + 0x164) = 0;
-  FUN_00437830();
-  FUN_004374c0();
-  FUN_00434780(384.0);
-  if ((*(float *)(DAT_01bb6e44 + 0x40) < _DAT_00487c90) &&
-     (ABS(FCAST(DAT_01b89154[1]) - DAT_01b89de4) < FCAST(_DAT_00487bc8))) {
-    DAT_01b89154[0x1f] = 0x10;
-    FUN_0046b230(DAT_01b89154,4,140.0,DAT_01bc0264,4);
   }
   return;
 }

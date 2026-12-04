@@ -400,7 +400,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x432DC0,719,lvl,FUN_00432dc0,unknown,,,1,8,,,
 0x433090,562,lvl,FUN_00433090,unknown,,,13,1,,,
 0x4332D0,159,lvl,ang_TurnTowards,hooked,,,14,1,,,[likely] turns a 16-bit angle toward a target by a step stage 12 batch 2
-0x433370,556,lvl,FUN_00433370,hooked,,,1,1,,,stage 12 batch 2
+0x433370,556,lvl,FUN_00433370,named,,,1,1,,,"stage 12 batch 2: taken out (demo 20, fails only as a pair)"
 0x4335A0,462,lvl,FUN_004335a0,unknown,,,5,1,,,
 0x433770,343,lvl,FUN_00433770,hooked,,,5,1,,,stage 12 batch 2
 0x4338D0,127,lvl,FUN_004338d0,unknown,,,2,1,,,
@@ -470,7 +470,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x43D540,90,lvl,FUN_0043d540,hooked,,dataptr,0,1,,,stage 12 batch 2
 0x43D5A0,246,lvl,FUN_0043d5a0,unknown,,dataptr,0,4,,,
 0x43D6A0,167,lvl,FUN_0043d6a0,unknown,,dataptr,0,4,,,
-0x43D750,128,lvl,FUN_0043d750,hooked,,dataptr,0,4,,,stage 12 batch 2
+0x43D750,128,lvl,FUN_0043d750,named,,dataptr,0,4,,,"stage 12 batch 2: taken out (demo 20, fails only as a pair)"
 0x43D7D0,12,lvl,FUN_0043d7d0,hooked,,dataptr,0,0,,,stage 12 batch 2
 0x43D7E0,24,lvl,FUN_0043d7e0,hooked,,dataptr,0,3,,,stage 12 batch 2
 0x43D800,633,lvl,FUN_0043d800,unknown,,dataptr,0,8,,,

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Stage 12 batch 2: 44 game-logic functions (object behaviours, damage and flow helpers), converted with tools/g2c2.py and checked with tools/emu/check_fn.py. Second build after the first demo run: float/int copy rules in the converter fixed four functions. Also fixes a float-store fault in a batch 1 function (fn_00477290) that the demos do not reach.
+- Stage 12 batch 2: 41 game-logic functions (44 at first; 0x438EA0, 0x433370 and 0x43D750 taken out after demo checks) (object behaviours, damage and flow helpers), converted with tools/g2c2.py and checked with tools/emu/check_fn.py. Second build after the first demo run: float/int copy rules in the converter fixed four functions. Also fixes a float-store fault in a batch 1 function (fn_00477290) that the demos do not reach.
 - Stage 12 batch 1: 46 game functions, converted with tools/g2c2.py and checked with tools/emu/check_fn.py.
 - Stage 11 batch 10: the remaining 210 script opcode handlers (208–439), checked in the emulator. All script opcodes are now decompiled.
 - Stage 11 batch 9: script opcode handlers 76–206 (129 handlers), converted from Ghidra output and checked in the emulator.
