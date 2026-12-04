@@ -3884,7 +3884,7 @@ LAB_00477480:
   }
   else if (((float)_DAT_00488130 <= ABS(DAT_01bc1bd0 - DAT_020a9c40)) ||
           ((float)_DAT_00488130 <= ABS(DAT_01bc1bd8 - DAT_020a9c48))) goto LAB_00477480;
-  iVar5 = FUN_00476ee0(DAT_01c09128,DAT_01c09120,DAT_01b478e0,DAT_01b478e8,-1);
+  iVar5 = FUN_00476ee0(GVAR(float, 0x1C09128),GVAR(float, 0x1C09120),GVAR(float, 0x1B478E0),GVAR(float, 0x1B478E8),-1);
   if (iVar5 != 0) {
     bVar2 = false;
   }

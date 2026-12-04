@@ -179,6 +179,9 @@ def fix_float_store(body, access):
             return m.group(0)
         return '%sGVAR(float, 0x%s) = %s;' % (ind, a.lstrip('0').upper(), rhs)
     body = re.sub(r'(?m)^(\s*)(_?DAT_([0-9a-f]{8})) = ([^;]+);$', rep, body)
+    # a global that receives a float holds a float everywhere in the function (reads too, e.g. as float arguments)
+    for a in set(re.findall(r'GVAR\(float, 0x([0-9A-F]+)\) = ', body)):
+        body = re.sub(r'\b_?DAT_%s\b' % a.lower().zfill(8), 'GVAR(float, 0x%s)' % a, body)
     def rep2(m):  # *DAT_x = f / DAT_x[i] = f through an integer pointer global
         ind, star, g, a, idx, rhs = m.groups()
         if not (star or idx) or access.get(a, '').replace(' ', '') not in ('undefined4*', 'int*', 'uint*') or not is_float(rhs):
