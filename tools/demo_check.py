@@ -245,30 +245,30 @@ def bisect(folder, outdir, demo, candidates, base_off):
         print("  It differs even with all %d of these hooks off, so the cause is elsewhere: another hook" % len(candidates))
         print("  (search a wider range), or the demo doesn't repeat exactly (check with --repeat).")
         return
+    def narrow(group, keep):
+        """Narrow group to the hooks that, together with the hooks in keep, make the demo differ."""
+        while len(group) > 1:
+            half, other = group[:len(group) // 2], group[len(group) // 2:]
+            if differs(keep + half):
+                group = half
+            elif differs(keep + other):
+                group = other
+            else:
+                # needs hooks from both halves: find one in the second with the first all on, then its partner
+                print("    it needs hooks from both halves together; finding the pair")
+                b = narrow(other, keep + half)
+                return narrow(half, keep + b) + b
+            print("    narrowed to %d: %s%s" % (len(group), ",".join(group[:4]), "..." if len(group) > 4 else ""))
+        return group
+
     found = []
     while len(found) < 6:
         rest = [c for c in candidates if c not in found]
         if not differs(rest):
             break
-        group = rest
-        while len(group) > 1:
-            half, other = group[:len(group) // 2], group[len(group) // 2:]
-            if differs(half):
-                group = half
-            elif differs(other):
-                group = other
-            else:
-                print("  It differs only with hooks from both of these groups on together:")
-                print("    " + ",".join(half))
-                print("    " + ",".join(other))
-                print("  (switch one hook off at a time with --off to find the pair)")
-                group = []
-                break
-            print("    narrowed to %d: %s%s" % (len(group), ",".join(group[:4]), "..." if len(group) > 4 else ""))
-        if not group:
-            break
-        found.append(group[0])
-        print("  FOUND: %s" % group[0])
+        hit = narrow(rest, [])
+        found += hit
+        print("  FOUND: %s%s" % (" together with ".join(hit), " (both needed)" if len(hit) > 1 else ""))
     print("  Done after %d runs. Hooks that make demo %d differ: %s"
           % (runs[0], demo, ", ".join(found) if found else "none (it matches now)"))
 
