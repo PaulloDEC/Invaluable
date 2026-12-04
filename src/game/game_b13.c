@@ -4692,7 +4692,7 @@ LAB_0046b4ca:
         puVar7[-3] = 0x3f800000;
       }
       else {
-        puVar7[-3] = (uint)(FCAST(puVar7[-3]) - _DAT_00488090);
+        puVar7[-3] = (uint)F2U((float)(FCAST(puVar7[-3]) - _DAT_00488090));
       }
       puVar7[-9] = puVar7[-9] - 1;
     }

@@ -111,6 +111,17 @@ def assets(r):
                     hi = r.randrange(-32768, 32768)
                 words.append(struct.pack('<hh', r.randrange(-32768, 32768), hi))
         mu.mem_write(0x1C6EA80, b''.join(words))
+        # live projectiles/blasts (table 0x1186560, 32 slots of 0x32 bytes, filled by 0x46B230)
+        for k in range(32):
+            e = 0x1186560 + k * 0x32
+            if r.random() < 0.4:
+                mu.mem_write(e, struct.pack('<ii', r.randrange(1, 20), r.randrange(1, 20)) + struct.pack('<i', r.randrange(0, 3)) +
+                             struct.pack('<fff', r.uniform(2000, 128000), r.uniform(-2000, 2000), r.uniform(2000, 128000)) +
+                             struct.pack('<fff', r.choice([0.1, r.uniform(0, 1.2)]), r.uniform(10, 300), r.uniform(100, 90000)) +
+                             struct.pack('<i', r.choice([-1, 0, 1, 5, 16, 20])) + struct.pack('<hi', r.randrange(0, 50), r.randrange(0, 1 << 16)) +
+                             struct.pack('<i', 0))
+            else:
+                mu.mem_write(e, bytes(0x32))
         blk = bytearray(mu.mem_read(0x1C6EA80, 2 * 0x20E + 0x10))
         for k in range(0, len(blk) - 3, 2):  # no NaN/inf at any 2-aligned float (the second record isn't 4-aligned)
             if (struct.unpack_from('<I', blk, k)[0] >> 23) & 0xFF == 0xFF:

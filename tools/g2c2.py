@@ -304,6 +304,25 @@ def fix_fst_square(body):
                    % (m.group(1), m.group(3), m.group(4), m.group(6), m.group(7), m.group(2), m.group(5), m.group(2)), body)
 
 
+def _close_f2u(body):
+    """Adds the closing bracket of F2U for each '(uint)F2U((float)(' opened above, after its operand."""
+    key = 'F2U((float)('
+    i = 0
+    while True:
+        j = body.find(key, i)
+        if j < 0:
+            return body
+        k, depth = j + len(key) - 1, 0
+        while True:
+            depth += body[k] == '('
+            depth -= body[k] == ')'
+            k += 1
+            if depth == 0:
+                break
+        body = body[:k] + ')' + body[k:]  # F2U's own bracket (the cast's bracket now encloses the operand)
+        i = j + len(key)
+
+
 def cname(addr, name):
     return 'fn_' + addr if name.startswith('FUN_') else name + '_dc'
 
@@ -381,6 +400,10 @@ for addr, name, body, access in funcs:
     body = fix_float_int_casts(body, set('DAT_' + a for a, t in access.items() if t.replace(' ', '') == 'float*'))
     body = fix_float_store(body, access)
     body = fix_float_casts_nofild(body, 'FCAST' if addr in nofild else 'FILD')
+    # (uint)(FCAST(x) - y): an integer cast of a float expression keeps the bits (fstp dword), like the
+    # casts of plain variables in fix_float_int_casts
+    body = re.sub(r'\((u?int)\)\(((?:FCAST|U2F)\()', r'(\1)F2U((float)(\2', body)
+    body = _close_f2u(body)
     body = fix_plain_copies(body)
     body = fix_fst_square(body)
     # SUB42(x, n): two bytes of x's bits at byte n (a float's bits, not its value)
