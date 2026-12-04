@@ -31,6 +31,10 @@ for blk in re.split(r'(?m)^// ===== ', src)[1:]:
     head = blk.split('\n', 1)[0].split()
     gl[head[1]] = sorted(set((int(a, 16), 4) for a, n, k in re.findall(r'// ACCESS ([0-9a-f]{8}) (\d+) (\w+)', blk)
                              if k == 'float' and n == '4' and 0x1100000 <= int(a, 16) < 0x2100000))
+pidx = {}  # per function: parameters used as player indices (param_N * 0x20e): given 0 or 1
+for blk in re.split(r'(?m)^// ===== ', src)[1:]:
+    head = blk.split('\n', 1)[0].split()
+    pidx[head[1]] = set(int(n) - 1 for n in re.findall(r'\bparam_(\d+) \* 0x20e\b', blk))
 for m in re.finditer(r'// ===== ([0-9a-f]+) (\S+) .*?\n// SIG \S+ \| (.*)', src):
     protos[m.group(2)] = (int(m.group(1), 16), m.group(3).strip())
 
@@ -69,6 +73,55 @@ def arg(r, t):
     return ('i', r.choice([-1, 0, 1, r.randrange(0, 300), r.randrange(-5, 40), OBJ(r), r.randrange(0, 1 << 32)]))
 
 
+ASSETS = 0x3A000000
+mu.mem_map(ASSETS, 0x400000)
+mu.mem_write(ASSETS, bytes(0x300000))
+
+
+def assets(r):
+    """Game data the random state lacks: the terrain byte maps (0x1E1A380, 0x1DBCC4C; 256x256)
+    and a converted model ('D3DM', vertex count, vertices at +0x10) in every model table slot."""
+    I = lambda a, v: mu.mem_write(a, struct.pack('<I', v & 0xFFFFFFFF))
+    # the map pointer sits in the middle of 3 MB, so lookups a little outside 256x256 (or negative) stay mapped
+    mu.mem_write(ASSETS + 0x100000, bytes(r.choice([0, 0, 1, 2, 3, 4, 5, r.randrange(256)]) for _ in range(0x10000)))
+    I(0x1E1A380, ASSETS + 0x100000)
+    I(0x1DBCC4C, ASSETS + 0x100000)
+    models = []
+    for k in range(4):
+        mp = ASSETS + 0x380000 + k * 0x1000
+        mu.mem_write(mp, b'D3DM' + struct.pack('<III', 64, 0, 0) +
+                     struct.pack('<%df' % (64 * 3), *[r.uniform(-300, 300) for _ in range(64 * 3)]))
+        models.append(mp)
+    mu.mem_write(0x1B2F620, b''.join(struct.pack('<I', r.choice(models)) for _ in range(0x810)))
+    # the two player records (0x20E bytes each from 0x1C6EA80): zeros hide most of the player code
+    if r.random() < 0.8:
+        words = []
+        for _ in range((2 * 0x20E + 0x10) // 4):
+            k = r.random()
+            if k < 0.45:
+                words.append(struct.pack('<i', r.choice([0, 0, 0, 1, 1, 2, 3, -1, r.randrange(0, 20), r.randrange(0, 300)])))
+            elif k < 0.6:
+                words.append(bytes(r.choice([0, 0, 1]) for _ in range(4)))  # byte flags
+            elif k < 0.9:
+                words.append(struct.pack('<f', r.choice([r.uniform(1000, 130000), r.uniform(-500, 500), r.uniform(0, 10)])))
+            else:  # two shorts, but never a NaN/inf bit pattern (the converted C treats NaN comparisons
+                   # as ordered; the original's x87 tests don't - see NOTES)
+                hi = r.randrange(-32768, 32768)
+                while (hi >> 7) & 0xFF == 0xFF:
+                    hi = r.randrange(-32768, 32768)
+                words.append(struct.pack('<hh', r.randrange(-32768, 32768), hi))
+        mu.mem_write(0x1C6EA80, b''.join(words))
+        blk = bytearray(mu.mem_read(0x1C6EA80, 2 * 0x20E + 0x10))
+        for k in range(0, len(blk) - 3, 2):  # no NaN/inf at any 2-aligned float (the second record isn't 4-aligned)
+            if (struct.unpack_from('<I', blk, k)[0] >> 23) & 0xFF == 0xFF:
+                blk[k:k + 4] = bytes(4)
+        mu.mem_write(0x1C6EA80, bytes(blk))
+        for o in (0, 0x20E):  # +0x9C: a mode 0x465140 only handles as 0-4 (otherwise it reads uninitialised locals)
+            mu.mem_write(0x1C6EA80 + o + 0x9C, struct.pack('<i', r.randrange(0, 5)))
+        for o in (0, 0x20E):  # positions inside the map
+            mu.mem_write(0x1C6EA80 + o, struct.pack('<fff', r.uniform(2000, 128000), r.uniform(-2000, 2000), r.uniform(2000, 128000)))
+
+
 def params_of(proto):
     m = re.match(r'(.*?)\b\w+\((.*)\)$', proto)
     ret, ps = m.group(1).strip(), m.group(2).strip()
@@ -85,9 +138,60 @@ def run(addr, args, ret):
         mu.reg_write(UC_X86_REG_FPSW, 0)       # empty x87 stack, so the depth left behind can be compared
         mu.reg_write(UC_X86_REG_FPTAG, 0xFFFF)
         mu.reg_write(UC_X86_REG_FPCW, FPCW)
-        eax = call(addr, *raw)
+        watch = [int(x, 16) for x in os.environ.get('FN_WATCH', '').split(',') if x]
+        hk = hk2 = None
+        if watch:  # FN_WATCH=addr,...: print every write to these addresses (eip, size, value)
+            from unicorn import UC_HOOK_MEM_WRITE
+            def wr(uc, access, a, size, value, _):
+                if any(a <= w < a + size for w in watch):
+                    print('   write %#x size %d value %#x at eip %#x' % (a, size, value & 0xFFFFFFFF, uc.reg_read(UC_X86_REG_EIP)))
+            hk = mu.hook_add(UC_HOOK_MEM_WRITE, wr)
+        if os.environ.get('FN_WTRACE'):  # FN_WTRACE=prefix: write each run's data writes to prefix.<n>
+            from unicorn import UC_HOOK_MEM_WRITE
+            run.n = getattr(run, 'n', 0) + 1
+            wf = open('%s.%d' % (os.environ['FN_WTRACE'], run.n), 'w', buffering=1)
+            def wt(uc, access, a, size, value, _):
+                if 0x400000 <= a < 0x2200000:
+                    wf.write('%#x %d %#x eip=%#x\n' % (a, size, value & ((1 << (8 * size)) - 1), uc.reg_read(UC_X86_REG_EIP)))
+            hk = mu.hook_add(UC_HOOK_MEM_WRITE, wt)
+        if os.environ.get('FN_RTRACE'):  # FN_RTRACE=prefix:lo:hi: reads by code in [lo,hi) to prefix.<n> (first 3000)
+            from unicorn import UC_HOOK_MEM_READ
+            pre, lo, hi = os.environ['FN_RTRACE'].split(':')
+            lo, hi = int(lo, 16), int(hi, 16)
+            run.m = getattr(run, 'm', 0) + 1
+            rf = open('%s.%d' % (pre, run.m), 'w', buffering=1)
+            cnt = [0]
+            def rt(uc, access, a, size, value, _):
+                e = uc.reg_read(UC_X86_REG_EIP)
+                if lo <= e < hi and cnt[0] < 3000:
+                    cnt[0] += 1
+                    rf.write('%#x %d %s eip=%#x\n' % (a, size, bytes(uc.mem_read(a, size)).hex(), e))
+            hk3 = mu.hook_add(UC_HOOK_MEM_READ, rt)
+        calls = [int(x, 16) for x in os.environ.get('FN_CALLS', '').split(',') if x]
+        if calls:  # FN_CALLS=addr,...: print the first 5 stack arguments (and the floats they point at) on entry
+            from unicorn import UC_HOOK_CODE
+            from unicorn.x86_const import UC_X86_REG_ESP
+            def cc(uc, a, size, _):
+                if a in calls:
+                    sp = uc.reg_read(UC_X86_REG_ESP)
+                    av = struct.unpack('<5I', bytes(uc.mem_read(sp + 4, 20)))
+                    ex = ''
+                    try:
+                        ex = ' *a0=' + ','.join('%.6g' % f for f in struct.unpack('<3f', bytes(uc.mem_read(av[0], 12))))
+                        ex += ' *a1=' + ','.join('%d' % h for h in struct.unpack('<3h', bytes(uc.mem_read(av[1], 6))))
+                    except Exception:
+                        pass
+                    dep = (8 - (uc.reg_read(UC_X86_REG_FPSW) >> 11 & 7)) & 7
+                    print('   call %#x args %s%s x87depth %d' % (a, ' '.join('%#x' % v for v in av), ex, dep))
+            hk2 = mu.hook_add(UC_HOOK_CODE, cc)
+        try:
+            eax = call(addr, *raw)
+        finally:
+            for h in (hk, hk2, locals().get('hk3')):
+                if h is not None:
+                    mu.hook_del(h)
         if mu.reg_read(UC_X86_REG_EIP) != RET:
-            return ('ERR', 'did not finish')
+            return ('ERR', 'did not finish (eip %#x)' % mu.reg_read(UC_X86_REG_EIP))
         st0 = None
         if ret in ('float', 'float10', 'double'):
             st0 = mu.reg_read(UC_X86_REG_FP0)
@@ -98,7 +202,7 @@ def run(addr, args, ret):
             eax &= 0xFFFF
         return (cs.snap(), eax if ret not in ('void', 'float', 'float10', 'double') else None, st0)
     except Exception as e:
-        return ('ERR', str(e))
+        return ('ERR', '%s at eip %#x' % (e, mu.reg_read(UC_X86_REG_EIP)))
 
 
 names = {s: a for s, a in cs.sym.items() if s.startswith('fn_') or s.endswith('_dc')}
@@ -135,14 +239,15 @@ for cname, mine in sorted(names.items()):
         continue
     orig, proto = protos[gname]
     ret, ps = params_of(proto)
-    for t in range(trials):
+    for t in range(int(os.environ.get("FN_FROM", "0")), trials):
         r = random.Random(orig * 1000 + t)
         cs.setup(r)
         for ga, gn in gl.get(gname, []):  # zeros hide float/int mix-ups (0 has the same bits as 0.0)
             if r.random() < 0.6:
                 v = struct.pack('<f', r.choice([r.uniform(-1000, 1000), r.uniform(0, 5), r.uniform(1e4, 3e4)]))
                 mu.mem_write(ga, v[:gn])
-        args = [arg(r, p) for p in ps]
+        args = [('i', r.choice([0, 1])) if k in pidx.get(gname, ()) else arg(r, p) for k, p in enumerate(ps)]
+        assets(r)
         state = cs.snap()
         a = run(orig, args, ret)
         mu.mem_write(cs.LO, state.tobytes())
@@ -151,6 +256,8 @@ for cname, mine in sorted(names.items()):
         ea, eb = isinstance(a[0], str), isinstance(b[0], str)
         if ea or eb:
             if ea and eb:
+                if os.environ.get('FN_WHY') and gname not in both_err:
+                    print('%s trial %d: both failed: %s' % (gname, t, a[1]))
                 both_err[gname] = both_err.get(gname, 0) + 1
                 continue
             bad += 1

@@ -6,7 +6,7 @@ HERE=$(dirname "$0"); SRC="$HERE/../../src"; OUT=${FN_ELF:-/tmp/ctest/fn.elf}
 mkdir -p "$(dirname "$OUT")"
 F="--target=i686-unknown-linux-gnu -m32 -O2 -ffreestanding -fno-builtin -mno-sse -mno-sse2 -mno-mmx \
  -fms-extensions -fasm-blocks -fdeclspec -include $HERE/mshdr.h -nostdinc -isystem $(clang -print-resource-dir)/include \
- -I$HERE/inc -I$SRC -I$SRC/game -fno-pic -fno-stack-protector -fno-strict-aliasing -Wno-int-conversion -Wno-pointer-sign \
+ -I$HERE/inc -I$SRC -I$SRC/game -fno-pic -fno-stack-protector -fno-strict-aliasing -Wno-int-conversion -Wno-pointer-sign -g \
  -Wno-pointer-integer-compare -Wno-incompatible-pointer-types -Wno-int-to-pointer-cast -w"
 OBJS=""
 for f in "$@"; do o=/tmp/$(basename "$f" .c).o; clang $F -c "$f" -o "$o"; OBJS="$OBJS $o"; done

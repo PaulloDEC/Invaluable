@@ -408,3 +408,40 @@ check_fn.py now fills each function's float-accessed globals with random floats 
 **Sixth run (e1b4226 tools, bd0c00f DLL):** the pair search found **0x433370 together with 0x43D750**: demo 20 differs only with both on. 0x43D750 matches the original instruction for instruction (its double threshold 0x487BC8 is 300.0, exact as a float), and 0x433370 passes the emulator at both precisions, so the interaction is on a path random state doesn't reach. Both taken out (status `named`); batch 2 is 41 functions. When they come back: 0x43D750 calls 0x437830 and 0x4374C0 (both still original, both left out of this batch as unsettled float code), which may reach 0x433370.
 
 **Seventh run (622eb92): `--all` PASS** on all 14 demos (2026-12-04). Batch 2's 41 functions are verified (541 functions verified in total). Left for a sweep later: tools/skips_b12.txt (compile failures, functions the emulator never compared, unsettled float code, and the three taken out after demo checks: 0x438EA0, 0x433370, 0x43D750).
+
+## Stage 13: the player
+
+### Batch 1 (11 functions hooked; emulator-checked 2026-12-04, demo check pending)
+
+`game_UpdatePlayers` (0x41E9F0, 10 KB), the player-action routine 0x46B9B0 (11 KB; damage, weapons and death states, calls plr_TakeDamage), 0x46ED90 (damages objects within range of a player: energy at +0x34 counts down), 0x41DDF0 with its two map-cell side tests 0x41C7E0/0x41C820 (keeps a player out of blocked cells), 0x41AC40 (camera follow; taken out in stage 12, converted again), 0x40EDA0, 0x46B310, plus two written by hand in game_b13_hand.c: 0x40E510 (a byte of the map layer at 0x1DBCC4C under a position; returns it in ax) and 0x41A7C0 (capped scaled distance between two points).
+
+**Mouse turning (wishlist).** In game_UpdatePlayers (0x41F80A-0x41F86D): when player 1 isn't strafing (fire2, 0x531A28) and no demo is running, the mouse X counts summed since the last logic step (0x129786C, summed by app_PumpMessages, cleared by game_RunLevel) are multiplied by the sensitivity 0x4A2D5C and added straight to player 1's facing angle (16-bit, record +0x32 = 0x1C6EAB2; 65,536 units per turn). The sensitivity setting (0x41C240) gives 32, 48, 64, 96 or 128 units per count, so even the lowest turns 0.18 degrees per mouse count, applied in one step with no smoothing or fractions. Mouse input is ignored for 20 steps after a level starts (0x1C2C2A0). Only player 1 reads the mouse. Keyboard turning instead accelerates a turn rate (record +0xC4) clamped to +/-384 units per step. A port can scale the mouse (or a stick) to fractional angle changes per frame here.
+
+Left for later:
+- effect spawners (0x41D990 death burst, 0x41E940, 0x41E890/8D0/8F0/910, 0x46EF00/EFB0/F0A0) and the effect tables they fill (0x44B000/B020/B260 for the 64-slot table at 0x11EC040, 0x44B4A0 for 0x11E8540..): drawing only, so they wait for the rendering stage. 0x41D990 is written (game_b13_hand.c) but not hooked;
+- 0x468DD0 (7 KB, called by game_RunLevel; reads the mouse too) and 0x466070 (11 KB): Ghidra's output is unusable as is (it loses track of the stack: `unaff_` registers, return addresses as values, `stack0x` references). Next batch;
+- 0x41DAD0 (uses registers Ghidra can't map).
+
+**Ghidra project changes.**
+- `SetFtol.java` gives the runtime's `__ftol` (0x47D0E0) its real prototype (value in ST0, result in EDX:EAX). Before, Ghidra dropped the converted expression (`lVar = __ftol();`), which kept every function with a float-to-int conversion out of the converter. g2c2 turns `__ftol(x)` into `FTOL(x)` (truncation through a 64-bit integer, ghidra_compat.h).
+- `RecommitFtolCallers.java`: the 72 functions that call `__ftol` had prototypes committed without the parameters used only through it (0x41C7E0 showed `void`); this clears and recommits them.
+- `SetReturnInt.java`: 0x41C7E0 and 0x41C820 return 1 or 2 in all of eax, not a char (callers use eax whole).
+- setup_session.sh runs all three after CommitParams.
+
+**Converter fixes (g2c2).**
+- **Per-function global types leaked into the following functions.** g2c2 retypes a global for each function from how that function accesses it, but never restored the file-wide type, so a function that only indexes a global (`(&DAT_01c6eab0)[i * 0x107]`, no access of its own) inherited the previous function's type and scaled the index wrongly (0x46B9B0 read player angles 4 bytes apart). Each function's types are now reset after it. Checked batches 11 and 12 for the same pattern: only address-of uses, where the type doesn't matter.
+- Local arrays start frame runs (`float local_18[2]` followed by `local_10` is one 3-float vector; 0x41DDF0 passed it to map_GetHeightByte).
+- The float-store rule no longer skips right-hand sides with an `(int)` cast that is only address arithmetic (`(int)&DAT_x + i`); a player's y was being converted to an integer in game_UpdatePlayers. Batches 11-12 have no such lines.
+- Partial accesses (`x._2_2_`) are rewritten before locals become frame expressions; `s_TEXT_addr` string symbols become the game's own string addresses; `SQRT` is `x87_sqrt`; a cast's operand can be a call (`(float)CONCAT22(...)`); char literals aren't lvalues for MOV4.
+
+**x87.h:** clang's MS-style asm blocks don't return values in st(0) (clang assumes EDX:EAX), so the emulator build of `x87_sqrt` etc. left the result on the x87 stack and used garbage. x87.h now has GCC-style asm versions for clang; MSVC's are unchanged. **x87sym.py:** the one-operand form `fmul st(i)` (st0 = st0 * st(i)) was handled like `fmulp st(i)`.
+
+**Emulator (check_fn.py).**
+- The two player records (0x1C6EA80, 2 x 0x20E) were zeros in the random state, which hid most of the player code (a deliberate fault in the control-flag copies went unnoticed). They are now filled with shaped values (small integers, byte flags, floats, positions inside the map; no NaN bit patterns at any 2-byte offset, and the mode at +0x9C kept to 0-4, the range 0x465140 handles: outside it 0x465140 reads uninitialised locals). Parameters used as player indices (`param * 0x20e`) get 0 or 1.
+- A fake terrain byte map (0x1E1A380, 0x1DBCC4C) and converted models in every model table slot (0x1B2F620) are set up per trial, so map and model lookups no longer crash in both versions.
+- Debugging options: `FN_WHY=1` (why runs crash in both), `FN_FROM=n` (start at trial n), `FN_WATCH=addr,...` (writes to addresses), `FN_CALLS=addr,...` (arguments and x87 depth at calls), `FN_WTRACE=prefix` (each run's writes, to compare), `FN_RTRACE=prefix:lo:hi` (reads by code in a range). The build has debug info, so `llvm-addr2line -e /tmp/ctest/fn.elf <eip>` maps C addresses to lines.
+- Known limit: the converted C treats float comparisons with NaN as ordered; the original's `test ah,0x40` / `test ah,1` count unordered as equal / less. The game shouldn't produce NaN positions; random states avoid them.
+
+Result: all 11 match on 150 trials at both precisions (FN_FPCW 0x27F and 0x07F), apart from 0x40E510's upper eax bits on its failure path (stale register contents in the original; callers use the low 16 bits, which match on 300 trials). game_UpdatePlayers compared on 105 of 300 trials (the rest crash in both on random state); a deliberate fault in it was caught.
+
+Effects this batch doesn't cover: the effect functions and their arguments aren't in the fingerprints, so a wrong effect argument from game_UpdatePlayers would only show on screen.

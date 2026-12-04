@@ -34,7 +34,8 @@ if [ ! -d ghidra_proj ]; then
     -postScript Stage1Setup.java -postScript Stage1Cleanup.java \
     -postScript NameScriptOps.java -postScript ApplyNames.java $REPO/tracker/names.tsv > logs/setup.log 2>&1
   tools/ghidra_11.4.2_PUBLIC/support/analyzeHeadless ghidra_proj Expendable -process go_start.exe -noanalysis \
-    -scriptPath tools/ghidra_scripts -postScript CommitParams.java > logs/commit.log 2>&1
+    -scriptPath tools/ghidra_scripts -postScript SetFtol.java -postScript CommitParams.java -postScript SetFtol.java \
+    -postScript RecommitFtolCallers.java -postScript SetReturnInt.java 0x41C7E0 0x41C820 > logs/commit.log 2>&1
 fi
 grep -h "committed" logs/commit.log || echo "check logs/setup.log and logs/commit.log"
 

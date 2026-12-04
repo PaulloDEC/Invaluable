@@ -28,6 +28,9 @@ typedef uint32_t uint3; /* only appears as (uint)(uint3)x * 0x100, where the top
 #define CONCAT13(a, b) ((uint32_t)(uint8_t)(a) << 24 | ((uint32_t)(b) & 0xFFFFFF))
 #ifndef __cplusplus
 typedef uint8_t bool;
+typedef double float10; /* x87 register value; the original's registers hold doubles exactly (NOTES stage 9) */
+/* The runtime's __ftol: truncates the x87 value through a 64-bit integer (fistp qword). */
+static __inline long long FTOL(double x) { return (long long)x; }
 #define FUN_00405540 ((void (__cdecl *)(void *, int))0x405540)
 #define FUN_00405850 ((void (__cdecl *)(void))0x405850)
 #define FUN_004058c0 ((void (__cdecl *)(void))0x4058C0)

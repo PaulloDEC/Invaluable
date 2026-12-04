@@ -121,7 +121,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x40E1E0,278,game,FUN_0040e1e0,named,,,3,1,,,
 0x40E300,197,game,FUN_0040e300,named,,,1,1,,,
 0x40E3D0,319,game,FUN_0040e3d0,named,,,3,2,,,
-0x40E510,129,game,FUN_0040e510,unknown,,,2,1,,,
+0x40E510,129,game,FUN_0040e510,hooked,,,2,1,,,
 0x40E5A0,198,game,FUN_0040e5a0,named,,,26,1,,,
 0x40E670,198,game,FUN_0040e670,named,,,1,1,,,
 0x40E740,374,game,FUN_0040e740,unknown,,,1,3,,,
@@ -130,7 +130,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x40E930,268,game,FUN_0040e930,named,,,1,0,,,
 0x40EA40,212,game,FUN_0040ea40,unknown,,,1,3,,,
 0x40EB20,633,game,map_QueryCell,verified,,,30,1,,,"[guess] reads map layers at (x>>9, z>>9)"
-0x40EDA0,567,game,FUN_0040eda0,unknown,,,14,1,,,
+0x40EDA0,567,game,FUN_0040eda0,hooked,,,14,1,,,
 0x40EFE0,347,game,FUN_0040efe0,unknown,,,1,0,,,
 0x40F140,315,game,FUN_0040f140,named,,,1,2,,,
 0x40F280,418,game,FUN_0040f280,unknown,,,1,3,,,
@@ -278,29 +278,29 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x41A420,135,game,FUN_0041a420,verified,,,2,0,,,
 0x41A4B0,142,game,FUN_0041a4b0,verified,,,1,0,,,
 0x41A540,628,game,FUN_0041a540,unknown,,,1,2,,,
-0x41A7C0,182,game,FUN_0041a7c0,unknown,,,1,0,,,
+0x41A7C0,182,game,FUN_0041a7c0,hooked,,,1,0,,,
 0x41A880,946,game,FUN_0041a880,verified,,,21,3,,,
-0x41AC40,824,game,FUN_0041ac40,named,,,1,5,,,
+0x41AC40,824,game,FUN_0041ac40,hooked,,,1,5,,,stage 13 batch 1: converted again and hooked
 0x41AF80,312,game,hud_DrawPlayerLabel,named,,,1,4,,%dUP %s,"[guess] ""%dUP %s"""
 0x41B0C0,1009,game,FUN_0041b0c0,unknown,,,2,3,,,
 0x41B4C0,303,game,FUN_0041b4c0,named,,,1,3,,,
 0x41B5F0,451,game,FUN_0041b5f0,named,,,1,3,,,
 0x41B7C0,2673,game,FUN_0041b7c0,unknown,,,1,13,,,
 0x41C240,1429,game,FUN_0041c240,unknown,,,2,9,,,
-0x41C7E0,51,game,FUN_0041c7e0,unknown,,,2,1,,,
-0x41C820,47,game,FUN_0041c820,unknown,,,9,1,,,
+0x41C7E0,51,game,FUN_0041c7e0,hooked,,,2,1,,,
+0x41C820,47,game,FUN_0041c820,hooked,,,9,1,,,
 0x41C850,2424,game,dbg_SwitchKeys,named,,,2,10,,FRIED DEATH | SWITCH 1 ONB | SWITCH 1 OFF | SWITCH 2 ON,"[guess] ""FRIED DEATH"", ""SWITCH 1 ONB"""
 0x41D1D0,1597,game,FUN_0041d1d0,unknown,,,1,7,,SWITCH 1 ONA | SWITCH 1 OFF | SWITCH 2 ON | SWITCH 2 OFF,
 0x41D810,369,game,FUN_0041d810,named,,,3,7,,,
-0x41D990,311,game,FUN_0041d990,unknown,,,1,4,,,
+0x41D990,311,game,FUN_0041d990,named,,,1,4,,,"stage 13 batch 1: hand-written (game_b13_hand.c), not hooked: effects only (rendering stage)"
 0x41DAD0,799,game,FUN_0041dad0,named,,,2,8,,,
-0x41DDF0,2421,game,FUN_0041ddf0,unknown,,,1,4,,,
-0x41E890,58,game,FUN_0041e890,named,,,20,1,,,
-0x41E8D0,20,game,FUN_0041e8d0,named,,,18,1,,,
-0x41E8F0,30,game,FUN_0041e8f0,named,,,6,1,,,
-0x41E910,33,game,FUN_0041e910,unknown,,,1,1,,,
-0x41E940,169,game,FUN_0041e940,unknown,,,7,5,,,
-0x41E9F0,10263,game,game_UpdatePlayers,named,,,1,27,,STUCKS VILLE 20 | MAGIC SPLATTER | STUCKS VILLE,[guess] loops over players (count at 0x49E158)
+0x41DDF0,2421,game,FUN_0041ddf0,hooked,,,1,4,,,
+0x41E890,58,game,FUN_0041e890,named,,,20,1,,,"stage 13: effect spawner, left for the rendering stage"
+0x41E8D0,20,game,FUN_0041e8d0,named,,,18,1,,,"stage 13: effect spawner, left for the rendering stage"
+0x41E8F0,30,game,FUN_0041e8f0,named,,,6,1,,,"stage 13: effect spawner, left for the rendering stage"
+0x41E910,33,game,FUN_0041e910,named,,,1,1,,,"stage 13: effect spawner, left for the rendering stage"
+0x41E940,169,game,FUN_0041e940,named,,,7,5,,,"stage 13: effect spawner, left for the rendering stage"
+0x41E9F0,10263,game,game_UpdatePlayers,hooked,,,1,27,,STUCKS VILLE 20 | MAGIC SPLATTER | STUCKS VILLE,[guess] loops over players (count at 0x49E158)
 0x4212F0,21,game,FUN_004212f0,verified,,,2,0,,,
 0x421310,512,game,FUN_00421310,unknown,,,3,0,,,
 0x421510,1166,game,FUN_00421510,named,,,1,8,,,
@@ -563,10 +563,10 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x44A9F8,943,rnd,mdl_ParseTMDChrome,verified,,,1,3,,Unknown primitive in model | APPLYING CHROME | APPLYING CHROME TO VERTS | APPLYING CHROME TO NORMS,"register args eax=path, edx=id; marks chrome primitives (types 3/4)"
 0x44AE10,12,rnd,FUN_0044ae10,unknown,,,0,0,,,cdecl entry stub of mdl_ParseTMDType2 (eax/edx/ecx)
 0x44AE1C,469,rnd,mdl_ParseTMDType2,verified,,,1,2,,,"register args eax=path, edx=id; vertices/normals only (D3DS)"
-0x44B000,22,rnd,FUN_0044b000,unknown,,,2,0,,,
-0x44B020,549,rnd,FUN_0044b020,unknown,,,129,0,,,
-0x44B260,558,rnd,FUN_0044b260,unknown,,,1,1,,,
-0x44B4A0,2840,rnd,FUN_0044b4a0,unknown,,,1,1,,,
+0x44B000,22,rnd,FUN_0044b000,named,,,2,0,,,clears the effect table 0x11EC040 (rendering stage)
+0x44B020,549,rnd,FUN_0044b020,named,,,129,0,,,adds to the effect table 0x11EC040 (64 x 0x114; drawn by 0x44E6A0); rendering stage
+0x44B260,558,rnd,FUN_0044b260,named,,,1,1,,,effect table 0x11EC040 (rendering stage)
+0x44B4A0,2840,rnd,FUN_0044b4a0,named,,,1,1,,,fills the effect table 0x11E8540.. (drawn by 0x44C780/0x44E6A0); rendering stage
 0x44BFC0,912,rnd,FUN_0044bfc0,unknown,,,1,2,,,
 0x44C350,16,rnd,FUN_0044c350,unknown,,,0,0,,,
 0x44C360,1047,rnd,FUN_0044c360,unknown,,,16,3,,,
@@ -837,24 +837,24 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x4654D0,1624,flow,game_RestartScreen,named,,,1,12,,1 PLAYER RESTART | 2 PLAYER RESTART | %d %d | ABCDEFGHIJKLMNOPQRSTUVWXYZ de,"[guess] ""1 PLAYER RESTART"", name entry alphabet"
 0x465B30,167,flow,FUN_00465b30,verified,,,1,1,,,stage 12 batch 2
 0x465BE0,1167,flow,fx_Spawn,named,,,165,5,,,[guess] 165 callers; type 0x87 spawns a ring of 0x85
-0x466070,11434,flow,FUN_00466070,unknown,,,2,19,,,
-0x468DD0,7148,flow,FUN_00468dd0,unknown,,,2,26,,,
+0x466070,11434,flow,FUN_00466070,named,,,2,19,,,stage 13: Ghidra output full of stack0x references; next batch
+0x468DD0,7148,flow,FUN_00468dd0,named,,,2,26,,,"stage 13: Ghidra loses track of its stack (unaff_ registers, return addresses as values); next batch"
 0x46A9D0,1589,flow,FUN_0046a9d0,unknown,,,1,11,,,
 0x46B030,450,flow,FUN_0046b030,unknown,,,2,1,,,
 0x46B200,37,flow,FUN_0046b200,verified,,,4,0,,,stage 12 batch 2
 0x46B230,177,flow,FUN_0046b230,verified,,,26,0,,,stage 12 batch 2
 0x46B2F0,27,flow,FUN_0046b2f0,verified,,,4,0,,,stage 12 batch 2
-0x46B310,889,flow,FUN_0046b310,unknown,,,1,5,,,
+0x46B310,889,flow,FUN_0046b310,hooked,,,1,5,,,
 0x46B690,381,flow,FUN_0046b690,verified,,,1,1,,,stage 12 batch 2
 0x46B850,351,flow,plr_TakeDamage,verified,,,32,2,,,"[likely] subtracts from player health, clamps, updates percentage stage 12 batch 2"
-0x46B9B0,11318,flow,FUN_0046b9b0,unknown,,,1,13,,,
+0x46B9B0,11318,flow,FUN_0046b9b0,hooked,,,1,13,,,
 0x46E6A0,480,flow,FUN_0046e6a0,unknown,,,1,3,,,
 0x46E880,240,flow,FUN_0046e880,verified,,,1,1,,,stage 12 batch 2
 0x46E970,1054,flow,FUN_0046e970,unknown,,,2,10,,,
-0x46ED90,360,flow,FUN_0046ed90,unknown,,,1,4,,,
-0x46EF00,167,flow,FUN_0046ef00,unknown,,,2,5,,,
-0x46EFB0,227,flow,FUN_0046efb0,unknown,,,1,5,,,
-0x46F0A0,255,flow,FUN_0046f0a0,unknown,,,1,6,,,
+0x46ED90,360,flow,FUN_0046ed90,hooked,,,1,4,,,
+0x46EF00,167,flow,FUN_0046ef00,named,,,2,5,,,"stage 13: debris effect spawner (0x44B020), left for the rendering stage"
+0x46EFB0,227,flow,FUN_0046efb0,named,,,1,5,,,"stage 13: debris effect spawner (0x44B020; reads an uninitialised angle), left for the rendering stage"
+0x46F0A0,255,flow,FUN_0046f0a0,named,,,1,6,,,"stage 13: debris effect spawner (0x44B020), left for the rendering stage"
 0x46F1A0,55,scr,FUN_0046f1a0,verified,,,1,0,,,
 0x46F1E0,49,scr,scr_op000,verified,,codeptr scriptop,0,0,,,script opcodes 0
 0x46F220,11,scr,scr_op001,verified,,codeptr scriptop,0,0,,,script opcodes 1

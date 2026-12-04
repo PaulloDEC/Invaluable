@@ -22,6 +22,14 @@
 #pragma warning(push)
 #pragma warning(disable : 4035) /* no return value: the result is left in st(0) */
 
+#if defined(__clang__)
+/* The emulator build (clang, tools/emu): clang's MS-style asm blocks don't return values in st(0),
+   so the same instructions are written as GCC-style asm there. */
+static double x87_sin(double x) { double r; __asm__("fsin" : "=t"(r) : "0"(x)); return r; }
+static double x87_cos(double x) { double r; __asm__("fcos" : "=t"(r) : "0"(x)); return r; }
+static double x87_atan2(double y, double x) { double r; __asm__("fpatan" : "=t"(r) : "0"(x), "u"(y) : "st(1)"); return r; }
+static double x87_sqrt(double x) { double r; __asm__("fsqrt" : "=t"(r) : "0"(x)); return r; }
+#else
 static double x87_sin(double x)
 {
     __asm {
@@ -57,6 +65,7 @@ static double x87_sqrt(double x)
 }
 
 #pragma warning(pop)
+#endif
 
 /* fistp with the FPU's current rounding mode (round to nearest even in this game). */
 static int x87_round(float f)

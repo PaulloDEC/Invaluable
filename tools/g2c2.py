@@ -11,6 +11,8 @@ usage: g2c2.py in.c defined.txt out.c [skip-addresses...]
   Ghidra decompiler committed (see CommitParams.java). Game code is __cdecl.
 - Globals become GVAR macros typed from Ghidra's map, as in g2c.py.
 Functions that use registers Ghidra could not map to parameters (in_EAX, unaff_...) are skipped.
+- __ftol(x) (prototype from SetFtol.java) becomes FTOL(x). Each function's retyped globals are
+  reset to the file-wide type after it. Local arrays start frame runs. (Stage 13; see NOTES.)
 """
 import re
 import sys
@@ -68,6 +70,8 @@ for block in re.split(r'(?m)^// ===== ', src)[1:]:
     # (float) of an undefined4 global array element reinterprets the bits
     body = re.sub(r'\(float\)\(&(DAT_[0-9a-f]{8})\)\[([^\]]+)\]', lambda m: 'U2F((&%s)[%s])' % m.groups() if m.group(1) in u4g else m.group(0), body)
     body = re.sub(r'(?m)^/\* WARNING.*\*/\n', '', body)
+    # __ftol takes its value in ST0 (SetFtol.java gives Ghidra that prototype); FTOL truncates
+    body = re.sub(r'\b__ftol\((?!\))', 'FTOL(', body)
     if addr in skip or re.search(r'\b(in_[A-Z]\w*|unaff_\w+|extraout_\w+|__ftol)\b', body) \
             or name.startswith('objb_'):
         skipped.append((addr, name))
@@ -98,29 +102,39 @@ SZ = {'float': 4, 'int': 4, 'uint': 4, 'undefined4': 4, 'short': 2, 'ushort': 2,
 def fix_stack_arrays(body):
     """Ghidra splits arrays and structs on the stack into separate locals (local_18, local_14,
     local_10 at offsets -0x18, -0x14, -0x10). When one is passed by address the callee reads the
-    neighbours too, so they must stay contiguous: put the run into one frame array."""
-    decl = {m.group(2): m.group(1) for m in re.finditer(r'(?m)^  (\w+) (local_[0-9a-f]+);$', body)}
+    neighbours too, so they must stay contiguous: put the run into one frame array. A run can
+    start with a local array (float local_18 [2]; then local_10), passed without &."""
+    decl, cnt = {}, {}
+    for m in re.finditer(r'(?m)^  (\w+) (local_[0-9a-f]+)(?: \[(\d+)\])?;$', body):
+        decl[m.group(2)] = m.group(1)
+        cnt[m.group(2)] = int(m.group(3)) if m.group(3) else 0
     off = {n: int(n[6:], 16) for n in decl}
+    size_of = lambda n: SZ.get(decl[n], 4) * max(cnt[n], 1)
     done = set()
-    for start in sorted(set(re.findall(r'&(local_[0-9a-f]+)\b', body)), key=lambda n: -off.get(n, 0)):
+    starts = set(re.findall(r'&(local_[0-9a-f]+)\b', body)) | set(n for n in decl if cnt[n])
+    for start in sorted(starts, key=lambda n: -off.get(n, 0)):
         if start not in decl or start in done:
             continue
         run, o = [start], off[start]
         while True:
-            nxt = [n for n in decl if off[n] == o - SZ.get(decl[o and run[-1]], 4)]
+            nxt = [n for n in decl if off[n] == o - size_of(run[-1])]
             if not nxt or nxt[0] in done:
                 break
             run.append(nxt[0])
             o = off[nxt[0]]
         if len(run) < 2:
             continue
-        size = off[start] - off[run[-1]] + SZ.get(decl[run[-1]], 4)
+        size = off[start] - off[run[-1]] + size_of(run[-1])
         arr = 'frame_' + start[6:]
         for n in run:
             done.add(n)
-            body = re.sub(r'(?m)^  \w+ ' + n + r';\n', '', body)
-            body = re.sub(r'&' + n + r'\b', '((%s *)(%s + %d))' % (decl[n], arr, off[start] - off[n]), body)
-            body = re.sub(r'\b' + n + r'\b', '(*(%s *)(%s + %d))' % (decl[n], arr, off[start] - off[n]), body)
+            body = re.sub(r'(?m)^  \w+ ' + n + r'(?: \[\d+\])?;\n', '', body)
+            if cnt[n]:
+                body = re.sub(r'&' + n + r'\b', '((%s *)(%s + %d))' % (decl[n], arr, off[start] - off[n]), body)
+                body = re.sub(r'\b' + n + r'\b', '((%s *)(%s + %d))' % (decl[n], arr, off[start] - off[n]), body)
+            else:
+                body = re.sub(r'&' + n + r'\b', '((%s *)(%s + %d))' % (decl[n], arr, off[start] - off[n]), body)
+                body = re.sub(r'\b' + n + r'\b', '(*(%s *)(%s + %d))' % (decl[n], arr, off[start] - off[n]), body)
         body = body.replace('\n{\n', '\n{\n  uint8_t %s[%d]; /* %s: contiguous, as on the original stack */\n' % (arr, size, ', '.join(run)), 1)
     return body
 
@@ -175,7 +189,7 @@ def fix_float_store(body, access):
         return any(re.search(r'\b_?%s\b' % re.escape(n), e) for n in fl | fglob)
     def rep(m):
         ind, g, a, rhs = m.group(1), m.group(2), m.group(3), m.group(4)
-        if access.get(a) in ('float', 'double') or not is_float(rhs) or re.search(r'\(u?int\)|\(short\)|\(char\)', rhs):
+        if access.get(a) in ('float', 'double') or not is_float(rhs) or re.search(r'\((?:u?int|short|char)\)(?!&)', rhs):
             return m.group(0)
         return '%sGVAR(float, 0x%s) = %s;' % (ind, a.lstrip('0').upper(), rhs)
     body = re.sub(r'(?m)^(\s*)(_?DAT_([0-9a-f]{8})) = ([^;]+);$', rep, body)
@@ -205,7 +219,7 @@ def _toplevel_ops(e):
 
 def is_lvalue(e):
     e = e.strip()
-    if not e or re.match(r'^-?(0x[0-9a-fA-F]+|\d)', e) or '?' in e:
+    if not e or re.match(r"^-?(0x[0-9a-fA-F]+|\d|')", e) or '?' in e:
         return False
     if re.search(r'\b(?!GVAR\b)[A-Za-z_]\w*\s*\(', e):
         return False  # a call
@@ -252,11 +266,12 @@ def _operand_end(b, i):
     else:
         m = re.match(r'[\w.]+', b[i:])
         i += m.end() if m else 0
-    while i < n and b[i] == '[':
+    while i < n and b[i] in '[(':  # indexing, or the arguments of a call such as CONCAT22(...)
+        o, c = b[i], ']' if b[i] == '[' else ')'
         depth = 0
         while i < n:
-            depth += b[i] == '['
-            depth -= b[i] == ']'
+            depth += b[i] == o
+            depth -= b[i] == c
             i += 1
             if depth == 0:
                 break
@@ -293,7 +308,7 @@ def cname(addr, name):
     return 'fn_' + addr if name.startswith('FUN_') else name + '_dc'
 
 out = ['/* Generated from Ghidra output by tools/g2c2.py; fixed by hand where noted. */',
-       '#include <stdint.h>', '#include "globals.h"', '#include "game.h"', '#include "ghidra_compat.h"', '']
+       '#include <stdint.h>', '#include "globals.h"', '#include "game.h"', '#include "ghidra_compat.h"', '#include "x87.h"', '']
 used = set(re.findall(r'\b_?DAT_([0-9a-f]{8})\b', ''.join(f[2] for f in funcs)))
 for a in sorted(used):
     t = gtype.get(a, 'int')
@@ -354,6 +369,13 @@ for addr, name, body, access in funcs:
         out.append('#define DAT_%s GVAR(%s, 0x%s)\n#define _DAT_%s GVAR(%s, 0x%s)' % (a, access[a], a.lstrip('0').upper(), a, access[a], a.lstrip('0').upper()))
     body = re.sub(r'\bg_scriptPC\b', 'g_scriptPC_', body)
     body = body.replace('float10', 'double')
+    # partial access x._offset_size_ (before fix_stack_arrays turns locals into frame_ expressions)
+    T = {'1': 'uint8_t', '2': 'uint16_t', '4': 'uint32_t'}
+    body = re.sub(r'\b_?DAT_([0-9a-f]{8})\._(\d+)_(\d+)_', lambda m: 'GVAR(%s, 0x%X)' % (T[m.group(3)], int(m.group(1), 16) + int(m.group(2))), body)
+    body = re.sub(r'\b(\w+)\._(\d+)_(\d+)_', lambda m: '(*(%s *)((uint8_t *)&%s + %s))' % (T[m.group(3)], m.group(1), m.group(2)), body)
+    # string literals Ghidra names s_TEXT_address: the game's own copy
+    body = re.sub(r'\bs_\w*?_([0-9a-f]{8})\b', lambda m: '((char *)0x%X)' % int(m.group(1), 16), body)
+    body = re.sub(r'\bSQRT\(', 'x87_sqrt(', body)  # fsqrt
     body = fix_reinterpret(body)
     body = fix_stack_arrays(body)
     body = fix_float_int_casts(body, set('DAT_' + a for a, t in access.items() if t.replace(' ', '') == 'float*'))
@@ -364,10 +386,6 @@ for addr, name, body, access in funcs:
     # SUB42(x, n): two bytes of x's bits at byte n (a float's bits, not its value)
     flv = set(re.findall(r'\bfloat (\w+)[;,)]', body))
     body = re.sub(r'\bSUB42\((\w+),(\d)\)', lambda m: '((int16_t)(%s(%s) >> %d))' % ('F2U' if m.group(1) in flv else '(uint32_t)', m.group(1), 8 * int(m.group(2))), body)
-    # partial access x._offset_size_
-    T = {'1': 'uint8_t', '2': 'uint16_t', '4': 'uint32_t'}
-    body = re.sub(r'\b_?DAT_([0-9a-f]{8})\._(\d+)_(\d+)_', lambda m: 'GVAR(%s, 0x%X)' % (T[m.group(3)], int(m.group(1), 16) + int(m.group(2))), body)
-    body = re.sub(r'\b(\w+)\._(\d+)_(\d+)_', lambda m: '(*(%s *)((uint8_t *)&%s + %s))' % (T[m.group(3)], m.group(1), m.group(2)), body)
     body = re.sub(r'\(uint\)\*g_scriptPC_', '(uint)*(ushort *)g_scriptPC_', body)  # an unsigned operand read
     body = re.sub(r'\(uint\)g_scriptPC_\[', '(uint)((ushort *)g_scriptPC_)[', body)
     # rename the definition (first line containing name followed by '(')
@@ -375,6 +393,9 @@ for addr, name, body, access in funcs:
     out.append('/* 0x%s %s */' % (addr.lstrip('0').upper(), name))
     out.append(body)
     out.append('')
+    for a in local:  # back to the file-wide type, so the next function doesn't inherit this one's
+        out.append('#undef DAT_%s\n#undef _DAT_%s' % (a, a))
+        out.append('#define DAT_%s GVAR(%s, 0x%s)\n#define _DAT_%s GVAR(int, 0x%s)' % (a, gtype.get(a, 'int'), a.lstrip('0').upper(), a, a.lstrip('0').upper()))
 with open(sys.argv[3], 'w') as f:
     f.write('\n'.join(out))
 print('%d functions, %d callee macros, skipped: %s' % (len(funcs), sum(1 for l in out if l.startswith('#define') and '(__' in l),

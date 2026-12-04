@@ -106,6 +106,10 @@ def sym(instructions):
                 st[i] = binop(sym, b, a) if rev else binop(sym, a, b)
                 if m.endswith('p'):
                     st.pop(0)
+            elif len(ops) == 1 and not m.endswith('p'):    # fmul st(i): st0 = st0 op st(i)
+                i = reg(ops[0])
+                a, b = st[0], st[i]
+                st[0] = binop(sym, b, a) if rev else binop(sym, a, b)
             elif len(ops) == 1:                            # faddp st(i): st(i) = st(i) op st0
                 i = reg(ops[0])
                 a, b = st[i], st[0]
