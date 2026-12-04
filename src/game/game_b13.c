@@ -427,7 +427,7 @@
 #define g_scriptPC_ GVAR(int16_t *, 0x1B358CC)
 
 #undef FUN_00405540
-#define FUN_00405540 ((void (__cdecl *)(float *, float))0x405540)
+#define FUN_00405540 ((void (__cdecl *)(float *, int))0x405540)
 #undef FUN_0040e1e0
 #define FUN_0040e1e0 ((void (__cdecl *)(float, float))0x40E1E0)
 #undef FUN_0040e510
@@ -1054,6 +1054,7 @@ void __cdecl game_UpdatePlayers_dc(void)
   undefined4 *puVar29;
   undefined4 *puVar30;
   float fVar31;
+  float hv_[3];
   float fVar32;
   float local_2c;
   float local_28;
@@ -2022,7 +2023,8 @@ LAB_0042052b:
 switchD_0042058c_caseD_0:
         MOV4(fVar31, *pfVar1);
         fVar32 = *(float *)((int)&DAT_01c6ea88 + iVar20) - _DAT_00487868;
-        uVar15 = map_GetHeightByte((float *)&stack0xffffff7c);
+        MOV4(hv_[0], fVar31); MOV4(hv_[1], pfVar1[1]); hv_[2] = fVar32;
+        uVar15 = map_GetHeightByte(hv_);
         switch(uVar15 & 0xf) {
         case 0:
           goto switchD_0042066c_caseD_0;
@@ -2057,7 +2059,8 @@ switchD_0042066c_caseD_0:
         }
         MOV4(fVar31, *pfVar1);
         fVar32 = *(float *)((int)&DAT_01c6ea88 + iVar20) - _DAT_004879fc;
-        uVar15 = map_GetHeightByte((float *)&stack0xffffff7c);
+        MOV4(hv_[0], fVar31); MOV4(hv_[1], pfVar1[1]); hv_[2] = fVar32;
+        uVar15 = map_GetHeightByte(hv_);
         switch(uVar15 & 0xf) {
         case 0:
           goto switchD_00420766_caseD_0;
@@ -2092,7 +2095,8 @@ switchD_00420766_caseD_0:
         }
         fVar32 = *pfVar1 - _DAT_004879fc;
         MOV4(fVar31, *(float *)((int)&DAT_01c6ea88 + iVar20));
-        uVar15 = map_GetHeightByte((float *)&stack0xffffff7c);
+        hv_[0] = fVar32; MOV4(hv_[1], pfVar1[1]); MOV4(hv_[2], fVar31);
+        uVar15 = map_GetHeightByte(hv_);
         switch(uVar15 & 0xf) {
         case 0:
           goto switchD_0042085e_caseD_0;
@@ -2127,7 +2131,8 @@ switchD_0042085e_caseD_0:
         }
         fVar32 = *pfVar1 - _DAT_00487868;
         MOV4(fVar31, *(float *)((int)&DAT_01c6ea88 + iVar20));
-        uVar15 = map_GetHeightByte((float *)&stack0xffffff7c);
+        hv_[0] = fVar32; MOV4(hv_[1], pfVar1[1]); MOV4(hv_[2], fVar31);
+        uVar15 = map_GetHeightByte(hv_);
         switch(uVar15 & 0xf) {
         case 0:
           goto switchD_00420956_caseD_0;
@@ -2277,7 +2282,7 @@ switchD_00420aa6_caseD_1:
                *(undefined4 *)((int)&DAT_01c6eaa8 + iVar16);
           *(undefined4 *)((int)&GVAR(float, 0x1C6EAA0) + iVar16) =
                *(undefined4 *)((int)&DAT_01c6eaac + iVar16);
-          FUN_00405540(pfVar1,-NAN);
+          FUN_00405540(pfVar1,-1);
           MOV4(uVar27, DAT_01d0efe4);
           MOV4(*(int *)((uint16_t *)&DAT_01c6eab0 + iVar20 * 0x107), DAT_01d0efe0);
           MOV4((&DAT_01c6eab4)[iVar20 * 0x107], uVar27);
@@ -2340,7 +2345,7 @@ switchD_00420aa6_caseD_1:
           MOV4(GVAR(float, 0x1C6ECA6), DAT_01c6ecb2);
           MOV4(GVAR(float, 0x1C6ECAA), DAT_01c6ecb6);
           MOV4(GVAR(float, 0x1C6ECAE), DAT_01c6ecba);
-          FUN_00405540(&DAT_01c6eaa4,-NAN);
+          FUN_00405540(&DAT_01c6eaa4,-1);
           MOV4(_DAT_01c6eab0, DAT_01d0efe0);
           MOV4(DAT_01c6eab4, DAT_01d0efe4);
           DAT_01c6eaa4 = 0.0;
