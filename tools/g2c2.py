@@ -10,7 +10,8 @@ usage: g2c2.py in.c defined.txt out.c [skip-addresses...]
   other callee becomes a macro that calls the original at its address, with the prototype the
   Ghidra decompiler committed (see CommitParams.java). Game code is __cdecl.
 - Globals become GVAR macros typed from Ghidra's map, as in g2c.py.
-Functions that use registers Ghidra could not map to parameters (in_EAX, unaff_...) are skipped.
+Functions that use registers Ghidra could not map to parameters (in_EAX, unaff_...) are skipped, and so are
+functions with a double split into halves (undefined8 locals, CONCAT44): those are written by hand.
 - __ftol(x) (prototype from SetFtol.java) becomes FTOL(x). Each function's retyped globals are
   reset to the file-wide type after it. Local arrays start frame runs. (Stage 13; see NOTES.)
 """
@@ -72,7 +73,7 @@ for block in re.split(r'(?m)^// ===== ', src)[1:]:
     body = re.sub(r'(?m)^/\* WARNING.*\*/\n', '', body)
     # __ftol takes its value in ST0 (SetFtol.java gives Ghidra that prototype); FTOL truncates
     body = re.sub(r'\b__ftol\((?!\))', 'FTOL(', body)
-    if addr in skip or re.search(r'\b(in_[A-Z]\w*|unaff_\w+|extraout_\w+|__ftol)\b', body) \
+    if addr in skip or re.search(r'\b(in_[A-Z]\w*|unaff_\w+|extraout_\w+|__ftol|CONCAT44)\b|\bundefined8 \w+;', body) \
             or name.startswith('objb_'):
         skipped.append((addr, name))
         continue

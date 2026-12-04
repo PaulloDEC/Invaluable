@@ -86,3 +86,73 @@ double fn_0041a7c0(float *a, float *b)
         return x87_sqrt((x * x + y * y) + z * z) * G(double, 0x487888);
     }
 }
+
+/* 0x41AC40: auto-aim. Finds the nearest live, aimable object (flag 2 at +0x14, energy at +0x34
+   non-zero; in single player, owned by a player: owner > 15) within 8000 units (XZ distance)
+   that lies in front of the player (after turning into the player's frame: |x| < 400, or 300
+   when 0x5465AC is set, and z >= 30). Its owner (or slot, with 0x5465AC) goes to 0x1186540 and
+   the angles towards it to 0x1186BA8 (pitch clamped to +/-2000, or +/-3500), 0x1186BAA (yaw) and
+   0x1186BAC (yaw relative to the player); with no target they keep the player's own angles.
+   Ghidra kept the best distance as two halves of a double; it is a double here. */
+#define fn_41a420_ ((void (__cdecl *)(int))0x41A420)
+#define fn_432010_ ((void (__cdecl *)(void))0x432010)
+void fn_0041ac40(int pl, int16_t *ang)
+{
+    int count = G(int, 0x1BC888C), i, o;
+    int16_t to[3];
+    float p[3], t[3];
+    double best, dist;
+    uint8_t net = G(uint8_t, 0x5465AC);
+    if (net) {
+        count = 0x10;
+        fn_41a420_(pl);
+        fn_432010_();
+    }
+    o = pl * 0x20E;
+    G(uint32_t, &p[0]) = G(uint32_t, 0x1C6EA80 + o);
+    p[1] = (float)((double)G(float, 0x1C6EA84 + o) - (double)G(float, 0x487890));
+    G(uint32_t, &p[2]) = G(uint32_t, 0x1C6EA88 + o);
+    if (G(int, 0x1BC888C) == 0 || G(int, 0x1C6EB68 + o) == 0)
+        return;
+    G(int, 0x1186540) = -1;
+    G(uint32_t, &best) = 0;
+    ((uint32_t *)&best)[1] = 0x40BF4000;  /* 8000.0 */
+    G(int16_t, 0x1186BA8) = ang[0];
+    G(int16_t, 0x1186BAA) = ang[1];
+    G(int16_t, 0x1186BAC) = ang[2];
+    for (i = 0; i < count; i++) {
+        uint8_t *ob = ((uint8_t **)0x1BC07A0)[i];
+        int lim;
+        if (G(int, ob + 0x34) == 0 || !(G(uint8_t, ob + 0x14) & 2))
+            continue;
+        if (!net && ((int *)0x1B47920)[i] <= 0xF)
+            continue;
+        G(uint32_t, &t[0]) = G(uint32_t, ob);
+        t[1] = (float)((double)G(int, ob + 0x50) + (double)G(float, ob + 4));
+        G(uint32_t, &t[2]) = G(uint32_t, ob + 8);
+        dist = vec_DistXZ(p, t);
+        if (dist >= best)  /* test ah,1: carries on when less or unordered */
+            continue;
+        vec_AnglesTo(p, t, to);
+        t[0] = (float)((double)t[0] - (double)p[0]);
+        t[2] = (float)((double)t[2] - (double)p[2]);
+        vec_RotateY(t, (unsigned short)-ang[1]);
+        {
+            double a = t[0] < 0 ? -(double)t[0] : (double)t[0];
+            if (a >= G(double, net ? 0x4878A8 : 0x487898))
+                continue;
+        }
+        if (!((double)t[2] >= (double)G(float, 0x4878A0)))
+            continue;
+        best = dist;
+        G(int, 0x1186540) = net ? i : ((int *)0x1B47920)[i];
+        lim = net ? 0xDAC : 2000;
+        if (to[0] > lim)
+            to[0] = (int16_t)lim;
+        if (to[0] < -lim)
+            to[0] = (int16_t)-lim;
+        G(int16_t, 0x1186BA8) = to[0];
+        G(int16_t, 0x1186BAA) = to[1];
+        G(int16_t, 0x1186BAC) = (int16_t)(to[1] - ang[1]);
+    }
+}

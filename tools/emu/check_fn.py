@@ -78,10 +78,27 @@ mu.mem_map(ASSETS, 0x400000)
 mu.mem_write(ASSETS, bytes(0x300000))
 
 
+_TABLES = []
+
+
+def trig_tables():
+    """The sin/cos tables (0x1F69C20, 0x2129C80; 65,536 floats each), built once by the game's own
+    math_InitTables (0x401980), as at level start. Zero tables make every rotation return 0."""
+    if not _TABLES:
+        mu.mem_write(0x49B7B8, struct.pack('<II', 640, 480))  # screen size for the projection tables
+        mu.reg_write(UC_X86_REG_FPCW, 0x27F)
+        call(0x401980)
+        _TABLES.append(bytes(mu.mem_read(0x1F69C20, 0x40000)))
+        _TABLES.append(bytes(mu.mem_read(0x2129C80, 0x40000)))
+    mu.mem_write(0x1F69C20, _TABLES[0])
+    mu.mem_write(0x2129C80, _TABLES[1])
+
+
 def assets(r):
     """Game data the random state lacks: the terrain byte maps (0x1E1A380, 0x1DBCC4C; 256x256)
     and a converted model ('D3DM', vertex count, vertices at +0x10) in every model table slot."""
     I = lambda a, v: mu.mem_write(a, struct.pack('<I', v & 0xFFFFFFFF))
+    trig_tables()
     # the map pointer sits in the middle of 3 MB, so lookups a little outside 256x256 (or negative) stay mapped
     mu.mem_write(ASSETS + 0x100000, bytes(r.choice([0, 0, 1, 2, 3, 4, 5, r.randrange(256)]) for _ in range(0x10000)))
     I(0x1E1A380, ASSETS + 0x100000)
@@ -111,6 +128,18 @@ def assets(r):
                     hi = r.randrange(-32768, 32768)
                 words.append(struct.pack('<hh', r.randrange(-32768, 32768), hi))
         mu.mem_write(0x1C6EA80, b''.join(words))
+        # the aimable-object list (0x1BC07A0, count 0x1BC888C, owners at 0x1B47920) used by auto-aim and blasts
+        n = r.choice([0, 3, 10, 30])
+        I(0x1BC888C, n)
+        for k in range(n):
+            ob = 0x1B8AE20 + r.randrange(0, 300) * 0xB0
+            I(0x1BC07A0 + 4 * k, ob)
+            I(0x1B47920 + 4 * k, r.choice([-1, 0, 1, 5, 16, 17, 20, 40]))
+            mu.mem_write(ob, struct.pack('<fff', r.uniform(2000, 128000), r.uniform(-2000, 2000), r.uniform(2000, 128000)))
+            I(ob + 0x14, r.choice([0, 2, 3, 0x22, r.randrange(1 << 16)]))
+            I(ob + 0x34, r.choice([0, 1, 50, 30000, r.randrange(1, 500)]))
+            I(ob + 0x50, r.randrange(-100, 300))
+            I(ob + 0x64, r.choice([0, 0, 0, 10]))
         # live projectiles/blasts (table 0x1186560, 32 slots of 0x32 bytes, filled by 0x46B230)
         for k in range(32):
             e = 0x1186560 + k * 0x32
@@ -131,6 +160,13 @@ def assets(r):
             mu.mem_write(0x1C6EA80 + o + 0x9C, struct.pack('<i', r.randrange(0, 5)))
         for o in (0, 0x20E):  # positions inside the map
             mu.mem_write(0x1C6EA80 + o, struct.pack('<fff', r.uniform(2000, 128000), r.uniform(-2000, 2000), r.uniform(2000, 128000)))
+        if n and r.random() < 0.5:  # put some of them close to player 1
+            px, pz = struct.unpack('<f4xf', bytes(mu.mem_read(0x1C6EA80, 12)))
+            for k in range(min(n, 5)):
+                ob = struct.unpack('<I', bytes(mu.mem_read(0x1BC07A0 + 4 * k, 4)))[0]
+                sp = r.choice([350, 3000])  # within 350, |x| < 400 holds in any facing (auto-aim's cone)
+                mu.mem_write(ob, struct.pack('<f', px + r.uniform(-sp, sp)))
+                mu.mem_write(ob + 8, struct.pack('<f', pz + r.uniform(-sp, sp)))
 
 
 def params_of(proto):

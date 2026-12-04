@@ -25,14 +25,8 @@
 #define _DAT_00487880 GVAR(int, 0x487880)
 #define DAT_00487888 GVAR(uint8_t, 0x487888)
 #define _DAT_00487888 GVAR(int, 0x487888)
-#define DAT_00487890 GVAR(uint8_t, 0x487890)
-#define _DAT_00487890 GVAR(int, 0x487890)
-#define DAT_00487898 GVAR(uint8_t, 0x487898)
-#define _DAT_00487898 GVAR(int, 0x487898)
 #define DAT_004878a0 GVAR(uint8_t, 0x4878A0)
 #define _DAT_004878a0 GVAR(int, 0x4878A0)
-#define DAT_004878a8 GVAR(uint8_t, 0x4878A8)
-#define _DAT_004878a8 GVAR(int, 0x4878A8)
 #define DAT_00487908 GVAR(uint8_t, 0x487908)
 #define _DAT_00487908 GVAR(int, 0x487908)
 #define DAT_0048790c GVAR(uint8_t, 0x48790C)
@@ -159,12 +153,6 @@
 #define _DAT_01186540 GVAR(int, 0x1186540)
 #define DAT_01186584 GVAR(int, 0x1186584)
 #define _DAT_01186584 GVAR(int, 0x1186584)
-#define DAT_01186ba8 GVAR(int16_t, 0x1186BA8)
-#define _DAT_01186ba8 GVAR(int, 0x1186BA8)
-#define DAT_01186baa GVAR(uint8_t, 0x1186BAA)
-#define _DAT_01186baa GVAR(int, 0x1186BAA)
-#define DAT_01186bac GVAR(uint8_t, 0x1186BAC)
-#define _DAT_01186bac GVAR(int, 0x1186BAC)
 #define DAT_011a9be0 GVAR(int, 0x11A9BE0)
 #define _DAT_011a9be0 GVAR(int, 0x11A9BE0)
 #define DAT_011aa3e0 GVAR(uint16_t, 0x11AA3E0)
@@ -439,7 +427,7 @@
 #define g_scriptPC_ GVAR(int16_t *, 0x1B358CC)
 
 #undef FUN_00405540
-#define FUN_00405540 ((void (__cdecl *)(float *, int))0x405540)
+#define FUN_00405540 ((void (__cdecl *)(float *, float))0x405540)
 #undef FUN_0040e1e0
 #define FUN_0040e1e0 ((void (__cdecl *)(float, float))0x40E1E0)
 #undef FUN_0040e510
@@ -1066,7 +1054,6 @@ void __cdecl game_UpdatePlayers_dc(void)
   undefined4 *puVar29;
   undefined4 *puVar30;
   float fVar31;
-  float hv_[3];
   float fVar32;
   float local_2c;
   float local_28;
@@ -2035,8 +2022,7 @@ LAB_0042052b:
 switchD_0042058c_caseD_0:
         MOV4(fVar31, *pfVar1);
         fVar32 = *(float *)((int)&DAT_01c6ea88 + iVar20) - _DAT_00487868;
-        MOV4(hv_[0], fVar31); MOV4(hv_[1], pfVar1[1]); hv_[2] = fVar32;
-        uVar15 = map_GetHeightByte(hv_);
+        uVar15 = map_GetHeightByte((float *)&stack0xffffff7c);
         switch(uVar15 & 0xf) {
         case 0:
           goto switchD_0042066c_caseD_0;
@@ -2071,8 +2057,7 @@ switchD_0042066c_caseD_0:
         }
         MOV4(fVar31, *pfVar1);
         fVar32 = *(float *)((int)&DAT_01c6ea88 + iVar20) - _DAT_004879fc;
-        MOV4(hv_[0], fVar31); MOV4(hv_[1], pfVar1[1]); hv_[2] = fVar32;
-        uVar15 = map_GetHeightByte(hv_);
+        uVar15 = map_GetHeightByte((float *)&stack0xffffff7c);
         switch(uVar15 & 0xf) {
         case 0:
           goto switchD_00420766_caseD_0;
@@ -2107,8 +2092,7 @@ switchD_00420766_caseD_0:
         }
         fVar32 = *pfVar1 - _DAT_004879fc;
         MOV4(fVar31, *(float *)((int)&DAT_01c6ea88 + iVar20));
-        hv_[0] = fVar32; MOV4(hv_[1], pfVar1[1]); MOV4(hv_[2], fVar31);
-        uVar15 = map_GetHeightByte(hv_);
+        uVar15 = map_GetHeightByte((float *)&stack0xffffff7c);
         switch(uVar15 & 0xf) {
         case 0:
           goto switchD_0042085e_caseD_0;
@@ -2143,8 +2127,7 @@ switchD_0042085e_caseD_0:
         }
         fVar32 = *pfVar1 - _DAT_00487868;
         MOV4(fVar31, *(float *)((int)&DAT_01c6ea88 + iVar20));
-        hv_[0] = fVar32; MOV4(hv_[1], pfVar1[1]); MOV4(hv_[2], fVar31);
-        uVar15 = map_GetHeightByte(hv_);
+        uVar15 = map_GetHeightByte((float *)&stack0xffffff7c);
         switch(uVar15 & 0xf) {
         case 0:
           goto switchD_00420956_caseD_0;
@@ -2294,7 +2277,7 @@ switchD_00420aa6_caseD_1:
                *(undefined4 *)((int)&DAT_01c6eaa8 + iVar16);
           *(undefined4 *)((int)&GVAR(float, 0x1C6EAA0) + iVar16) =
                *(undefined4 *)((int)&DAT_01c6eaac + iVar16);
-          FUN_00405540(pfVar1,-1);
+          FUN_00405540(pfVar1,-NAN);
           MOV4(uVar27, DAT_01d0efe4);
           MOV4(*(int *)((uint16_t *)&DAT_01c6eab0 + iVar20 * 0x107), DAT_01d0efe0);
           MOV4((&DAT_01c6eab4)[iVar20 * 0x107], uVar27);
@@ -2357,7 +2340,7 @@ switchD_00420aa6_caseD_1:
           MOV4(GVAR(float, 0x1C6ECA6), DAT_01c6ecb2);
           MOV4(GVAR(float, 0x1C6ECAA), DAT_01c6ecb6);
           MOV4(GVAR(float, 0x1C6ECAE), DAT_01c6ecba);
-          FUN_00405540(&DAT_01c6eaa4,-1);
+          FUN_00405540(&DAT_01c6eaa4,-NAN);
           MOV4(_DAT_01c6eab0, DAT_01d0efe0);
           MOV4(DAT_01c6eab4, DAT_01d0efe4);
           DAT_01c6eaa4 = 0.0;
@@ -4848,187 +4831,3 @@ undefined4 fn_0040eda0(undefined4 *param_1,undefined4 *param_2)
 #undef _DAT_01e1a37c
 #define DAT_01e1a37c GVAR(int, 0x1E1A37C)
 #define _DAT_01e1a37c GVAR(int, 0x1E1A37C)
-#undef DAT_00487890
-#undef _DAT_00487890
-#define DAT_00487890 GVAR(float, 0x487890)
-#define _DAT_00487890 GVAR(float, 0x487890)
-#undef DAT_00487898
-#undef _DAT_00487898
-#define DAT_00487898 GVAR(double, 0x487898)
-#define _DAT_00487898 GVAR(double, 0x487898)
-#undef DAT_004878a0
-#undef _DAT_004878a0
-#define DAT_004878a0 GVAR(float, 0x4878A0)
-#define _DAT_004878a0 GVAR(float, 0x4878A0)
-#undef DAT_004878a8
-#undef _DAT_004878a8
-#define DAT_004878a8 GVAR(double, 0x4878A8)
-#define _DAT_004878a8 GVAR(double, 0x4878A8)
-#undef DAT_005465ac
-#undef _DAT_005465ac
-#define DAT_005465ac GVAR(uint8_t, 0x5465AC)
-#define _DAT_005465ac GVAR(uint8_t, 0x5465AC)
-#undef DAT_01186540
-#undef _DAT_01186540
-#define DAT_01186540 GVAR(int, 0x1186540)
-#define _DAT_01186540 GVAR(int, 0x1186540)
-#undef DAT_01186ba8
-#undef _DAT_01186ba8
-#define DAT_01186ba8 GVAR(int16_t, 0x1186BA8)
-#define _DAT_01186ba8 GVAR(int16_t, 0x1186BA8)
-#undef DAT_01186baa
-#undef _DAT_01186baa
-#define DAT_01186baa GVAR(int16_t, 0x1186BAA)
-#define _DAT_01186baa GVAR(int16_t, 0x1186BAA)
-#undef DAT_01186bac
-#undef _DAT_01186bac
-#define DAT_01186bac GVAR(int16_t, 0x1186BAC)
-#define _DAT_01186bac GVAR(int16_t, 0x1186BAC)
-#undef DAT_01bc888c
-#undef _DAT_01bc888c
-#define DAT_01bc888c GVAR(int, 0x1BC888C)
-#define _DAT_01bc888c GVAR(int, 0x1BC888C)
-/* 0x41AC40 FUN_0041ac40 */
-void fn_0041ac40(int param_1,short *param_2)
-
-{
-  uint8_t frame_20[24]; /* local_20, local_1c, local_18, local_14, local_10, local_c: contiguous, as on the original stack */
-  uint8_t frame_38[4]; /* local_38, local_36: contiguous, as on the original stack */
-  float *pfVar1;
-  int iVar2;
-  int iVar3;
-  double fVar4;
-  undefined8 local_30;
-  undefined4 local_28;
-  undefined4 uStack_24;
-  
-  MOV4(iVar3, DAT_01bc888c);
-  if (DAT_005465ac != '\0') {
-    iVar3 = 0x10;
-    FUN_0041a420(param_1);
-    FUN_00432010();
-  }
-  iVar2 = param_1 * 0x20e;
-  MOV4((*(float *)(frame_20 + 12)), *(float *)((int)&DAT_01c6ea80 + iVar2));
-  MOV4((*(float *)(frame_20 + 20)), *(float *)((int)&DAT_01c6ea88 + iVar2));
-  (*(float *)(frame_20 + 16)) = *(float *)((int)&DAT_01c6ea84 + iVar2) - _DAT_00487890;
-  if ((DAT_01bc888c != 0) && (*(int *)((int)&DAT_01c6eb68 + iVar2) != 0)) {
-    DAT_01186540 = -1;
-    iVar2 = 0;
-    local_28 = 0;
-    MOV4(DAT_01186ba8, *param_2);
-    uStack_24 = 0x40bf4000;
-    MOV4(_DAT_01186baa, param_2[1]);
-    MOV4(_DAT_01186bac, param_2[2]);
-    if (0 < iVar3) {
-      do {
-        pfVar1 = (float *)(&DAT_01bc07a0)[iVar2];
-        if (DAT_005465ac == '\0') {
-          if (((pfVar1[0xd] != 0.0) && (((uint)F2U(pfVar1[5]) & 2) != 0)) &&
-             (0xf < (int)(&DAT_01b47920)[iVar2])) {
-            MOV4((*(float *)(frame_20 + 0)), *pfVar1);
-            (*(float *)(frame_20 + 4)) = FILD((int)F2U(pfVar1[0x14])) + pfVar1[1];
-            MOV4((*(float *)(frame_20 + 8)), pfVar1[2]);
-            fVar4 = vec_DistXZ(((float *)(frame_20 + 12)),((float *)(frame_20 + 0)));
-            local_30 = (double)fVar4;
-            if (fVar4 < (double)(double)CONCAT44(uStack_24,local_28)) {
-              vec_AnglesTo(((float *)(frame_20 + 12)),((float *)(frame_20 + 0)),((short *)(frame_38 + 0)));
-              (*(float *)(frame_20 + 0)) = (*(float *)(frame_20 + 0)) - (*(float *)(frame_20 + 12));
-              (*(float *)(frame_20 + 8)) = (*(float *)(frame_20 + 8)) - (*(float *)(frame_20 + 20));
-              vec_RotateY(((float *)(frame_20 + 0)),-param_2[1]);
-              if ((ABS((*(float *)(frame_20 + 0))) < FILD(_DAT_00487898)) && (_DAT_004878a0 <= (*(float *)(frame_20 + 8)))) {
-                local_28 = (undefined4)local_30;
-                MOV4(uStack_24, (*(uint32_t *)((uint8_t *)&local_30 + 4)));
-                MOV4(DAT_01186540, iVar2);
-                if (DAT_005465ac == '\0') {
-                  MOV4(DAT_01186540, (&DAT_01b47920)[iVar2]);
-                }
-                if (2000 < (*(short *)(frame_38 + 0))) {
-                  (*(short *)(frame_38 + 0)) = 2000;
-                }
-                if ((*(short *)(frame_38 + 0)) < -2000) {
-                  (*(short *)(frame_38 + 0)) = -2000;
-                }
-LAB_0041af4d:
-                MOV4(_DAT_01186baa, (*(short *)(frame_38 + 2)));
-                _DAT_01186bac = (*(short *)(frame_38 + 2)) - param_2[1];
-                MOV4(DAT_01186ba8, (*(short *)(frame_38 + 0)));
-              }
-            }
-          }
-        }
-        else if ((pfVar1[0xd] != 0.0) && (((uint)F2U(pfVar1[5]) & 2) != 0)) {
-          MOV4((*(float *)(frame_20 + 0)), *pfVar1);
-          (*(float *)(frame_20 + 4)) = FILD((int)F2U(pfVar1[0x14])) + pfVar1[1];
-          MOV4((*(float *)(frame_20 + 8)), pfVar1[2]);
-          fVar4 = vec_DistXZ(((float *)(frame_20 + 12)),((float *)(frame_20 + 0)));
-          local_30 = (double)fVar4;
-          if (fVar4 < (double)(double)CONCAT44(uStack_24,local_28)) {
-            vec_AnglesTo(((float *)(frame_20 + 12)),((float *)(frame_20 + 0)),((short *)(frame_38 + 0)));
-            (*(float *)(frame_20 + 0)) = (*(float *)(frame_20 + 0)) - (*(float *)(frame_20 + 12));
-            (*(float *)(frame_20 + 8)) = (*(float *)(frame_20 + 8)) - (*(float *)(frame_20 + 20));
-            vec_RotateY(((float *)(frame_20 + 0)),-param_2[1]);
-            if ((ABS((*(float *)(frame_20 + 0))) < FILD(_DAT_004878a8)) && (_DAT_004878a0 <= (*(float *)(frame_20 + 8)))) {
-              MOV4(uStack_24, (*(uint32_t *)((uint8_t *)&local_30 + 4)));
-              local_28 = (undefined4)local_30;
-              MOV4(DAT_01186540, iVar2);
-              if (DAT_005465ac == '\0') {
-                MOV4(DAT_01186540, (&DAT_01b47920)[iVar2]);
-              }
-              if (0xdac < (*(short *)(frame_38 + 0))) {
-                (*(short *)(frame_38 + 0)) = 0xdac;
-              }
-              if ((*(short *)(frame_38 + 0)) < -0xdac) {
-                (*(short *)(frame_38 + 0)) = -0xdac;
-              }
-              goto LAB_0041af4d;
-            }
-          }
-        }
-        iVar2 = iVar2 + 1;
-      } while (iVar2 < iVar3);
-    }
-  }
-  return;
-}
-
-#undef DAT_00487890
-#undef _DAT_00487890
-#define DAT_00487890 GVAR(uint8_t, 0x487890)
-#define _DAT_00487890 GVAR(int, 0x487890)
-#undef DAT_00487898
-#undef _DAT_00487898
-#define DAT_00487898 GVAR(uint8_t, 0x487898)
-#define _DAT_00487898 GVAR(int, 0x487898)
-#undef DAT_004878a0
-#undef _DAT_004878a0
-#define DAT_004878a0 GVAR(uint8_t, 0x4878A0)
-#define _DAT_004878a0 GVAR(int, 0x4878A0)
-#undef DAT_004878a8
-#undef _DAT_004878a8
-#define DAT_004878a8 GVAR(uint8_t, 0x4878A8)
-#define _DAT_004878a8 GVAR(int, 0x4878A8)
-#undef DAT_005465ac
-#undef _DAT_005465ac
-#define DAT_005465ac GVAR(char, 0x5465AC)
-#define _DAT_005465ac GVAR(int, 0x5465AC)
-#undef DAT_01186540
-#undef _DAT_01186540
-#define DAT_01186540 GVAR(int, 0x1186540)
-#define _DAT_01186540 GVAR(int, 0x1186540)
-#undef DAT_01186ba8
-#undef _DAT_01186ba8
-#define DAT_01186ba8 GVAR(int16_t, 0x1186BA8)
-#define _DAT_01186ba8 GVAR(int, 0x1186BA8)
-#undef DAT_01186baa
-#undef _DAT_01186baa
-#define DAT_01186baa GVAR(uint8_t, 0x1186BAA)
-#define _DAT_01186baa GVAR(int, 0x1186BAA)
-#undef DAT_01186bac
-#undef _DAT_01186bac
-#define DAT_01186bac GVAR(uint8_t, 0x1186BAC)
-#define _DAT_01186bac GVAR(int, 0x1186BAC)
-#undef DAT_01bc888c
-#undef _DAT_01bc888c
-#define DAT_01bc888c GVAR(int, 0x1BC888C)
-#define _DAT_01bc888c GVAR(int, 0x1BC888C)
