@@ -11,6 +11,7 @@
 #include "hook.h"
 #include "log.h"
 #include "test.h"
+#include "crash.h"
 
 #ifndef INV_BUILD_ID
 #define INV_BUILD_ID "local"
@@ -138,6 +139,7 @@ static void startup(HMODULE self)
     if (ini_int("log", "enabled", 1))
         log_open(logpath);
     log_printf("Invaluable hook DLL, build %s", g_buildTagPtr + 17);
+    crash_init(self);
 
     if (!game_is_expected()) {
         log_printf("Not the expected go_start.exe (1999-04-27 build). No patches or hooks applied.");

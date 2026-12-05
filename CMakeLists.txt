@@ -13,6 +13,7 @@ add_library(invaluable SHARED
     src/hook/smack_proxy.c
     src/hook/test.c
     src/hook/probes.c
+    src/hook/crash.c
     src/hooks_table.c
     src/game/fe_hiscore.c
     src/game/core_math.c
