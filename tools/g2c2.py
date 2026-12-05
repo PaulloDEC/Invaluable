@@ -149,7 +149,9 @@ def fix_stack_arrays(body):
             else:
                 body = re.sub(r'&' + n + r'\b', '((%s *)(%s + %d))' % (decl[n], arr, off[start] - off[n]), body)
                 body = re.sub(r'\b' + n + r'\b', '(*(%s *)(%s + %d))' % (decl[n], arr, off[start] - off[n]), body)
-        body = body.replace('\n{\n', '\n{\n  uint8_t %s[%d]; /* %s: contiguous, as on the original stack */\n' % (arr, size, ', '.join(run)), 1)
+        # + 12 spare bytes: callees write more than Ghidra declared (vec_AnglesTo always writes 3 shorts
+        # where only 2 were read; a vector where 2 floats were); in the original that is unused stack
+        body = body.replace('\n{\n', '\n{\n  uint8_t %s[%d + 12]; /* %s: contiguous, as on the original stack */\n' % (arr, size, ', '.join(run)), 1)
     return body
 
 

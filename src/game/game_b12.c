@@ -694,7 +694,7 @@ void fn_004302c0(float *param_1)
 
 {
   uint8_t frame_18[16]; /* local_18, local_14, local_10, local_c: contiguous, as on the original stack */
-  uint8_t frame_20[4]; /* local_20, local_1e: contiguous, as on the original stack */
+  uint8_t frame_20[4 + 12]; /* local_20, local_1e: contiguous, as on the original stack */
   int iVar1;
   float *pfVar2;
   int iVar3;
@@ -1538,7 +1538,7 @@ void obj_SetAnimation_dc(int param_1,int param_2)
 int ang_TurnTowards_dc(float *param_1,float *param_2,short *param_3,short param_4,int param_5)
 
 {
-  uint8_t frame_8[4]; /* local_8, local_6: contiguous, as on the original stack */
+  uint8_t frame_8[4 + 12]; /* local_8, local_6: contiguous, as on the original stack */
   short sVar1;
   uint uVar2;
   

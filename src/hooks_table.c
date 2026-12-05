@@ -18,7 +18,7 @@ void fn_0046e6a0();
 void fn_004372b0();
 void fn_004374c0();
 void fn_00437830();
-void fn_004338d0();
+int fn_004338d0();
 void fn_00439810();
 void fn_00439e30();
 void fn_0043b830();

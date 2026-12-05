@@ -20,4 +20,8 @@ in_func('0x434FB0', 'local_28 = (undefined4 *)(fVar6 - pfVar7[2]);', 'dz_ = fVar
 in_func('0x434FB0', 'if (((uint)local_28 & 0x80000000) != 0) {', 'if ((F2U(dz_) & 0x80000000) != 0) {')
 in_func('0x434FB0', 'local_28 = (undefined4 *)ABS(FCAST(local_28));', 'dz_ = ABS(dz_);')
 in_func('0x434FB0', '(FCAST(local_28) < fVar9)', '(dz_ < fVar9)')
+# 0x4338D0 returns the absolute angle difference in eax (callers: cmp eax, 2000); Ghidra typed it void
+in_func('0x4338D0', 'void __cdecl fn_004338d0(int param_1)', 'int __cdecl fn_004338d0(int param_1)')
+in_func('0x4338D0', '      return;\n    }', '      return (int)((uVar1 ^ uVar2) - uVar2);\n    }')
+in_func('0x4338D0', '  }\n  return;', '  }\n  return (int)((uVar1 ^ uVar2) - uVar2);')
 open(p, 'w').write(s)

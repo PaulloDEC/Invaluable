@@ -21,6 +21,7 @@ sys.argv, ARGV = [sys.argv[0], 'none'], sys.argv
 os.environ['SCR_ELF'] = os.environ.get('FN_ELF', '/tmp/ctest/fn.elf')
 import check_scr as cs  # noqa: E402  (loads the ELF, sets up the emulator and the random state)
 from emu import mu, call, RET, SCR  # noqa: E402
+from unicorn.x86_const import UC_X86_REG_EBX, UC_X86_REG_ESI, UC_X86_REG_EDI, UC_X86_REG_EBP  # noqa: E402
 from unicorn.x86_const import UC_X86_REG_EIP, UC_X86_REG_FP0, UC_X86_REG_FPSW, UC_X86_REG_FPTAG, UC_X86_REG_FPCW  # noqa: E402
 FPCW = int(os.environ.get('FN_FPCW', '0x37F'), 16)  # x87 control word: 0x27F = 53-bit, 0x07F = 24-bit (as the game runs)
 
@@ -328,6 +329,9 @@ def run(addr, args, ret):
                     dep = (8 - (uc.reg_read(UC_X86_REG_FPSW) >> 11 & 7)) & 7
                     print('   call %#x args %s%s x87depth %d eax %#x' % (a, ' '.join('%#x' % v for v in av), ex, dep, uc.reg_read(UC_X86_REG_EAX)))
             hk2 = mu.hook_add(UC_HOOK_CODE, cc)
+        saved = [(rg, 0x5EED0000 + k * 0x111) for k, rg in enumerate((UC_X86_REG_EBX, UC_X86_REG_ESI, UC_X86_REG_EDI, UC_X86_REG_EBP))]
+        for rg, v in saved:  # callee-saved registers must come back unchanged
+            mu.reg_write(rg, v)
         try:
             eax = call(addr, *raw)
         finally:
@@ -336,6 +340,9 @@ def run(addr, args, ret):
                     mu.hook_del(h)
         if mu.reg_read(UC_X86_REG_EIP) != RET:
             return ('ERR', 'did not finish (eip %#x)' % mu.reg_read(UC_X86_REG_EIP))
+        bad = [n for (rg, v), n in zip(saved, ('ebx', 'esi', 'edi', 'ebp')) if mu.reg_read(rg) != v]
+        if bad:  # e.g. a stack array too small for what a callee writes, overwriting the saved ebp
+            return ('ERR', 'callee-saved register(s) changed: %s' % ' '.join(bad))
         st0 = None
         if ret in ('float', 'float10', 'double'):
             st0 = mu.reg_read(UC_X86_REG_FP0)

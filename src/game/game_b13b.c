@@ -849,7 +849,7 @@ void __cdecl
 fn_0046b030(float *param_1,float *param_2,undefined4 param_3,undefined4 param_4,int param_5)
 
 {
-  uint8_t frame_8c[100]; /* local_8c, local_88, local_84, local_80, local_7c, local_78, local_74, local_70, local_6c, local_68, local_64, local_60, local_5c, local_58, local_54, local_50, local_4c, local_48, local_44, local_40, local_3c, local_38, local_34, local_30, local_2c: contiguous, as on the original stack */
+  uint8_t frame_8c[100 + 12]; /* local_8c, local_88, local_84, local_80, local_7c, local_78, local_74, local_70, local_6c, local_68, local_64, local_60, local_5c, local_58, local_54, local_50, local_4c, local_48, local_44, local_40, local_3c, local_38, local_34, local_30, local_2c: contiguous, as on the original stack */
   int iVar1;
   undefined4 local_18;
   undefined1 local_8;
@@ -914,7 +914,7 @@ void __cdecl
 fn_0046e6a0(float *param_1,ushort *param_2,float param_3,undefined4 param_4,undefined4 param_5)
 
 {
-  uint8_t frame_98[112]; /* local_98, local_94, local_90, local_8c, local_88, local_84, local_80, local_7c, local_78, local_74, local_70, local_6c, local_68, local_64, local_60, local_5c, local_58, local_54, local_50, local_4c, local_48, local_44, local_40, local_3c, local_38, local_34, local_30, local_2c: contiguous, as on the original stack */
+  uint8_t frame_98[112 + 12]; /* local_98, local_94, local_90, local_8c, local_88, local_84, local_80, local_7c, local_78, local_74, local_70, local_6c, local_68, local_64, local_60, local_5c, local_58, local_54, local_50, local_4c, local_48, local_44, local_40, local_3c, local_38, local_34, local_30, local_2c: contiguous, as on the original stack */
   undefined1 local_8;
   undefined1 local_7;
   
@@ -1011,7 +1011,7 @@ fn_0046e6a0(float *param_1,ushort *param_2,float param_3,undefined4 param_4,unde
 void __cdecl fn_004372b0(void)
 
 {
-  uint8_t frame_c[12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
+  uint8_t frame_c[12 + 12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
   float fVar1;
   float fVar2;
   uint uVar3;
@@ -1154,7 +1154,7 @@ void __cdecl fn_004372b0(void)
 void __cdecl fn_004374c0(void)
 
 {
-  uint8_t frame_14[6]; /* local_14, local_12, local_10: contiguous, as on the original stack */
+  uint8_t frame_14[6 + 12]; /* local_14, local_12, local_10: contiguous, as on the original stack */
   float fVar1;
   bool bVar2;
   float fVar3;
@@ -1331,7 +1331,7 @@ LAB_004375d1:
 void __cdecl fn_00437830(void)
 
 {
-  uint8_t frame_c[12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
+  uint8_t frame_c[12 + 12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
   float fVar1;
   float fVar2;
   float fVar3;
@@ -1455,10 +1455,10 @@ LAB_00437ae1:
 #define DAT_01bb6e44 GVAR(int, 0x1BB6E44)
 #define _DAT_01bb6e44 GVAR(int, 0x1BB6E44)
 /* 0x4338D0 FUN_004338d0 */
-void __cdecl fn_004338d0(int param_1)
+int __cdecl fn_004338d0(int param_1)
 
 {
-  uint8_t frame_8[4]; /* local_8, local_6: contiguous, as on the original stack */
+  uint8_t frame_8[4 + 12]; /* local_8, local_6: contiguous, as on the original stack */
   uint uVar1;
   uint uVar2;
   
@@ -1468,11 +1468,11 @@ void __cdecl fn_004338d0(int param_1)
   if ((*(int *)(DAT_01b358c0 + 0x140) != 0) && (param_1 != 0)) {
     if (((int)((uVar1 ^ uVar2) - uVar2) <= *(int *)(DAT_01b358c0 + 0x140)) && (param_1 != 2)) {
       MOV4(*(short *)(DAT_01bb6e44 + 0xbe), *(short *)((int)DAT_01b89154 + 0x1a));
-      return;
+      return (int)((uVar1 ^ uVar2) - uVar2);
     }
     MOV4(*(short *)(DAT_01bb6e44 + 0xbe), (*(short *)(frame_8 + 2)));
   }
-  return;
+  return (int)((uVar1 ^ uVar2) - uVar2);
 }
 
 #undef DAT_01b358c0
@@ -1693,7 +1693,7 @@ void __cdecl fn_00439810(void)
 void __cdecl fn_00439e30(undefined4 param_1)
 
 {
-  uint8_t frame_8[4]; /* local_8, local_6: contiguous, as on the original stack */
+  uint8_t frame_8[4 + 12]; /* local_8, local_6: contiguous, as on the original stack */
   uint uVar1;
   int iVar2;
   uint uVar3;
@@ -1839,8 +1839,8 @@ LAB_0043b925:
 void __cdecl fn_00437b10(void)
 
 {
-  uint8_t frame_c[12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
-  uint8_t frame_14[4]; /* local_14, sStack_12: contiguous, as on the original stack */
+  uint8_t frame_c[12 + 12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
+  uint8_t frame_14[4 + 12]; /* local_14, sStack_12: contiguous, as on the original stack */
   short sVar1;
   float fVar2;
   int iVar3;
@@ -2066,8 +2066,8 @@ LAB_00437e78:
 void __cdecl fn_004384a0(void)
 
 {
-  uint8_t frame_c[12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
-  uint8_t frame_14[4]; /* local_14, local_12: contiguous, as on the original stack */
+  uint8_t frame_c[12 + 12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
+  uint8_t frame_14[4 + 12]; /* local_14, local_12: contiguous, as on the original stack */
   short sVar1;
   float fVar2;
   float *pfVar3;
@@ -2294,7 +2294,7 @@ LAB_00438873:
 void __cdecl fn_00438a90(void)
 
 {
-  uint8_t frame_8[4]; /* local_8, local_6: contiguous, as on the original stack */
+  uint8_t frame_8[4 + 12]; /* local_8, local_6: contiguous, as on the original stack */
   short sVar1;
   float fVar2;
   float *pfVar3;
@@ -2562,8 +2562,8 @@ void __cdecl fn_00432c30(int param_1)
 void __cdecl fn_004382f0(void)
 
 {
-  uint8_t frame_c[12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
-  uint8_t frame_14[4]; /* local_14, local_12: contiguous, as on the original stack */
+  uint8_t frame_c[12 + 12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
+  uint8_t frame_14[4 + 12]; /* local_14, local_12: contiguous, as on the original stack */
   undefined *puVar1;
   short sVar2;
   float *pfVar3;
@@ -2702,8 +2702,8 @@ void __cdecl fn_004382f0(void)
 void __cdecl fn_00438ea0(void)
 
 {
-  uint8_t frame_c[12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
-  uint8_t frame_14[6]; /* local_14, local_12, local_10: contiguous, as on the original stack */
+  uint8_t frame_c[12 + 12]; /* local_c, local_8, local_4: contiguous, as on the original stack */
+  uint8_t frame_14[6 + 12]; /* local_14, local_12, local_10: contiguous, as on the original stack */
   int iVar1;
   float local_18;
   
@@ -2843,7 +2843,7 @@ void __cdecl fn_00438ea0(void)
 int __cdecl fn_00433370(float *param_1)
 
 {
-  uint8_t frame_8[4]; /* local_8, local_6: contiguous, as on the original stack */
+  uint8_t frame_8[4 + 12]; /* local_8, local_6: contiguous, as on the original stack */
   int iVar1;
   int iVar2;
   int iVar3;
@@ -3162,10 +3162,10 @@ void __cdecl fn_0043d750(void)
 void __cdecl fn_00468dd0(void)
 
 {
-  uint8_t frame_24[36]; /* fStack_24, fStack_20, fStack_1c, fStack_18, fStack_14, fStack_10, fStack_c, fStack_8, uStack_4: contiguous, as on the original stack */
-  uint8_t frame_2c[4]; /* uStack_2c, uStack_2a: contiguous, as on the original stack */
-  uint8_t frame_34[4]; /* uStack_34, uStack_32: contiguous, as on the original stack */
-  uint8_t frame_3c[4]; /* uStack_3c, uStack_3a: contiguous, as on the original stack */
+  uint8_t frame_24[36 + 12]; /* fStack_24, fStack_20, fStack_1c, fStack_18, fStack_14, fStack_10, fStack_c, fStack_8, uStack_4: contiguous, as on the original stack */
+  uint8_t frame_2c[4 + 12]; /* uStack_2c, uStack_2a: contiguous, as on the original stack */
+  uint8_t frame_34[4 + 12]; /* uStack_34, uStack_32: contiguous, as on the original stack */
+  uint8_t frame_3c[4 + 12]; /* uStack_3c, uStack_3a: contiguous, as on the original stack */
   short *psVar1;
   bool bVar2;
   ushort uVar3;
@@ -4213,9 +4213,9 @@ switchD_0046a4ed_caseD_1:
 void __cdecl fn_00466070(float *param_1,float param_2,float param_3,float *param_4)
 
 {
-  uint8_t frame_30[48]; /* local_30, local_2c, local_28, local_24, local_20, local_1c, local_18, local_14, local_10, local_c, local_8, local_4: contiguous, as on the original stack */
-  uint8_t frame_38[6]; /* local_38, local_34: contiguous, as on the original stack */
-  uint8_t frame_40[6]; /* local_40, local_3c: contiguous, as on the original stack */
+  uint8_t frame_30[48 + 12]; /* local_30, local_2c, local_28, local_24, local_20, local_1c, local_18, local_14, local_10, local_c, local_8, local_4: contiguous, as on the original stack */
+  uint8_t frame_38[6 + 12]; /* local_38, local_34: contiguous, as on the original stack */
+  uint8_t frame_40[6 + 12]; /* local_40, local_3c: contiguous, as on the original stack */
   ushort uVar1;
   undefined *puVar2;
   uint uVar3;
