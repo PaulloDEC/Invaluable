@@ -33,13 +33,13 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x404F60,51,core,vec_DistXZ,verified,,,9,0,,,
 0x404FA0,286,core,vec_StepTowards,verified,,,3,0,,,
 0x4050C0,123,core,ang_StepTowards,verified,,,1,0,,,
-0x405140,1013,core,FUN_00405140,unknown,,,2,0,,,
-0x405540,778,core,FUN_00405540,unknown,,,4,2,,,
-0x405850,98,core,FUN_00405850,unknown,,,3,0,,,
+0x405140,1013,core,FUN_00405140,hooked,,,2,0,,,
+0x405540,778,core,FUN_00405540,hooked,,,4,2,,,stage 14 b2: camera path: picks the cam.dta node (nearest when -1) and sets up the path state
+0x405850,98,core,FUN_00405850,hooked,,,3,0,,,
 0x4058C0,20,core,FUN_004058c0,unknown,,,1,0,,,
-0x4058E0,1709,core,FUN_004058e0,unknown,,,1,4,,,
-0x405F90,382,core,FUN_00405f90,unknown,,,1,2,,,
-0x406110,3916,core,FUN_00406110,unknown,,,2,11,,,
+0x4058E0,1709,core,FUN_004058e0,hooked,,,1,4,,,
+0x405F90,382,core,FUN_00405f90,hooked,,,1,2,,,
+0x406110,3916,core,FUN_00406110,hooked,,,2,11,,,stage 14 b2: camera path update (cam.dta at 0x1BC3C60)
 0x407060,2251,core,dd_ErrorString,named,,,7,2,,DDERR_ALREADYINITIALIZED | DDERR_CANNOTATTACHSURFACE | DDERR_CANNOTDETACHSURFACE | DDERR_CURRENTLYNOTAVAIL,[sure] table of DDERR_* names
 0x407930,143,core,dd_PixelFormatCallback,named,,codeptr,0,1,,ALPHA PIXELS FOUND | DX6 Pixel Format Found!,"[likely] callback; ""DX6 Pixel Format Found!"""
 0x4079C0,123,core,FUN_004079c0,unknown,,,2,0,,,
@@ -73,7 +73,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x40A340,15,core,pix_ConvertColour,verified,,,1,0,,,
 0x40A350,109,core,dd_Flip,named,,,32,1,,,"[sure] IDirectDrawSurface::Flip (vtable +0x2C), retries on DDERR_SURFACELOST"
 0x40A3C0,61,core,FUN_0040a3c0,unknown,,,1,0,,,
-0x40A400,83,core,FUN_0040a400,unknown,,,1,0,,,
+0x40A400,83,core,FUN_0040a400,decompiled,,,1,0,,,"stage 14 b2: converted, not hooked (DirectInput, platform)"
 0x40A460,207,core,FUN_0040a460,unknown,,,8,0,,,
 0x40A530,81,core,FUN_0040a530,unknown,,,9,0,,,
 0x40A590,207,core,FUN_0040a590,unknown,,,2,0,,,
@@ -286,7 +286,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x41B4C0,303,game,FUN_0041b4c0,named,,,1,3,,,
 0x41B5F0,451,game,FUN_0041b5f0,named,,,1,3,,,
 0x41B7C0,2673,game,FUN_0041b7c0,unknown,,,1,13,,,
-0x41C240,1429,game,FUN_0041c240,unknown,,,2,9,,,
+0x41C240,1429,game,FUN_0041c240,hooked,,,2,9,,,"stage 14 b2: per-frame counters and timers (difficulty -> 0x4A2D5C, game-over count 0x532150)"
 0x41C7E0,51,game,FUN_0041c7e0,verified,,,2,1,,,
 0x41C820,47,game,FUN_0041c820,verified,,,9,1,,,
 0x41C850,2424,game,dbg_SwitchKeys,named,,,2,10,,FRIED DEATH | SWITCH 1 ONB | SWITCH 1 OFF | SWITCH 2 ON,"[guess] ""FRIED DEATH"", ""SWITCH 1 ONB"""
@@ -349,7 +349,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x429B20,481,fe,FUN_00429b20,unknown,,,1,9,,x16\backg.p16 | x16\new3.p16 | x16\decay4.pic,
 0x429D10,1923,fe,FUN_00429d10,unknown,TIME,,1,16,GetTickCount,,
 0x42A4A0,1693,fe,fe_AttractMode,named,,,4,6,,x16\attpic1.p16 | x16\decay4.pic | x16\attpic2.p16 | SCORPIUS,[likely] x16\attpic*.p16
-0x42AB40,665,fe,FUN_0042ab40,unknown,,,1,3,,LEVEL 1 (NOVOCASTRIA) | %s. %dUP.,
+0x42AB40,665,fe,FUN_0042ab40,decompiled,,,1,3,,LEVEL 1 (NOVOCASTRIA) | %s. %dUP.,"stage 14 b2: converted, not hooked (level intro screen, drawing)"
 0x42ADE0,392,fe,fe_SelectLevel,verified,,,1,3,,misc\hiscores.dta | misc\savegame.dta,[guess] steps a 1-10 selection with left/right
 0x42AF70,545,fe,FUN_0042af70,unknown,,,1,3,,LEVEL 1 (NOVOCASTRIA) | %s. %dUP.,
 0x42B1A0,2859,fe,FUN_0042b1a0,unknown,,,1,19,,misc\circmask.dta | X 10 | X 100 | X 500,
@@ -397,7 +397,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x432930,512,lvl,FUN_00432930,verified,,,1,0,,,stage 12 batch 2
 0x432B30,256,lvl,obj_SetAnimation,verified,,,29,0,,,"(obj, anim): sets obj+0x28 and flags from the animation table 0x48D818 stage 12 batch 2"
 0x432C30,395,lvl,FUN_00432c30,decompiled,,,1,0,,,"stage 13 batch 2: converted, not hooked: rarely compared in the emulator stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
-0x432DC0,719,lvl,FUN_00432dc0,decompiled,,,1,8,,,"stage 14: converted, not hooked (differs in the emulator; to settle)"
+0x432DC0,719,lvl,FUN_00432dc0,hooked,,,1,8,,,"stage 14: converted, not hooked (differs in the emulator; to settle)"
 0x433090,562,lvl,FUN_00433090,verified,,,13,1,,,
 0x4332D0,159,lvl,ang_TurnTowards,verified,,,14,1,,,[likely] turns a 16-bit angle toward a target by a step stage 12 batch 2
 0x433370,556,lvl,FUN_00433370,verified,,,1,1,,,"stage 12 batch 2: taken out (demo 20, fails only as a pair)"
@@ -405,7 +405,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x433770,343,lvl,FUN_00433770,verified,,,5,1,,,stage 12 batch 2
 0x4338D0,127,lvl,FUN_004338d0,verified,,,2,1,,,
 0x433950,2586,lvl,FUN_00433950,unknown,,,2,2,,,
-0x434370,793,lvl,FUN_00434370,unknown,,,6,2,,,
+0x434370,793,lvl,FUN_00434370,hooked,,,6,2,,,stage 14 b2: ground/map-cell test (0x1E1A380)
 0x434690,231,lvl,FUN_00434690,verified,,,1,1,,,stage 13 batch 2: hand-written (game_b13_hand.c): target side relative to an object
 0x434780,474,lvl,FUN_00434780,verified,,,9,0,,,stage 12 batch 2
 0x434952,103,lvl,FUN_00434952,unknown,,dataptr,0,0,,,
@@ -444,7 +444,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x439C70,444,lvl,FUN_00439c70,verified,,,1,4,,,
 0x439E30,235,lvl,FUN_00439e30,verified,,,1,1,,,
 0x439F20,560,lvl,FUN_00439f20,verified,,,1,5,,,
-0x43A150,2172,lvl,FUN_0043a150,decompiled,,,6,12,,,"stage 14: converted, not hooked (differs in the emulator; to settle)"
+0x43A150,2172,lvl,FUN_0043a150,hooked,,,6,12,,,"stage 14: converted, not hooked (differs in the emulator; to settle) stage 14 b2: hooked; the emulator differs only where its random tables overflow the 16-bit running total, which reads past the original stack frame"
 0x43AA10,301,lvl,FUN_0043aa10,verified,,,1,3,,,
 0x43AB40,1499,lvl,FUN_0043ab40,verified,,,1,9,,@T J,
 0x43B120,1808,lvl,FUN_0043b120,unknown,,,1,6,,,
@@ -456,7 +456,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x43BB90,872,lvl,FUN_0043bb90,verified,,dataptr,0,10,,,
 0x43BF00,207,lvl,FUN_0043bf00,verified,,dataptr,0,2,,,
 0x43BFD0,374,lvl,FUN_0043bfd0,verified,,dataptr,0,2,,,
-0x43C150,796,lvl,FUN_0043c150,decompiled,,dataptr,0,6,,,"stage 14: converted, not hooked (differs in the emulator; to settle)"
+0x43C150,796,lvl,FUN_0043c150,hooked,,dataptr,0,6,,,"stage 14: converted, not hooked (differs in the emulator; to settle)"
 0x43C470,199,lvl,FUN_0043c470,verified,,dataptr,0,1,,@T J,stage 12 batch 2
 0x43C540,383,lvl,FUN_0043c540,unknown,,dataptr,0,3,,,
 0x43C6C0,79,lvl,FUN_0043c6c0,verified,,dataptr,0,0,,,stage 12 batch 2

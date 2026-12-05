@@ -317,7 +317,7 @@ def fix_float_store(body, access):
     def rep(m):
         ind, g, a, rhs = m.group(1), m.group(2), m.group(3), m.group(4)
         if access.get(a) in ('float', 'double') or '*' in access.get(a, '') or rhs.strip() in flp or a in POINTER_GLOBALS \
-                or is_lvalue(rhs.strip()) \
+                or is_lvalue(rhs.strip()) or rhs.strip() in ('0.0', '-0.0') \
                 or not is_float(rhs) or re.search(r'\((?:u?int|short|char)\)(?!&)', rhs):
             return m.group(0)
         return '%sGVAR(float, 0x%s) = %s;' % (ind, a.lstrip('0').upper(), rhs)
@@ -330,7 +330,14 @@ def fix_float_store(body, access):
         if not (star or idx) or access.get(a, '').replace(' ', '') not in ('undefined4*', 'int*', 'uint*') or not is_float(rhs):
             return m.group(0)
         return '%s((float *)%s)[%s] = %s;' % (ind, g, idx[1:-1] if idx else '0', rhs)
-    return re.sub(r'(?m)^(\s*)(\*?)(_?DAT_([0-9a-f]{8}))(\[[^\]]+\])? = ([^;]+);$', rep2, body)
+    body = re.sub(r'(?m)^(\s*)(\*?)(_?DAT_([0-9a-f]{8}))(\[[^\]]+\])? = ([^;]+);$', rep2, body)
+    def rep3(m):  # (&DAT_x)[i] = f with DAT_x an integer: the float's bits (fstp; stage 14, 0x43C150)
+        ind, lhs, a, rhs = m.groups()
+        if access.get(a) not in ('int', 'uint32_t', None) or not is_float(rhs) or is_lvalue(rhs.strip()) \
+                or re.search(r'\((?:u?int|short|char)\)(?!&)|F2U\(', rhs):
+            return m.group(0)
+        return '%s%s = F2U((float)(%s));' % (ind, lhs, rhs)
+    return re.sub(r'(?m)^(\s*)(\(&_?DAT_([0-9a-f]{8})\)\[[^\]]+\]) = ([^;]+);$', rep3, body)
 
 
 def _toplevel_ops(e):
@@ -366,6 +373,8 @@ def is_lvalue(e):
         return False
     if re.search(r'\b(?!GVAR\b)[A-Za-z_]\w*\s*\(', e):
         return False  # a call
+    if re.search(r'\(\*+\(code(?:_com)? \*+\)', e):
+        return False  # a call through a pointer: (*(code *)p)(...)
     if re.match(r'^\((float|double|u?int|short|ushort|char|byte|bool|undefined\d?)\)', e):
         return False  # a value cast is a conversion, not a copy
     if re.match(r'^\([\w ]+\*+\)', e):
@@ -617,7 +626,10 @@ for addr, name, body, access in funcs:
     # partial access x._offset_size_ (before fix_stack_arrays turns locals into frame_ expressions)
     T = {'1': 'uint8_t', '2': 'uint16_t', '4': 'uint32_t'}
     body = re.sub(r'\b_?DAT_([0-9a-f]{8})\._(\d+)_(\d+)_', lambda m: 'GVAR(%s, 0x%X)' % (T[m.group(3)], int(m.group(1), 16) + int(m.group(2))), body)
-    body = re.sub(r'\b(\w+)\._(\d+)_(\d+)_', lambda m: '(*(%s *)((uint8_t *)&%s + %s))' % (T[m.group(3)], m.group(1), m.group(2)), body)
+    # a piece Ghidra compares with 0 as < 0 is signed (its type is short; 0x432DC0's angle limits)
+    signed = set(re.findall(r'\b(\w+\._\d+_[12]_) <=? 0\b', body))
+    body = re.sub(r'\b(\w+)\._(\d+)_(\d+)_', lambda m: '(*(%s *)((uint8_t *)&%s + %s))' % (
+        T[m.group(3)].lstrip('u') if m.group(0) in signed else T[m.group(3)], m.group(1), m.group(2)), body)
     # string literals Ghidra names s_TEXT_address: the game's own copy
     body = re.sub(r'\bs_\w*?_([0-9a-f]{8})\b', lambda m: '((char *)0x%X)' % int(m.group(1), 16), body)
     body = re.sub(r'\bSQRT\(', 'x87_sqrt(', body)  # fsqrt
@@ -647,6 +659,9 @@ for addr, name, body, access in funcs:
     for a8 in [a for a, t in access.items() if t == 'double']:
         body = re.sub(r'\(float\)_?DAT_%s\b' % a8, '_DAT_%s' % a8, body)
     body = fix_float_casts_nofild(body, 'FCAST' if addr in nofild else 'FILD')
+    # an integer stack slot assigned FCAST(x) (bits seen as a float) holds those bits: plain store
+    # (converting the float back to an integer garbled the angle words in 0x43C150/0x43D5A0; stage 14)
+    body = re.sub(r'(?m)^(\s*\(\*\((?:undefined4|int|uint) \*\)\(frame_\w+ \+ \d+\)\)) = FCAST\(', r'\1 = (', body)
     body = match_filds(addr, body)
     # an integer stack slot assigned FILD(int expression): a plain integer store (the slot holds the
     # integer the original computes; converting through a double overflowed above 0x7FFFFFFF; stage 14)

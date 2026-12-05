@@ -9113,9 +9113,9 @@ void __cdecl fn_0043c150(void)
   (*(float *)(frame_c + 8)) = 212.0;
   vec_RotateX((int)((float *)(frame_c + 0)),*(ushort *)(DAT_01b89154 + 6));
   vec_RotateY(((float *)(frame_c + 0)),*(ushort *)((int)DAT_01b89154 + 0x1a));
-  (&DAT_01b8aed0)[iVar1] = (*(float *)(frame_c + 0)) + *DAT_01b89154;
-  (&DAT_01b8aed4)[iVar2 * 0x2c] = DAT_01b89154[1] + (*(float *)(frame_c + 4));
-  (&DAT_01b8aed8)[iVar2 * 0x2c] = DAT_01b89154[2] + (*(float *)(frame_c + 8));
+  (&DAT_01b8aed0)[iVar1] = F2U(FCAST(((*(float *)(frame_c + 0)) + *DAT_01b89154)));
+  (&DAT_01b8aed4)[iVar2 * 0x2c] = F2U(FCAST((DAT_01b89154[1] + (*(float *)(frame_c + 4)))));
+  (&DAT_01b8aed8)[iVar2 * 0x2c] = F2U(FCAST((DAT_01b89154[2] + (*(float *)(frame_c + 8)))));
   MOV4((&DAT_01b8af98)[iVar2 * 0x58], *(undefined2 *)(DAT_01b89154 + 6));
   MOV4((&DAT_01b8af9a)[iVar2 * 0x58], *(undefined2 *)((int)DAT_01b89154 + 0x1a));
   (*(float *)(frame_c + 0)) = 0.0;
@@ -9123,9 +9123,9 @@ void __cdecl fn_0043c150(void)
   (*(float *)(frame_c + 8)) = 124.0;
   vec_RotateX((int)((float *)(frame_c + 0)),*(ushort *)(DAT_01b89154 + 6));
   vec_RotateY(((float *)(frame_c + 0)),*(ushort *)((int)DAT_01b89154 + 0x1a));
-  (&DAT_01b8af80)[iVar2 * 0x2c] = (*(float *)(frame_c + 0)) + *DAT_01b89154;
-  (&DAT_01b8af84)[iVar2 * 0x2c] = DAT_01b89154[1] + (*(float *)(frame_c + 4));
-  (&DAT_01b8af88)[iVar2 * 0x2c] = DAT_01b89154[2] + (*(float *)(frame_c + 8));
+  (&DAT_01b8af80)[iVar2 * 0x2c] = F2U(FCAST(((*(float *)(frame_c + 0)) + *DAT_01b89154)));
+  (&DAT_01b8af84)[iVar2 * 0x2c] = F2U(FCAST((DAT_01b89154[1] + (*(float *)(frame_c + 4)))));
+  (&DAT_01b8af88)[iVar2 * 0x2c] = F2U(FCAST((DAT_01b89154[2] + (*(float *)(frame_c + 8)))));
   *(int *)(DAT_01bb6e44 + 0x10c) = *(int *)(DAT_01bb6e44 + 0x10c) + -0x18;
   if (*(int *)(DAT_01bb6e44 + 0x10c) < 0) {
     *(undefined4 *)(DAT_01bb6e44 + 0x10c) = 0;
@@ -9138,16 +9138,16 @@ void __cdecl fn_0043c150(void)
   vec_MoveByAngles(((float *)(frame_c + 0)),(ushort *)((undefined4 *)(frame_14 + 0)),104.0);
   if ((*(int *)(DAT_01bb6e44 + 0x15c) == 6) && (*(int *)(DAT_01bb6e44 + 0x178) == 0)) {
     *(int *)(DAT_01bb6e44 + 0x10c) = *(int *)(DAT_01bb6e44 + 0x10c) + 0x38;
-    (*(undefined4 *)(frame_14 + 0)) = FCAST(((uint)(*(undefined4 *)(frame_14 + 0)) & 0xffff0000));
+    (*(undefined4 *)(frame_14 + 0)) = (((uint)(*(undefined4 *)(frame_14 + 0)) & 0xffff0000));
     uVar3 = FUN_0047d110();
     (*(undefined2 *)(frame_14 + 4)) = 0;
-    (*(undefined4 *)(frame_14 + 0)) = FCAST(CONCAT22(((ushort)uVar3 & 0x7fff) + *(short *)((int)DAT_01b89154 + 0x1a) +
+    (*(undefined4 *)(frame_14 + 0)) = (CONCAT22(((ushort)uVar3 & 0x7fff) + *(short *)((int)DAT_01b89154 + 0x1a) +
                                -0x4000,(ushort)(*(undefined4 *)(frame_14 + 0))));
     if ((DAT_01c0ba40 & 1) != 0) {
       uVar3 = rng_Next();
       fx_SpawnParticle(((float *)(frame_c + 0)),(ushort *)((undefined4 *)(frame_14 + 0)),(uVar3 & 3) + 0x2b);
     }
-    (*(undefined4 *)(frame_14 + 0)) = FCAST(((uint)*(ushort *)((int)DAT_01b89154 + 0x1a) << 0x10));
+    (*(undefined4 *)(frame_14 + 0)) = (((uint)*(ushort *)((int)DAT_01b89154 + 0x1a) << 0x10));
     if ((0xaf0 < *(int *)(DAT_01bb6e44 + 0x10c)) && ((DAT_01c0ba40 & 3) == 0)) {
       fx_SpawnParticle(((float *)(frame_c + 0)),(ushort *)((undefined4 *)(frame_14 + 0)),0x105);
     }
@@ -9419,7 +9419,7 @@ void __cdecl fn_0043c9a0(void)
     vec_RotateY(((float *)(frame_24 + 0)),(&DAT_01b8ae3a)[iVar1 * 0x58]);
     *pfVar2 = U2F((&DAT_01b8ae20)[iVar1 * 0x2c]) + (*(float *)(frame_24 + 0));
     *(float *)((uint8_t *)&DAT_01b8ad74 + iVar9) = U2F((&DAT_01b8ae24)[iVar1 * 0x2c]) + (*(float *)(frame_24 + 4));
-    (&DAT_01b8ad78)[iVar5 * 0x2c] = U2F((&DAT_01b8ae28)[iVar1 * 0x2c]) + (*(float *)(frame_24 + 8));
+    (&DAT_01b8ad78)[iVar5 * 0x2c] = F2U(FCAST((U2F((&DAT_01b8ae28)[iVar1 * 0x2c]) + (*(float *)(frame_24 + 8)))));
   }
   (*(float *)(frame_24 + 0)) = 0.0;
   (*(float *)(frame_24 + 4)) = -72.0;
@@ -9567,7 +9567,7 @@ void __cdecl fn_0043cc10(void)
     vec_RotateY(((float *)(frame_24 + 0)),(&DAT_01b8ae3a)[iVar1 * 0x58]);
     *pfVar2 = U2F((&DAT_01b8ae20)[iVar1 * 0x2c]) + (*(float *)(frame_24 + 0));
     *(float *)((uint8_t *)&DAT_01b8ad74 + iVar9) = U2F((&DAT_01b8ae24)[iVar1 * 0x2c]) + (*(float *)(frame_24 + 4));
-    (&DAT_01b8ad78)[iVar5 * 0x2c] = U2F((&DAT_01b8ae28)[iVar1 * 0x2c]) + (*(float *)(frame_24 + 8));
+    (&DAT_01b8ad78)[iVar5 * 0x2c] = F2U(FCAST((U2F((&DAT_01b8ae28)[iVar1 * 0x2c]) + (*(float *)(frame_24 + 8)))));
   }
   (*(float *)(frame_24 + 0)) = 0.0;
   (*(float *)(frame_24 + 4)) = -159.0;
@@ -9835,16 +9835,16 @@ void __cdecl fn_0043d5a0(void)
   MOV4((*(undefined2 *)(frame_14 + 4)), *(undefined2 *)(DAT_01b89154 + 7));
   vec_MoveByAngles(((float *)(frame_c + 0)),(ushort *)((undefined4 *)(frame_14 + 0)),200.0);
   if (*(int *)(DAT_01bb6e44 + 0x15c) == 6) {
-    (*(undefined4 *)(frame_14 + 0)) = FCAST(((uint)(*(undefined4 *)(frame_14 + 0)) & 0xffff0000));
+    (*(undefined4 *)(frame_14 + 0)) = (((uint)(*(undefined4 *)(frame_14 + 0)) & 0xffff0000));
     uVar1 = FUN_0047d110();
     (*(undefined2 *)(frame_14 + 4)) = 0;
-    (*(undefined4 *)(frame_14 + 0)) = FCAST(CONCAT22(((ushort)uVar1 & 0x7fff) + *(short *)((int)DAT_01b89154 + 0x1a) +
+    (*(undefined4 *)(frame_14 + 0)) = (CONCAT22(((ushort)uVar1 & 0x7fff) + *(short *)((int)DAT_01b89154 + 0x1a) +
                                -0x4000,(ushort)(*(undefined4 *)(frame_14 + 0))));
     if ((DAT_01c0ba40 & 3) != 0) {
       uVar1 = rng_Next();
       fx_SpawnParticle(((float *)(frame_c + 0)),(ushort *)((undefined4 *)(frame_14 + 0)),(uVar1 & 3) + 0x2b);
     }
-    (*(undefined4 *)(frame_14 + 0)) = FCAST(((uint)*(ushort *)((int)DAT_01b89154 + 0x1a) << 0x10));
+    (*(undefined4 *)(frame_14 + 0)) = (((uint)*(ushort *)((int)DAT_01b89154 + 0x1a) << 0x10));
     if ((0x1e < *(int *)(DAT_01bb6e44 + 0x104)) && ((DAT_01c0ba40 & 7) == 0)) {
       fx_SpawnParticle(((float *)(frame_c + 0)),(ushort *)((undefined4 *)(frame_14 + 0)),0x105);
     }
@@ -11716,7 +11716,7 @@ void __cdecl fn_00432dc0(float *param_1,uint *param_2,int param_3)
   sVar6 = *(short *)((uint8_t *)&DAT_0049446a + iVar7) + sStack_12;
   MOV4(uVar3, *(ushort *)((uint8_t *)&DAT_00494464 + iVar7));
   (*(uint16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 0)) = (ushort)(*(undefined4 *)(frame_1c + 0)) - sVar8;
-  (*(uint16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) = (*(uint16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) - sVar6;
+  (*(int16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) = (*(int16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) - sVar6;
   if ((short)(ushort)(*(undefined4 *)(frame_1c + 0)) < 0) {
     if ((int)(short)(ushort)(*(undefined4 *)(frame_1c + 0)) < -(int)(short)uVar3) {
       uVar3 = -uVar3;
@@ -11726,12 +11726,12 @@ LAB_00432f66:
   }
   else if ((short)uVar3 < (short)(ushort)(*(undefined4 *)(frame_1c + 0))) goto LAB_00432f66;
   MOV4(sVar5, *(short *)((uint8_t *)&DAT_00494466 + iVar7));
-  if ((*(uint16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) < 0) {
-    if (-(int)sVar5 <= (int)(*(uint16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2))) goto LAB_00432f91;
+  if ((*(int16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) < 0) {
+    if (-(int)sVar5 <= (int)(*(int16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2))) goto LAB_00432f91;
     sVar5 = -sVar5;
   }
-  else if ((*(uint16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) <= sVar5) goto LAB_00432f91;
-  MOV4((*(uint16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)), sVar5);
+  else if ((*(int16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) <= sVar5) goto LAB_00432f91;
+  MOV4((*(int16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)), sVar5);
 LAB_00432f91:
   MOV4(sVar5, *(short *)((uint8_t *)&DAT_0049446c + iVar7));
   if (0 < sVar5) {
@@ -11751,13 +11751,13 @@ LAB_00432f91:
     uVar2 = (longlong)(ulonglong)(uVar4 & 0xffff) % (longlong)(int)sVar5;
     sVar5 = (short)uVar2;
     if ((uVar2 & 1) == 0) {
-      (*(uint16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) = (*(uint16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) - sVar5;
+      (*(int16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) = (*(int16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) - sVar5;
     }
     else {
-      (*(uint16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) = (*(uint16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) + sVar5;
+      (*(int16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) = (*(int16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) + sVar5;
     }
   }
-  (*(undefined4 *)(frame_1c + 0)) = CONCAT22((*(uint16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) + sVar6,(ushort)(*(undefined4 *)(frame_1c + 0)) + sVar8);
+  (*(undefined4 *)(frame_1c + 0)) = CONCAT22((*(int16_t *)((uint8_t *)((undefined4 *)(frame_1c + 0)) + 2)) + sVar6,(ushort)(*(undefined4 *)(frame_1c + 0)) + sVar8);
   MOV4(DAT_01186540, *(undefined4 *)(DAT_01bb6e44 + 0x198));
   MOV4(_DAT_01186ba8, (*(undefined4 *)(frame_1c + 0)));
   MOV4(_DAT_01186bac, (*(undefined2 *)(frame_1c + 4)));

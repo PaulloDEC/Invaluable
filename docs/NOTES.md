@@ -525,3 +525,18 @@ The emulator missed it because the aim list was empty and the **sin/cos tables w
 
 **Verified (e58606a):** all 14 demos match. 53 functions verified in this batch (0x437EC0 taken out), 624 in total. Still untested by the demos: game_RunLevel's normal-play frame timing, the level-end tally screens, game over/continue; a played level covers them.
 
+### Batch 2 (11 functions hooked; emulator-checked, demo check pending)
+
+- **Camera paths.** lvl_LoadFiles puts `<level>cam.dta` at 0x1BC3C60 (0x24-byte nodes, count 0x1BC2C18); only 0x405540 and 0x406110 read it. 0x405540 starts a path at a node (the nearest one, by XZ distance, when given -1) and copies its targets into the path state at 0x1F27500-0x1F27660; 0x406110 moves the camera along it each frame, with helpers 0x405140, 0x405850, 0x4058E0, 0x405F90. The fingerprint includes the camera, so every demo checks these.
+- **0x41C240**: the per-frame counters and timers (look-sensitivity from the difficulty 0x4A2D60, the game-over count 0x532150 that ends the level past 200, several HUD timers).
+- **0x434370**: the ground/map-cell test used by the behaviours (Ghidra's two `x = extraout_ST0` reloads are no-ops: x stays in st(0) across both ftol calls; removed before g2c2 by `fixes_b14b.py --ghidra`).
+- From batch 1: **0x432DC0**, **0x43C150** now match (fixes below) and **0x43A150** is hooked: the emulator only differs where its random tables push the 16-bit running total negative, so no entry matches and both versions read past their stack frames (undefined in the original). 0x437EC0 stays out.
+- Not hooked: 0x41A540 (screen scaling), 0x40A3C0/0x40A400/0x40A460/0x40A530 (DirectDraw/DirectInput), 0x42AB40 (level intro screen). The level-end tally screens (0x42B1A0, 0x42BCD0, 0x42C060) run their own drawing loops; they wait for the frontend/rendering stage.
+
+**g2c2 fixes** (game_b14.c regenerated; only unhooked functions and 0x43D5A0's particle angles changed):
+- An integer stack slot assigned `FCAST(x)` (Ghidra's float cast of an integer's bits) is a plain integer store; converting the float back garbled angle words (0x43C150, 0x43D5A0 particles).
+- `(&DAT_x)[i] = <float expression>` with DAT_x an integer global stores the float's bits (0x43C150's lights; 0x43C9A0, 0x43CC10).
+- A 2-byte piece Ghidra compares as `< 0` is signed (`x._2_2_` became uint16_t, so 0x432DC0's angle clamps never fired).
+- A literal 0.0 assigned to a global is not evidence of a float (0x405540's node index became a float global); MOV4 never wraps a call through a code pointer.
+- Earlier batches have none of these patterns in hooked code (checked by grep).
+
