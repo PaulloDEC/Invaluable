@@ -314,6 +314,13 @@ def fix_float_store(body, access):
         if re.search(r'\(float\b|\(double\b|U2F\(|(?<![\w.])\d+\.\d*', e) and 'F2U(' not in e:
             return True
         return any(re.search(r'\b_?%s\b' % re.escape(n), e) for n in fl | fglob)
+    # a local Ghidra declares undefined4 but assigns float arithmetic to holds a float (0x405140's
+    # camera target: storing it converted the float to an integer; stage 14 b2)
+    for v in re.findall(r'(?m)^  undefined4 (\w+);$', body):
+        rhs = re.findall(r'(?m)^\s*%s = ([^;]+);$' % re.escape(v), body)
+        if rhs and any(is_float(x) and not is_lvalue(x.strip()) and not re.search(r'\((?:u?int|short|char)\)', x) for x in rhs):
+            body = re.sub(r'(?m)^  undefined4 %s;$' % re.escape(v), '  float %s;' % v, body)
+            fl.add(v)
     def rep(m):
         ind, g, a, rhs = m.group(1), m.group(2), m.group(3), m.group(4)
         if access.get(a) in ('float', 'double') or '*' in access.get(a, '') or rhs.strip() in flp or a in POINTER_GLOBALS \

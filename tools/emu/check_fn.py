@@ -438,6 +438,7 @@ for cname, mine in sorted(names.items()):
         continue
     orig, proto = protos[gname]
     ret, ps = params_of(proto)
+    CAMERA_FNS = {'FUN_00406110', 'FUN_00405140', 'FUN_004058e0', 'FUN_00405f90', 'FUN_00405850'}
     for t in range(int(os.environ.get("FN_FROM", "0")), trials):
         r = random.Random(orig * 1000 + t)
         cs.setup(r)
@@ -447,6 +448,14 @@ for cname, mine in sorted(names.items()):
                 mu.mem_write(ga, v[:gn])
         args = [('i', r.choice([0, 1])) if k in pidx.get(gname, ()) else arg(r, p) for k, p in enumerate(ps)]
         assets(r)
+        if gname in CAMERA_FNS and r.random() < 0.8:
+            # stage 14 b2: a real camera path state, as the game has it: the original path start
+            # (0x405540, from a point, at the nearest node or a given one), then some original updates
+            mu.mem_write(SCR + 0x800, struct.pack('<fff', r.uniform(1000, 120000), r.uniform(-3000, 3000), r.uniform(1000, 120000)))
+            ncam = struct.unpack('<i', bytes(mu.mem_read(0x1BC2C18, 4)))[0]
+            run(0x405540, [('i', SCR + 0x800), ('i', r.choice([-1, r.randrange(0, max(ncam, 1))]))], 'void')
+            for _ in range(r.choice([0, 1, 3, 10, 40])):
+                run(0x406110, [], 'void')
         no_nans()
         state = cs.snap()
         a = run(orig, args, ret)

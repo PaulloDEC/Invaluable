@@ -3036,9 +3036,9 @@ void __cdecl fn_00405140(void)
 
 {
   int iVar1;
-  undefined4 local_18;
-  undefined4 local_14;
-  undefined4 local_10;
+  float local_18;
+  float local_14;
+  float local_10;
   
   MOV4(iVar1, DAT_01f2753c);
   MOV4(_DAT_01f27658, DAT_01f2753c);
