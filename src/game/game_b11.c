@@ -726,18 +726,18 @@ void fn_0040e040(void)
   do {
     piVar1 = (int *)*piVar2;
     if (piVar1 != (int *)0x0) {
-      (**(code **)(*piVar1 + 0x20))(piVar1);
-      (**(code **)(*(int *)*piVar2 + 8))((int *)*piVar2);
+      (**(code_com **)(*piVar1 + 0x20))(piVar1);
+      (**(code_com **)(*(int *)*piVar2 + 8))((int *)*piVar2);
       *piVar2 = 0;
     }
     piVar2 = piVar2 + 1;
   } while ((int)piVar2 < 0x531cc8);
   if (DAT_00531ccc != (int *)0x0) {
-    (**(code **)(*DAT_00531ccc + 8))(DAT_00531ccc);
+    (**(code_com **)(*DAT_00531ccc + 8))(DAT_00531ccc);
     DAT_00531ccc = (int *)0x0;
   }
   if (DAT_00531f68 != (int *)0x0) {
-    (**(code **)(*DAT_00531f68 + 8))(DAT_00531f68);
+    (**(code_com **)(*DAT_00531f68 + 8))(DAT_00531f68);
     DAT_00531f68 = (int *)0x0;
   }
   return;

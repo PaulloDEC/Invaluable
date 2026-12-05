@@ -621,6 +621,8 @@ for addr, name, body, access in funcs:
     # string literals Ghidra names s_TEXT_address: the game's own copy
     body = re.sub(r'\bs_\w*?_([0-9a-f]{8})\b', lambda m: '((char *)0x%X)' % int(m.group(1), 16), body)
     body = re.sub(r'\bSQRT\(', 'x87_sqrt(', body)  # fsqrt
+    # calls through an object's vtable (**(code **)(*obj + n))(obj, ...) are COM methods: __stdcall
+    body = re.sub(r'\(\*\*\(code \*\*\)\(\*', '(**(code_com **)(*', body)
     # Ghidra prints the float with bits 0xFFFFFFFF as -NAN (an integer -1 in a float-typed field);
     # comparisons with it are integer comparisons in the original (stage 14)
     body = re.sub(r'\b(\w+(?:\[[^\]]*\])?) (==|!=) -NAN\b', lambda m: 'F2U(%s) %s 0xFFFFFFFFu' % (m.group(1), m.group(2)), body)

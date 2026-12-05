@@ -4105,7 +4105,7 @@ LAB_0042325a:
       (*(undefined4 *)(frame_20 + 4)) = 0;
       lVar30 = FTOL((double)DAT_0049b7bc * (double)_DAT_00487818);
       (*(undefined4 *)(frame_20 + 12)) = (undefined4)lVar30;
-      (**(code **)(*DAT_01ee2ab0 + 0x14))(DAT_01ee2ab0,((undefined4 *)(frame_20 + 0)),0,0,0x400,((undefined4 *)(frame_84 + 0)));
+      (**(code_com **)(*DAT_01ee2ab0 + 0x14))(DAT_01ee2ab0,((undefined4 *)(frame_20 + 0)),0,0,0x400,((undefined4 *)(frame_84 + 0)));
       ((undefined4 *)(frame_84 + 0))[0] = 100;
       (*(undefined4 *)(frame_84 + 80)) = 0;
       (*(undefined4 *)(frame_20 + 0)) = 0;
@@ -4115,7 +4115,7 @@ LAB_0042325a:
       (*(undefined4 *)(frame_20 + 4)) = (undefined4)lVar30;
       lVar30 = FTOL((double)DAT_0049b7bc);
       (*(undefined4 *)(frame_20 + 12)) = (undefined4)lVar30;
-      (**(code **)(*DAT_01ee2ab0 + 0x14))(DAT_01ee2ab0,((undefined4 *)(frame_20 + 0)),0,0,0x400,((undefined4 *)(frame_84 + 0)));
+      (**(code_com **)(*DAT_01ee2ab0 + 0x14))(DAT_01ee2ab0,((undefined4 *)(frame_20 + 0)),0,0,0x400,((undefined4 *)(frame_84 + 0)));
     }
     DAT_01d161e4 = DAT_01d1625c + DAT_01d143fc * 2;
     DAT_00532078 = DAT_00532078 + DAT_01d161e4;
@@ -4476,7 +4476,7 @@ LAB_00423475:
         (*(undefined4 *)(frame_20 + 4)) = 0;
         lVar30 = FTOL((double)DAT_0049b7bc * (double)_DAT_00487818);
         (*(undefined4 *)(frame_20 + 12)) = (undefined4)lVar30;
-        (**(code **)(*DAT_01ee2ab0 + 0x14))(DAT_01ee2ab0,((undefined4 *)(frame_20 + 0)),0,0,0x400,((undefined4 *)(frame_84 + 0)));
+        (**(code_com **)(*DAT_01ee2ab0 + 0x14))(DAT_01ee2ab0,((undefined4 *)(frame_20 + 0)),0,0,0x400,((undefined4 *)(frame_84 + 0)));
         ((undefined4 *)(frame_84 + 0))[0] = 100;
         (*(undefined4 *)(frame_84 + 80)) = 0;
         (*(undefined4 *)(frame_20 + 0)) = 0;
@@ -4486,7 +4486,7 @@ LAB_00423475:
         (*(undefined4 *)(frame_20 + 4)) = (undefined4)lVar30;
         lVar30 = FTOL((double)DAT_0049b7bc);
         (*(undefined4 *)(frame_20 + 12)) = (undefined4)lVar30;
-        (**(code **)(*DAT_01ee2ab0 + 0x14))(DAT_01ee2ab0,((undefined4 *)(frame_20 + 0)),0,0,0x400,((undefined4 *)(frame_84 + 0)));
+        (**(code_com **)(*DAT_01ee2ab0 + 0x14))(DAT_01ee2ab0,((undefined4 *)(frame_20 + 0)),0,0,0x400,((undefined4 *)(frame_84 + 0)));
       }
       dd_Flip();
       FUN_004622f0();

@@ -15,6 +15,8 @@ typedef long long longlong;
 typedef unsigned long long ulonglong;
 typedef uint64_t undefined8;
 typedef int code(); /* Ghidra's type for code called through a pointer */
+/* a COM method (called through an object's vtable): __stdcall, the callee pops its arguments (stage 14) */
+typedef int __stdcall code_com();
 /* Windows types in imported functions' prototypes (stage 14) */
 #ifndef _WINDEF_
 typedef uint32_t DWORD;
