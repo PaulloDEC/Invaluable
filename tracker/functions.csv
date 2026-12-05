@@ -400,17 +400,17 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x432DC0,719,lvl,FUN_00432dc0,unknown,,,1,8,,,
 0x433090,562,lvl,FUN_00433090,unknown,,,13,1,,,
 0x4332D0,159,lvl,ang_TurnTowards,verified,,,14,1,,,[likely] turns a 16-bit angle toward a target by a step stage 12 batch 2
-0x433370,556,lvl,FUN_00433370,hooked,,,1,1,,,"stage 12 batch 2: taken out (demo 20, fails only as a pair)"
+0x433370,556,lvl,FUN_00433370,verified,,,1,1,,,"stage 12 batch 2: taken out (demo 20, fails only as a pair)"
 0x4335A0,462,lvl,FUN_004335a0,unknown,,,5,1,,,
 0x433770,343,lvl,FUN_00433770,verified,,,5,1,,,stage 12 batch 2
-0x4338D0,127,lvl,FUN_004338d0,hooked,,,2,1,,,
+0x4338D0,127,lvl,FUN_004338d0,verified,,,2,1,,,
 0x433950,2586,lvl,FUN_00433950,unknown,,,2,2,,,
 0x434370,793,lvl,FUN_00434370,unknown,,,6,2,,,
-0x434690,231,lvl,FUN_00434690,hooked,,,1,1,,,stage 13 batch 2: hand-written (game_b13_hand.c): target side relative to an object
+0x434690,231,lvl,FUN_00434690,verified,,,1,1,,,stage 13 batch 2: hand-written (game_b13_hand.c): target side relative to an object
 0x434780,474,lvl,FUN_00434780,verified,,,9,0,,,stage 12 batch 2
 0x434952,103,lvl,FUN_00434952,unknown,,dataptr,0,0,,,
 0x4349D0,1496,lvl,FUN_004349d0,verified,,,1,0,,,stage 12 batch 2
-0x434FB0,772,lvl,FUN_00434fb0,hooked,,,1,0,,,
+0x434FB0,772,lvl,FUN_00434fb0,verified,,,1,0,,,
 0x4352C0,389,lvl,FUN_004352c0,verified,,,1,0,,,stage 12 batch 2
 0x435450,551,lvl,FUN_00435450,verified,,,1,0,,,stage 12 batch 2
 0x435680,410,lvl,FUN_00435680,unknown,,,1,2,,,
@@ -424,31 +424,31 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x436940,490,lvl,FUN_00436940,unknown,,,1,5,,,
 0x436B30,490,lvl,FUN_00436b30,unknown,,,1,5,,,
 0x436D20,1411,lvl,FUN_00436d20,unknown,,,1,10,,,
-0x4372B0,526,lvl,FUN_004372b0,hooked,,,3,2,,,
-0x4374C0,867,lvl,FUN_004374c0,hooked,,,10,4,,,
-0x437830,713,lvl,FUN_00437830,hooked,,,7,1,,,
+0x4372B0,526,lvl,FUN_004372b0,verified,,,3,2,,,
+0x4374C0,867,lvl,FUN_004374c0,verified,,,10,4,,,
+0x437830,713,lvl,FUN_00437830,verified,,,7,1,,,
 0x437A00,10,lvl,FUN_00437a00,unknown,,dataptr,0,0,,,
-0x437B10,930,lvl,FUN_00437b10,hooked,,,1,5,,,
+0x437B10,930,lvl,FUN_00437b10,verified,,,1,5,,,
 0x437EC0,1066,lvl,FUN_00437ec0,unknown,,,1,5,,,
-0x4382F0,431,lvl,FUN_004382f0,hooked,,,1,4,,,
-0x4384A0,1072,lvl,FUN_004384a0,hooked,,,1,6,,,
+0x4382F0,431,lvl,FUN_004382f0,verified,,,1,4,,,
+0x4384A0,1072,lvl,FUN_004384a0,verified,,,1,6,,,
 0x4388D0,448,lvl,FUN_004388d0,unknown,,,1,4,,,
-0x438A90,1038,lvl,FUN_00438a90,hooked,,,1,3,,,
-0x438EA0,880,lvl,FUN_00438ea0,hooked,,,1,4,,,"stage 12 batch 2: taken out (demos 15, 20, 30)"
+0x438A90,1038,lvl,FUN_00438a90,verified,,,1,3,,,
+0x438EA0,880,lvl,FUN_00438ea0,verified,,,1,4,,,"stage 12 batch 2: taken out (demos 15, 20, 30)"
 0x439210,353,lvl,FUN_00439210,unknown,,,1,3,,,
 0x439380,655,lvl,FUN_00439380,unknown,,,1,4,,,
 0x439610,270,lvl,FUN_00439610,verified,,,1,1,,,stage 12 batch 2
 0x439720,226,lvl,FUN_00439720,unknown,,,1,5,,,
-0x439810,385,lvl,FUN_00439810,hooked,,,1,0,,,
+0x439810,385,lvl,FUN_00439810,verified,,,1,0,,,
 0x4399A0,711,lvl,FUN_004399a0,unknown,,,1,5,,,
 0x439C70,444,lvl,FUN_00439c70,unknown,,,1,4,,,
-0x439E30,235,lvl,FUN_00439e30,hooked,,,1,1,,,
+0x439E30,235,lvl,FUN_00439e30,verified,,,1,1,,,
 0x439F20,560,lvl,FUN_00439f20,unknown,,,1,5,,,
 0x43A150,2172,lvl,FUN_0043a150,unknown,,,6,12,,,
 0x43AA10,301,lvl,FUN_0043aa10,unknown,,,1,3,,,
 0x43AB40,1499,lvl,FUN_0043ab40,unknown,,,1,9,,@T J,
 0x43B120,1808,lvl,FUN_0043b120,unknown,,,1,6,,,
-0x43B830,293,lvl,FUN_0043b830,hooked,,,1,0,,,
+0x43B830,293,lvl,FUN_0043b830,verified,,,1,0,,,
 0x43B960,183,lvl,FUN_0043b960,verified,,dataptr,0,1,,,stage 12 batch 2
 0x43BA20,183,lvl,FUN_0043ba20,verified,,dataptr,0,1,,,stage 12 batch 2
 0x43BAE0,45,lvl,FUN_0043bae0,verified,,dataptr,0,0,,,stage 12 batch 2
@@ -470,7 +470,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x43D540,90,lvl,FUN_0043d540,verified,,dataptr,0,1,,,stage 12 batch 2
 0x43D5A0,246,lvl,FUN_0043d5a0,unknown,,dataptr,0,4,,,
 0x43D6A0,167,lvl,FUN_0043d6a0,unknown,,dataptr,0,4,,,
-0x43D750,128,lvl,FUN_0043d750,hooked,,dataptr,0,4,,,"stage 12 batch 2: taken out (demo 20, fails only as a pair)"
+0x43D750,128,lvl,FUN_0043d750,verified,,dataptr,0,4,,,"stage 12 batch 2: taken out (demo 20, fails only as a pair)"
 0x43D7D0,12,lvl,FUN_0043d7d0,verified,,dataptr,0,0,,,stage 12 batch 2
 0x43D7E0,24,lvl,FUN_0043d7e0,verified,,dataptr,0,3,,,stage 12 batch 2
 0x43D800,633,lvl,FUN_0043d800,unknown,,dataptr,0,8,,,
@@ -838,9 +838,9 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x465B30,167,flow,FUN_00465b30,verified,,,1,1,,,stage 12 batch 2
 0x465BE0,1167,flow,fx_Spawn,named,,,165,5,,,[guess] 165 callers; type 0x87 spawns a ring of 0x85
 0x466070,11434,flow,FUN_00466070,named,,,2,19,,,"stage 13: Ghidra output full of stack0x references; next batch; stage 13 batch 2: shot impact effects and sounds (converted, game_b13b.c; not hooked: rendering stage)"
-0x468DD0,7148,flow,FUN_00468dd0,hooked,,,2,26,,,"stage 13: Ghidra loses track of its stack (unaff_ registers, return addresses as values); next batch; stage 13 batch 2: updates the 256 shots at 0x1186BC0 (0x118 bytes each)"
+0x468DD0,7148,flow,FUN_00468dd0,verified,,,2,26,,,"stage 13: Ghidra loses track of its stack (unaff_ registers, return addresses as values); next batch; stage 13 batch 2: updates the 256 shots at 0x1186BC0 (0x118 bytes each)"
 0x46A9D0,1589,flow,FUN_0046a9d0,unknown,,,1,11,,,
-0x46B030,450,flow,FUN_0046b030,hooked,,,2,1,,,
+0x46B030,450,flow,FUN_0046b030,verified,,,2,1,,,
 0x46B200,37,flow,FUN_0046b200,verified,,,4,0,,,stage 12 batch 2
 0x46B230,177,flow,FUN_0046b230,verified,,,26,0,,,stage 12 batch 2
 0x46B2F0,27,flow,FUN_0046b2f0,verified,,,4,0,,,stage 12 batch 2
@@ -848,7 +848,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x46B690,381,flow,FUN_0046b690,verified,,,1,1,,,stage 12 batch 2
 0x46B850,351,flow,plr_TakeDamage,verified,,,32,2,,,"[likely] subtracts from player health, clamps, updates percentage stage 12 batch 2"
 0x46B9B0,11318,flow,FUN_0046b9b0,verified,,,1,13,,,
-0x46E6A0,480,flow,FUN_0046e6a0,hooked,,,1,3,,,
+0x46E6A0,480,flow,FUN_0046e6a0,verified,,,1,3,,,
 0x46E880,240,flow,FUN_0046e880,verified,,,1,1,,,stage 12 batch 2
 0x46E970,1054,flow,FUN_0046e970,unknown,,,2,10,,,
 0x46ED90,360,flow,FUN_0046ed90,verified,,,1,4,,,
