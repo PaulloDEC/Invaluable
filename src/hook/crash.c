@@ -2,6 +2,7 @@
  * the address, the nearest hooked C function, the registers and likely return addresses, then
  * lets the fault continue as before. (Stage 14: game_RunLevel crashed in two demos.) */
 #include <stdint.h>
+#include <stdio.h>
 #include <windows.h>
 #include "hook.h"
 #include "log.h"
@@ -16,17 +17,17 @@ static void describe(uint32_t a, char *out, size_t n)
     const HookDef *h, *best = NULL;
     uintptr_t base = (uintptr_t)g_self;
     if (a >= 0x401000 && a < 0x47CC20) {
-        _snprintf(out, n, "game 0x%06X", a);
+        snprintf(out, n, "game 0x%06X", a);
         return;
     }
     for (h = g_hooks; h->name; h++)
         if ((uintptr_t)h->replacement <= a && (!best || (uintptr_t)h->replacement > (uintptr_t)best->replacement))
             best = h;
     if (a >= base && a < base + 0x400000)
-        _snprintf(out, n, "dll+0x%X (after %s+0x%X)", (unsigned)(a - base), best ? best->name : "?",
+        snprintf(out, n, "dll+0x%X (after %s+0x%X)", (unsigned)(a - base), best ? best->name : "?",
                   best ? (unsigned)(a - (uintptr_t)best->replacement) : 0);
     else
-        _snprintf(out, n, "0x%08X", a);
+        snprintf(out, n, "0x%08X", a);
 }
 
 static LONG CALLBACK handler(EXCEPTION_POINTERS *ep)
