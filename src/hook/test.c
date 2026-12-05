@@ -129,8 +129,12 @@ static void tick_probe(void)
     ((void (*)(void))ORIG_app_PumpMessages)();
 }
 
+/* game_RunLevel's C version (stage 14) makes the same per-tick call through this pointer */
+extern void (__cdecl *g_tickPumpHook)(void);
+
 static void patch_tick_call_site(void)
 {
+    g_tickPumpHook = tick_probe;
     static const uint8_t expect[5] = { 0xE8, 0xF0, 0xE7, 0x01, 0x00 };
     uint8_t call[5];
     int32_t rel;

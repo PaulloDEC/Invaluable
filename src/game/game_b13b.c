@@ -499,77 +499,7 @@
 #undef _DAT_01e4ad9c
 #define DAT_01e4ad9c GVAR(int, 0x1E4AD9C)
 #define _DAT_01e4ad9c GVAR(int, 0x1E4AD9C)
-/* 0x42EBA0 lvl_LoadFiles */
-/* [sure] %s\%sobj.dta, obl, cam */
-
-void __cdecl lvl_LoadFiles_dc(void)
-
-{
-  float fVar1;
-  undefined4 *puVar2;
-  undefined4 *puVar3;
-  int iVar4;
-  undefined4 *puVar5;
-  
-  _sprintf(&DAT_01d14420,((char *)0x4A2378));
-  res_LoadFile(&DAT_01d14420,1,0x1bb7a60);
-  DAT_01c0a170 = DAT_01e4ad9c / 0x44;
-  _sprintf(&DAT_01d14420,((char *)0x4A2368));
-  res_LoadFile(&DAT_01d14420,1,0x1b358e0);
-  DAT_01c0a16c = DAT_01e4ad9c / 0x48;
-  _sprintf(&DAT_01d14420,((char *)0x4A2358));
-  res_LoadFile(&DAT_01d14420,1,0x1bc3c60);
-  DAT_01bc2c18 = DAT_01e4ad9c / 0x24;
-  _sprintf(&DAT_01d14420,((char *)0x4A2348));
-  res_LoadFile(&DAT_01d14420,1,0x1bc88a0);
-  _sprintf(&DAT_01d14420,((char *)0x4A2338));
-  res_LoadFile(&DAT_01d14420,1,0x1b33cc0);
-  DAT_005465b8 = DAT_01e4ad9c / 0x1c;
-  FUN_00455b90();
-  _sprintf(&DAT_01d14420,((char *)0x4A2328));
-  res_LoadFile(&DAT_01d14420,1,0x1b33aa0);
-  puVar3 = &DAT_01b33aac;
-  puVar5 = &DAT_01c0a5e0;
-  for (iVar4 = 0x28; iVar4 != 0; iVar4 = iVar4 + -1) {
-    MOV4(*puVar5, *puVar3);
-    puVar3 = puVar3 + 1;
-    puVar5 = puVar5 + 1;
-  }
-  puVar3 = &DAT_01b358e0;
-  puVar5 = &DAT_01d16260;
-  do {
-    puVar2 = puVar3 + 0x12;
-    MOV4(*puVar5, *puVar3);
-    MOV4(puVar5[1], puVar3[1]);
-    MOV4(puVar5[2], puVar3[2]);
-    puVar3 = puVar2;
-    puVar5 = puVar5 + 3;
-  } while ((int)puVar2 < 0x1b35d60);
-  puVar3 = &DAT_01c6ea84;
-  puVar5 = &DAT_01b358e4;
-  do {
-    puVar2 = puVar5 + 0x12;
-    fVar1 = U2F(puVar5[1]) - _DAT_00487a78;
-    MOV4(puVar3[-1], puVar5[-1]);
-    MOV4(*puVar3, *puVar5);
-    puVar3[1] = F2U(fVar1);
-    *(undefined2 *)(puVar3 + 0xb) = 0;
-    *(undefined2 *)((int)puVar3 + 0x2e) = 0;
-    *(undefined2 *)(puVar3 + 0xc) = 0;
-    puVar3 = (undefined4 *)((int)puVar3 + 0x20e);
-    puVar5 = puVar2;
-  } while ((int)puVar2 < 0x1b35b24);
-  if (DAT_005465ac == '\0') {
-    MOV4(DAT_01c6ea80, DAT_01b33aac);
-    MOV4(DAT_01c6ea84, DAT_01b33ab0);
-    MOV4(DAT_01c6ea88, DAT_01b33ab4);
-    MOV4(DAT_01c6ec8e, DAT_01b33aac);
-    MOV4(DAT_01c6ec92, DAT_01b33ab0);
-    MOV4(DAT_01c6ec96, DAT_01b33ab4);
-  }
-  DAT_01c2bf0c = 8;
-  return;
-}
+/* 0x42EBA0: moved to game_b14.c (stage 14) */
 
 #undef DAT_00487a78
 #undef _DAT_00487a78
@@ -1304,41 +1234,7 @@ int __cdecl fn_004338d0(int param_1)
 #undef _DAT_00487ab8
 #define DAT_00487ab8 GVAR(float, 0x487AB8)
 #define _DAT_00487ab8 GVAR(float, 0x487AB8)
-/* 0x42FA00 FUN_0042fa00 */
-void __cdecl fn_0042fa00(int param_1,int param_2,int param_3)
-
-{
-  if (param_3 == 8) {
-    *(float *)(param_2 + 0x4c) = *(float *)(param_1 + 4) - _DAT_00487aac;
-    MOV4(*(float *)(param_2 + 0x58), *(float *)(param_1 + 4));
-    return;
-  }
-  if ((param_3 != 0x15) && (param_3 != 0x1c)) {
-    if (param_3 == 0x2a) {
-      *(float *)(param_2 + 0x4c) = *(float *)(param_1 + 4) - _DAT_00487ab4;
-      MOV4(*(float *)(param_2 + 0x58), *(float *)(param_1 + 4));
-      return;
-    }
-    if (param_3 == 0x2c) {
-      *(float *)(param_2 + 0x4c) = *(float *)(param_1 + 4) - _DAT_00487ab8;
-      MOV4(*(undefined4 *)(param_2 + 0x58), *(undefined4 *)(param_1 + 4));
-      return;
-    }
-    if (param_3 == 0x2d) {
-      MOV4(*(undefined4 *)(param_2 + 0x4c), *(undefined4 *)(param_1 + 4));
-      MOV4(*(undefined4 *)(param_2 + 0x58), *(undefined4 *)(param_1 + 4));
-      return;
-    }
-    if (param_3 == 0x2e) {
-      MOV4(*(undefined4 *)(param_2 + 0x4c), *(undefined4 *)(param_1 + 4));
-      MOV4(*(undefined4 *)(param_2 + 0x58), *(undefined4 *)(param_1 + 4));
-      return;
-    }
-  }
-  *(float *)(param_2 + 0x4c) = *(float *)(param_1 + 4) - _DAT_00487ab0;
-  MOV4(*(float *)(param_2 + 0x58), *(float *)(param_1 + 4));
-  return;
-}
+/* 0x42FA00: moved to game_b14.c (stage 14) */
 
 #undef DAT_00487aac
 #undef _DAT_00487aac
@@ -2252,76 +2148,7 @@ void __cdecl fn_00438a90(void)
 #undef _DAT_00487af8
 #define DAT_00487af8 GVAR(float, 0x487AF8)
 #define _DAT_00487af8 GVAR(float, 0x487AF8)
-/* 0x432C30 FUN_00432c30 */
-void __cdecl fn_00432c30(int param_1)
-
-{
-  int iVar1;
-  undefined *puVar2;
-  int iVar3;
-  int iVar4;
-  bool bVar5;
-  
-  MOV4(iVar1, *(int *)(param_1 + 0xc));
-  if ((*(int *)(param_1 + 0x28) != -1) && (iVar4 = *(int *)(iVar1 + 0x158), iVar4 != 1)) {
-    bVar5 = (*(byte *)(param_1 + 0x10) & 8) != 0;
-    MOV4(puVar2, (&PTR_DAT_0048d818)[*(int *)(param_1 + 0x28)]);
-    MOV4(iVar3, *(int *)(iVar1 + 0xec));
-    if (*(short *)(puVar2 + iVar3 * 2) != -2) {
-      if (iVar3 == 1) {
-        *(int *)(iVar1 + 0xe8) = *(int *)(iVar1 + 0xe8) + 100;
-      }
-      else {
-        *(int *)(iVar1 + 0xe8) = *(int *)(iVar1 + 0xe8) + *(int *)(iVar1 + 0xdc);
-      }
-      if ((int)*(short *)(puVar2 + iVar3 * 2 + 2) < *(int *)(iVar1 + 0xe8)) {
-        if (iVar3 == 1) {
-          *(undefined4 *)(iVar1 + 0xe8) = 0;
-          *(undefined4 *)(iVar1 + 0xec) = 5;
-        }
-        else {
-          *(int *)(iVar1 + 0xe8) = *(int *)(iVar1 + 0xe8) - (int)*(short *)(puVar2 + iVar3 * 2 + 2);
-          *(int *)(iVar1 + 0xec) = iVar3 + 2;
-        }
-        if (bVar5) {
-          MOV4(*(undefined4 *)(iVar1 + 0xe0), *(undefined4 *)(iVar1 + 0xe4));
-        }
-        iVar3 = (int)*(short *)(puVar2 + *(int *)(iVar1 + 0xec) * 2);
-        if (iVar3 == -2) {
-          *(undefined4 *)(iVar1 + 0x194) = 1;
-          return;
-        }
-        if (iVar3 == -1) {
-          *(undefined4 *)(iVar1 + 0xec) = 3;
-          if ((iVar4 != 0) && (iVar4 == 2)) {
-            *(undefined4 *)(iVar1 + 0x158) = 1;
-          }
-          if (bVar5) {
-            *(int *)(iVar1 + 0xe4) = (int)*(short *)(puVar2 + 6);
-          }
-          else {
-            *(int *)(param_1 + 0x20) = (int)*(short *)(puVar2 + 6);
-            *(int *)(param_1 + 0x24) = (int)*(short *)(puVar2 + *(int *)(iVar1 + 0xec) * 2);
-          }
-        }
-        else if (bVar5) {
-          MOV4(*(int *)(iVar1 + 0xe4), iVar3);
-        }
-        else {
-          MOV4(*(int *)(param_1 + 0x20), iVar3);
-          MOV4(*(int *)(param_1 + 0x24), iVar3);
-        }
-      }
-      if ((bVar5) &&
-         (iVar4 = (*(int *)(iVar1 + 0xe8) * 100) /
-                  (int)*(short *)(puVar2 + *(int *)(iVar1 + 0xec) * 2 + 2),
-         *(float *)(iVar1 + 0x3c) = FILD(iVar4), _DAT_00487af8 < FILD(iVar4))) {
-        *(undefined4 *)(iVar1 + 0x3c) = 0x42c80000;
-      }
-    }
-  }
-  return;
-}
+/* 0x432C30: moved to game_b14.c (stage 14) */
 
 #undef DAT_00487af8
 #undef _DAT_00487af8

@@ -36,6 +36,78 @@ for m in re.finditer(r'// GLOBAL (\S+) (\S+) (\S+) (\d+)', src):
         if gtype.get(addr.lower()) != 'float':
             gtype[addr.lower()] = ty if (ty == 'float' or addr.lower() not in gtype) else gtype[addr.lower()]
 
+
+# Callees that use only the low 16 bits of these (1-based) arguments; Ghidra passes such a short with
+# junk upper bits, CONCAT22(extraout_var, x) or CONCAT22((short)((uint)in_EDX >> 0x10), x)
+SHORT_ARGS = {'vec_RotateXYZ': {2, 3, 4}}
+JUNK = re.compile(r'^\s*(extraout_var\w*|\(short\)\(\(uint\)(?:in_E[A-Z]{2}|unaff_E[A-Z]{2}|extraout_E[A-Z]{2}\w*) >> 0x10\))\s*$')
+
+
+def _close(b, i):
+    """Index of the bracket closing the one at b[i]."""
+    d = 0
+    for j in range(i, len(b)):
+        if b[j] == '(':
+            d += 1
+        elif b[j] == ')':
+            d -= 1
+            if d == 0:
+                return j
+    return -1
+
+
+def _split_top(t):
+    parts, d, cur = [], 0, ''
+    for ch in t:
+        if ch == ',' and d == 0:
+            parts.append(cur); cur = ''
+            continue
+        d += (ch == '(') - (ch == ')')
+        cur += ch
+    return parts + [cur]
+
+
+def fix_junk_upper(body):
+    """CONCAT22(junk, x) passed where the callee reads only the low 16 bits becomes (uint16_t)(x);
+    declarations left unused are dropped. (Stage 14.)"""
+    changed = True
+    while changed:
+        changed = False
+        for m in re.finditer(r'\bCONCAT22\(', body):
+            o = m.end() - 1
+            c = _close(body, o)
+            args = _split_top(body[o + 1:c])
+            if len(args) != 2 or not JUNK.match(args[0]):
+                continue
+            # the enclosing call and the argument position
+            d, k, argn = 0, m.start() - 1, 1
+            while k >= 0:
+                ch = body[k]
+                if ch == ')':
+                    d += 1
+                elif ch == '(':
+                    if d == 0:
+                        break
+                    d -= 1
+                elif ch == ',' and d == 0:
+                    argn += 1
+                elif ch in ';{}' and d == 0:
+                    k = -1
+                    break
+                k -= 1
+            if k < 0:
+                continue
+            fn = re.search(r'(\w+)\s*$', body[:k])
+            if not fn or argn not in SHORT_ARGS.get(fn.group(1), ()):
+                continue
+            body = body[:m.start()] + '(uint16_t)(%s)' % args[1].strip() + body[c + 1:]
+            changed = True
+            break
+    for v in set(re.findall(r'(?m)^  \w+ (extraout_\w+|in_E[A-Z]{2}|unaff_E[A-Z]{2});$', body)):
+        if len(re.findall(r'\b%s\b' % v, body)) == 1:
+            body = re.sub(r'(?m)^  \w+ %s;\n' % v, '', body)
+    return body
+
 funcs, callees, skipped = [], {}, []
 import os as _os
 try:
@@ -57,6 +129,27 @@ def fild_info(addr, size):
             n += 1
             disp.update(int(h, 16) for h in re.findall(r'0x[0-9a-f]{6,}', x.op_str))
     return n, disp
+x87_retyped = []
+named_globals = {}
+import csv as _csv
+FUNC_ADDR = {r['name']: int(r['address'], 16) for r in _csv.DictReader(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'tracker', 'functions.csv')))
+             if not r['name'].startswith(('FUN_', 'objb_', 'scr_op', 't42_')) and r['status'] not in ('skip-crt', 'skip-thunk')}
+IAT = {}
+_pe.parse_data_directories()
+for _e in _pe.DIRECTORY_ENTRY_IMPORT:
+    for _i in _e.imports:
+        if _i.name:
+            IAT[_i.name.decode()] = _i.address
+def x87_mem(addr, size):
+    """(address, size) of every global operand of an x87 float instruction (not fild/fist)."""
+    a = int(addr, 16)
+    out = set()
+    for x in _md.disasm(_img[a - 0x400000:a - 0x400000 + size], a):
+        if x.mnemonic.startswith('f') and not x.mnemonic.startswith(('fi', 'fn', 'fld1', 'fldz', 'fldcw', 'fstcw', 'fstsw', 'fnstsw')):
+            m = re.search(r'(dword|qword) ptr \[(0x[0-9a-f]{6,})\]', x.op_str)
+            if m:
+                out.add((int(m.group(2), 16), 4 if m.group(1) == 'dword' else 8))
+    return out
 nofild = set()
 fildinfo = {}
 for block in re.split(r'(?m)^// ===== ', src)[1:]:
@@ -75,17 +168,29 @@ for block in re.split(r'(?m)^// ===== ', src)[1:]:
         t = ('float' if size == 4 else 'double') if kind == 'float' else {1: 'uint8_t', 2: 'int16_t', 4: 'int', 8: 'int64_t'}.get(size, 'int')
         if a not in access or '*' not in access[a] and size > {'uint8_t': 1, 'int16_t': 2, 'int': 4, 'float': 4, 'double': 8, 'int64_t': 8}[access[a]]:
             access[a] = t
+    # an x87 instruction on a dword/qword global (fld, fmul, fcomp ... not fild) means a float/double
+    # there, whatever Ghidra's p-code typing said (it missed `fmul dword [0x487ab8]`; stage 14)
+    for xa, xsz in x87_mem(addr, int(head.split()[-1])):
+        k = '%08x' % xa
+        want = 'float' if xsz == 4 else 'double'
+        if access.get(k) in ('int', None) and (k in access or 0x487000 <= xa < 0x48C000):
+            if k in access:
+                x87_retyped.append((addr, k))
+            access[k] = want
     for m in re.finditer(r'// GLOBAL DAT_([0-9a-f]{8}) \S+ (\S+\*) 4', body):
         access[m.group(1)] = m.group(2).replace('_', ' ').replace('undefined4', 'undefined4').strip()
     u4g = set(re.findall(r'// GLOBAL (DAT_[0-9a-f]{8}) \S+ undefined4 4', body))
     gsize = {m.group(1): int(m.group(2)) for m in re.finditer(r'// GLOBAL DAT_([0-9a-f]{8}) \S+ \S+ (\d+)', body)}
+    named_globals[addr] = [(g, a, {1: 'uint8_t', 2: 'uint16_t', 4: 'uint32_t'}.get(int(n), 'uint32_t'))
+                           for g, a, t, n in re.findall(r'// GLOBAL (g_\w+) ([0-9a-f]{8}) (\S+) (\d+)', body)]
     body = re.sub(r'(?m)^// (GLOBAL|SIG|CALLEE|ACCESS).*\n', '', body)
     # (float) of an undefined4 global array element reinterprets the bits
     body = re.sub(r'\(float\)\(&(DAT_[0-9a-f]{8})\)\[([^\]]+)\]', lambda m: 'U2F((&%s)[%s])' % m.groups() if m.group(1) in u4g else m.group(0), body)
     body = re.sub(r'(?m)^/\* WARNING.*\*/\n', '', body)
     # __ftol takes its value in ST0 (SetFtol.java gives Ghidra that prototype); FTOL truncates
     body = re.sub(r'\b__ftol\((?!\))', 'FTOL(', body)
-    if addr in skip or re.search(r'\b(in_[A-Z]\w*|unaff_\w+|extraout_\w+|__ftol|CONCAT44)\b|\bundefined8 \w+;', body) \
+    body = fix_junk_upper(body)
+    if addr in skip or re.search(r'\b(in_(?:E[A-Z]{2}|[A-Z]{2}|ST\d|FS_OFFSET)\w*|unaff_\w+|extraout_\w+|__ftol|CONCAT44)\b|\bundefined8 \w+;', body) \
             or name.startswith('objb_'):
         skipped.append((addr, name))
         continue
@@ -192,11 +297,17 @@ def fix_float_int_casts(body, gfptr=()):
     return body
 
 
+# globals that hold pointers (current object, its state block, its type's parameters, script PC):
+# never floats, whatever Ghidra's type for them says (stage 14)
+POINTER_GLOBALS = {'01b89154', '01bb6e44', '01b358c0', '01b358cc'}
+
+
 def fix_float_store(body, access):
     """A global Ghidra types as an integer but assigns a float expression to holds a float: MSVC 6
     never converts floats to integers inline, so the store is a copy of the bits."""
     fl = set(re.findall(r'\bfloat \*?(\w+)[;,)\[]', body)) | set(re.findall(r'\bdouble (\w+)[;,)]', body))
     fglob = set('DAT_' + a for a, t in access.items() if t in ('float', 'double'))
+    flp = set(re.findall(r'\bfloat \*(\w+)[;,)\[]', body))  # a bare float pointer is not a float (stage 14)
     def is_float(e):
         if re.search(r'\b(?!U2F\b|ABS\b)[A-Za-z_]\w*\(', e):
             return False  # a call's result type isn't known here
@@ -205,7 +316,9 @@ def fix_float_store(body, access):
         return any(re.search(r'\b_?%s\b' % re.escape(n), e) for n in fl | fglob)
     def rep(m):
         ind, g, a, rhs = m.group(1), m.group(2), m.group(3), m.group(4)
-        if access.get(a) in ('float', 'double') or not is_float(rhs) or re.search(r'\((?:u?int|short|char)\)(?!&)', rhs):
+        if access.get(a) in ('float', 'double') or '*' in access.get(a, '') or rhs.strip() in flp or a in POINTER_GLOBALS \
+                or is_lvalue(rhs.strip()) \
+                or not is_float(rhs) or re.search(r'\((?:u?int|short|char)\)(?!&)', rhs):
             return m.group(0)
         return '%sGVAR(float, 0x%s) = %s;' % (ind, a.lstrip('0').upper(), rhs)
     body = re.sub(r'(?m)^(\s*)(_?DAT_([0-9a-f]{8})) = ([^;]+);$', rep, body)
@@ -488,6 +601,10 @@ for name, (addr, proto) in sorted(callees.items()):
     params = params.replace('float10', 'double')
     conv = '__stdcall' if addr in STDCALL else '__cdecl'
     out.append('#undef %s' % name)
+    if addr.startswith('EXTERNAL:'):  # a Windows import: called through its IAT slot (stage 14)
+        out.append('#define %s (*(%s (__stdcall **)(%s))0x%X)' % (name, ret, params, IAT[name]))
+        out.append('#undef %s_exref\n#define %s_exref (*(code **)0x%X)' % (name, name, IAT[name]))
+        continue
     out.append('#define %s ((%s (%s *)(%s))0x%s)' % (name, ret, conv, params, addr.lstrip('0').upper()))
 out.append('')
 for addr, name, body, access in funcs:
@@ -504,6 +621,21 @@ for addr, name, body, access in funcs:
     # string literals Ghidra names s_TEXT_address: the game's own copy
     body = re.sub(r'\bs_\w*?_([0-9a-f]{8})\b', lambda m: '((char *)0x%X)' % int(m.group(1), 16), body)
     body = re.sub(r'\bSQRT\(', 'x87_sqrt(', body)  # fsqrt
+    # Ghidra prints the float with bits 0xFFFFFFFF as -NAN (an integer -1 in a float-typed field);
+    # comparisons with it are integer comparisons in the original (stage 14)
+    body = re.sub(r'\b(\w+(?:\[[^\]]*\])?) (==|!=) -NAN\b', lambda m: 'F2U(%s) %s 0xFFFFFFFFu' % (m.group(1), m.group(2)), body)
+    body = re.sub(r'-NAN\b', 'U2F(0xFFFFFFFFu)', body)
+    # PTR_<name>_<addr>: a data word at addr (usually a table of pointers)
+    body = re.sub(r'\bPTR_(?!DAT_)\w+?_([0-9a-f]{8})\b', lambda m: 'GVAR(uint8_t *, 0x%X)' % int(m.group(1), 16), body)
+    # ram0xADDR: a partial access Ghidra couldn't name; typed from a cast in front of it, else 2 bytes
+    body = re.sub(r'(\((?:undefined2|short|ushort)\))?\bram0x([0-9a-f]{8})\b', lambda m: '%sGVAR(uint16_t, 0x%X)' % (m.group(1) or '', int(m.group(2), 16)), body)
+    # named data symbols (g_...) from the GLOBAL lines
+    for gname, gaddr, gt in named_globals.get(addr, ()):
+        body = re.sub(r'\b%s\b' % re.escape(gname), 'GVAR(%s, 0x%X)' % (gt, int(gaddr, 16)), body)
+    # a named game function used as a value (stored into a table), not called
+    for fname, faddr in FUNC_ADDR.items():
+        if fname in body:
+            body = re.sub(r'\b%s\b(?!\s*\()' % re.escape(fname), '((void *)0x%X)' % faddr, body)
     body = fix_reinterpret(body)
     body = fix_stack_arrays(body)
     body = fix_float_int_casts(body, set('DAT_' + a for a, t in access.items() if t.replace(' ', '') == 'float*'))
@@ -529,6 +661,12 @@ for addr, name, body, access in funcs:
     body = re.sub(r'\(uint\)g_scriptPC_\[', '(uint)((ushort *)g_scriptPC_)[', body)
     # rename the definition (first line containing name followed by '(')
     body = re.sub(r'(?m)^([^/\n]*?)\b' + re.escape(name) + r'\(', lambda m: m.group(1) + cname(addr, name) + '(', body, count=1)
+    # a global this function accesses as an integer, compared with Ghidra's float spelling of an
+    # integer (U2F(5U), 0.0): an integer comparison (stage 14)
+    for a in local:
+        if access[a] in ('int', 'uint32_t', 'int16_t', 'uint8_t'):
+            body = re.sub(r'\b(_?DAT_%s) (==|!=) U2F\((\d+)U\)' % a, r'\1 \2 \3', body)
+            body = re.sub(r'\b(_?DAT_%s) (==|!=) 0\.0\b' % a, r'\1 \2 0', body)
     out.append('/* 0x%s %s */' % (addr.lstrip('0').upper(), name))
     out.append(body)
     out.append('')
@@ -537,5 +675,6 @@ for addr, name, body, access in funcs:
         out.append('#define DAT_%s GVAR(%s, 0x%s)\n#define _DAT_%s GVAR(int, 0x%s)' % (a, gtype.get(a, 'int'), a.lstrip('0').upper(), a, a.lstrip('0').upper()))
 with open(sys.argv[3], 'w') as f:
     f.write('\n'.join(out))
+if x87_retyped: sys.stderr.write('g2c2: retyped as float by x87 use: %s\n' % ' '.join('%s:%s' % r for r in x87_retyped))
 print('%d functions, %d callee macros, skipped: %s' % (len(funcs), sum(1 for l in out if l.startswith('#define') and '(__' in l),
       ' '.join('%s(%s)' % x for x in skipped)))

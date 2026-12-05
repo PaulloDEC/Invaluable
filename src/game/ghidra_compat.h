@@ -15,6 +15,13 @@ typedef long long longlong;
 typedef unsigned long long ulonglong;
 typedef uint64_t undefined8;
 typedef int code(); /* Ghidra's type for code called through a pointer */
+/* Windows types in imported functions' prototypes (stage 14) */
+#ifndef _WINDEF_
+typedef uint32_t DWORD;
+typedef void *HCURSOR;
+typedef void *HWND;
+typedef int BOOL;
+#endif
 typedef uint32_t uint3; /* only appears as (uint)(uint3)x * 0x100, where the top byte drops out anyway */
 #ifndef true
 #define true 1

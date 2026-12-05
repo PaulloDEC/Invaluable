@@ -236,6 +236,30 @@ def assets(r):
             mu.mem_write(0x532088, struct.pack('<i', 0))     # set = shots do no damage
         mu.mem_write(0x1186BC0, bytes(shots))
         mu.mem_write(ASSETS + 0x390000, struct.pack('<%dh' % 512, *[r.randrange(-600, 600) for _ in range(512)]))
+    # stage 14: the live-object list obj_UpdateAll walks (0x1BC1BE0, count 0x1C0A6C4; 0x1B89E00[i] >= 16
+    # means active), objects of every special type, with state blocks whose scripts only yield
+    if r.random() < 0.7:
+        n = r.choice([1, 3, 10, 25])
+        I(0x1C0A6C4, n)
+        mu.mem_write(ASSETS + 0x3B0000, struct.pack('<64H', *([1] * 63 + [0])))
+        for k in range(n):
+            ob = 0x1B8AE20 + r.randrange(16, 300) * 0xB0
+            st = 0x1B48940 + r.randrange(1, 60) * 0x204
+            I(0x1BC1BE0 + 4 * k, ob)
+            I(0x1B89E00 + 4 * k, r.choice([0, 16, 20, 100, r.randrange(0, 200)]))
+            I(ob + 0x0C, st)
+            I(ob + 0x34, r.choice([0, 1, 50, 30000, r.randrange(1, 500)]))
+            I(ob + 0x68, r.choice([0, 1, 2, 3, 8, 25, 41, 100, 101, 102, r.randrange(5, 0x35), r.randrange(5, 0x35)]))
+            I(ob + 0x10, r.choice([0, 2, 4, 0x8000, 0x20000000, 0x400, 0x800, r.randrange(1 << 32)]) & ~0x20000)
+            I(ob + 0x64, r.choice([0, 0, 1, 5]))
+            I(ob + 0x98, r.choice([0, 1, 3]))
+            mu.mem_write(ob, struct.pack('<fff', r.uniform(2000, 128000), r.uniform(-2000, 2000), r.uniform(2000, 128000)))
+            I(st + 0x84, ASSETS + 0x3B0000); I(st + 0x88, ASSETS + 0x3B0000 + 128)
+            I(st + 0x90, ASSETS + 0x3B0000 + 2 * r.randrange(0, 60)); I(st + 0xC4, r.choice([0, 1, -1]))
+            I(st + 0x15C, r.choice([0, 1, 2, 6, 9, 0x12, 0x13, 0x14, r.randrange(0, 0x20)]))
+            I(st + 0x104, r.choice([-1, 0, 1, 5]))
+            for o, v in ((0x48, r.uniform(0, 200000)), (0x50, r.uniform(0, 200000)), (0x54, r.uniform(0, 200000)), (0x5C, r.uniform(0, 200000))):
+                mu.mem_write(st + o, struct.pack('<f', v))
 
 
 def no_nans():

@@ -28,6 +28,8 @@ add_library(invaluable SHARED
     src/game/game_b13.c
     src/game/game_b13b.c
     src/game/game_b13_hand.c
+    src/game/game_b14.c
+    src/game/game_b14_hand.c
 )
 
 target_include_directories(invaluable PRIVATE src src/game)

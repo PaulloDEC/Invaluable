@@ -1902,7 +1902,7 @@ void fn_00418ff0(void)
 #define DAT_0049d950 GVAR(int, 0x49D950)
 #define _DAT_0049d950 GVAR(int, 0x49D950)
 /* 0x419F00 FUN_00419f00 */
-bool fn_00419f00(uint param_1)
+int fn_00419f00(uint param_1)
 
 {
   return DAT_0049d950 < param_1;

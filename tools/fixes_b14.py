@@ -1,0 +1,50 @@
+"""Hand fixes applied after tools/g2c2.py for src/game/game_b14.c (stage 14 batch 1)."""
+import sys
+p = sys.argv[1]
+s = open(p).read()
+
+
+def in_func(addr, a, b, count=1):
+    global s
+    i = s.index('/* %s ' % addr); j = s.index('\n}\n', i)
+    f = s[i:j]
+    if f.count(a) != count:
+        sys.exit('fix in %s found %d times (want %d): %s' % (addr, f.count(a), count, a))
+    s = s[:i] + f.replace(a, b) + s[j:]
+
+
+# obj_UpdateAll: the object's animation (+0x28) and the type parameters are compared and copied as raw words
+in_func('0x43F1E0', 'if ((undefined *)DAT_01b89154[10] != DAT_01b358c0[0x2e]) {',
+        'if (F2U(DAT_01b89154[10]) != (uint)DAT_01b358c0[0x2e]) {')
+in_func('0x43F1E0', 'DAT_01b89154[9] = FCAST(DAT_01b358c0[6]);', 'DAT_01b89154[9] = U2F((uint)DAT_01b358c0[6]);')
+in_func('0x43F1E0', 'DAT_01b89154[9] = FCAST(DAT_01b358c0[5]);', 'DAT_01b89154[9] = U2F((uint)DAT_01b358c0[5]);')
+
+# game_RunLevel: the call where the replay check takes its per-tick fingerprint (0x422DBB in the
+# original) goes through g_tickPumpHook, which test.c points at its probe
+in_func('0x421E80', '''    FUN_00460210();
+    if (DAT_005465ac == '\\0') {
+      app_PumpMessages();''', '''    FUN_00460210();
+    if (DAT_005465ac == '\\0') {
+      g_tickPumpHook();''')
+# GetTickCount through a register: a plain store
+in_func('0x421E80', 'MOV4(DAT_0049d510, (*pcVar20)());', 'DAT_0049d510 = (*pcVar20)();')
+in_func('0x421E80', 'MOV4(_DAT_01d14884, (*pcVar20)());', '_DAT_01d14884 = (*pcVar20)();')
+# Logic steps per frame (0x423475-0x423617; NOTES stage 4b). Ghidra kept the frame rate in the
+# local_8 slot typed as a pointer. Written from the instructions: rate_ is the float stored at
+# [ebp-4]; 0x487A20 is a double.
+in_func('0x421E80', '''      local_8 = (undefined4 *)(_DAT_00487998 / FILD(_DAT_004a2d54));
+      iVar22 = math_RoundToInt(FILD(local_8));
+      sVar16 = (short)iVar22;
+      local_c = (undefined4 *)(int)sVar16;
+      if (_DAT_00487a20 < FILD(local_8) - FILD((int)local_c)) {''', '''      rate_ = (float)(_DAT_00487998 / FILD(_DAT_004a2d54));
+      iVar22 = math_RoundToInt(rate_);
+      sVar16 = (short)iVar22;
+      local_c = (undefined4 *)(int)sVar16;
+      if (_DAT_00487a20 < (double)rate_ - (double)(int)local_c) {''')
+in_func('0x421E80', '''      local_8 = (undefined4 *)(_DAT_00487928 / FILD(DAT_01c6ea64));
+      lVar30 = FTOL((double)_DAT_00487998 / (double)FILD(local_8));''', '''      rate_ = (float)(_DAT_00487928 / FILD(DAT_01c6ea64));
+      lVar30 = FTOL((double)_DAT_00487998 / (double)rate_);''')
+in_func('0x421E80', 'iVar19 = math_RoundToInt(_DAT_00487a28 / FILD(local_8));',
+        'iVar19 = math_RoundToInt((float)(_DAT_00487a28 / (double)rate_));')
+in_func('0x421E80', '  undefined4 *local_8;\n', '  undefined4 *local_8;\n  float rate_;\n')
+open(p, 'w').write(s)

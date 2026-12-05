@@ -117,7 +117,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x40DF70,200,input,FUN_0040df70,unknown,,,1,0,,,
 0x40E040,95,game,FUN_0040e040,verified,,,2,0,,,
 0x40E0A0,26,game,FUN_0040e0a0,verified,,,1,0,,,
-0x40E0C0,288,game,FUN_0040e0c0,unknown,,,1,1,,,
+0x40E0C0,288,game,FUN_0040e0c0,hooked,,,1,1,,,
 0x40E1E0,278,game,FUN_0040e1e0,named,,,3,1,,,
 0x40E300,197,game,FUN_0040e300,named,,,1,1,,,
 0x40E3D0,319,game,FUN_0040e3d0,named,,,3,2,,,
@@ -126,14 +126,14 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x40E670,198,game,FUN_0040e670,named,,,1,1,,,
 0x40E740,374,game,FUN_0040e740,unknown,,,1,3,,,
 0x40E8C0,42,game,map_GetHeightByte,named,,,25,1,,,"[guess] byte from map layer 0x1E1A380 at (x>>9, z>>9)"
-0x40E8F0,62,game,FUN_0040e8f0,unknown,,,1,1,,,
+0x40E8F0,62,game,FUN_0040e8f0,hooked,,,1,1,,,
 0x40E930,268,game,FUN_0040e930,named,,,1,0,,,
-0x40EA40,212,game,FUN_0040ea40,unknown,,,1,3,,,
+0x40EA40,212,game,FUN_0040ea40,decompiled,,,1,3,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
 0x40EB20,633,game,map_QueryCell,verified,,,30,1,,,"[guess] reads map layers at (x>>9, z>>9)"
 0x40EDA0,567,game,FUN_0040eda0,verified,,,14,1,,,
-0x40EFE0,347,game,FUN_0040efe0,unknown,,,1,0,,,
+0x40EFE0,347,game,FUN_0040efe0,decompiled,,,1,0,,,"stage 14: converted, not hooked (texture/water animation: drawing)"
 0x40F140,315,game,FUN_0040f140,named,,,1,2,,,
-0x40F280,418,game,FUN_0040f280,unknown,,,1,3,,,
+0x40F280,418,game,FUN_0040f280,decompiled,,,1,3,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
 0x40F430,771,game,FUN_0040f430,unknown,,,1,4,,,
 0x40F740,544,game,FUN_0040f740,unknown,,,12,1,,,
 0x40F960,504,game,FUN_0040f960,named,,,1,5,,,
@@ -257,10 +257,10 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x414950,239,game,objb_125,named,,objBehaviour,0,3,,,
 0x414A40,242,game,objb_126,named,,objBehaviour,0,3,,,
 0x414B40,293,game,objb_127,named,,objBehaviour,0,3,,,
-0x414C70,1417,game,FUN_00414c70,unknown,,,1,3,,,
+0x414C70,1417,game,FUN_00414c70,decompiled,,,1,3,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
 0x415200,4997,game,FUN_00415200,unknown,,,1,2,,,
 0x416650,7153,game,FUN_00416650,unknown,,,1,1,,,
-0x418290,29,game,hud_ShowMessage,named,,,23,1,,,"[likely] formats a message, sets a 200-frame timer"
+0x418290,29,game,hud_ShowMessage,hooked,,,23,1,,,"[likely] formats a message, sets a 200-frame timer"
 0x4182B0,183,game,FUN_004182b0,verified,,,2,0,,,
 0x418370,174,game,FUN_00418370,verified,,,6,0,,,
 0x418420,297,game,FUN_00418420,unknown,,,1,3,,,
@@ -271,7 +271,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x4193C0,2870,game,dbg_DrawStatusOverlay,named,,,1,9,,X%d Y%d Z%d | CAM %d | CAM2 %d  | 1UP  LIVES %d NX %d RX %d RZ %d RD %d,"[likely] ""X%d Y%d Z%d"", ""CAM %d"", ""1UP LIVES %d"""
 0x419F00,16,game,FUN_00419f00,verified,,,1,0,,,
 0x419F10,117,game,FUN_00419f10,verified,,,1,0,,,
-0x419F90,112,game,hud_AddScorePopup,named,,,10,1,,,[guess] formats score values of 250+
+0x419F90,112,game,hud_AddScorePopup,hooked,,,10,1,,,[guess] formats score values of 250+
 0x41A000,331,game,FUN_0041a000,named,,dataptr,1,3,,,
 0x41A150,342,game,lvl_ShowLoadingScreen,named,,,1,2,,CAVE1 | loadscr\pyra.p16 | loadscr\city.p16 | loadscr\xxxx.p16,[sure] loadscr\*.p16
 0x41A2B0,354,game,FUN_0041a2b0,unknown,,,1,3,,,
@@ -290,7 +290,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x41C7E0,51,game,FUN_0041c7e0,verified,,,2,1,,,
 0x41C820,47,game,FUN_0041c820,verified,,,9,1,,,
 0x41C850,2424,game,dbg_SwitchKeys,named,,,2,10,,FRIED DEATH | SWITCH 1 ONB | SWITCH 1 OFF | SWITCH 2 ON,"[guess] ""FRIED DEATH"", ""SWITCH 1 ONB"""
-0x41D1D0,1597,game,FUN_0041d1d0,unknown,,,1,7,,SWITCH 1 ONA | SWITCH 1 OFF | SWITCH 2 ON | SWITCH 2 OFF,
+0x41D1D0,1597,game,FUN_0041d1d0,hooked,,,1,7,,SWITCH 1 ONA | SWITCH 1 OFF | SWITCH 2 ON | SWITCH 2 OFF,
 0x41D810,369,game,FUN_0041d810,named,,,3,7,,,
 0x41D990,311,game,FUN_0041d990,named,,,1,4,,,"stage 13 batch 1: hand-written (game_b13_hand.c), not hooked: effects only (rendering stage)"
 0x41DAD0,799,game,FUN_0041dad0,named,,,2,8,,,
@@ -302,33 +302,33 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x41E940,169,game,FUN_0041e940,named,,,7,5,,,"stage 13: effect spawner, left for the rendering stage"
 0x41E9F0,10263,game,game_UpdatePlayers,verified,,,1,27,,STUCKS VILLE 20 | MAGIC SPLATTER | STUCKS VILLE,[guess] loops over players (count at 0x49E158)
 0x4212F0,21,game,FUN_004212f0,verified,,,2,0,,,
-0x421310,512,game,FUN_00421310,unknown,,,3,0,,,
+0x421310,512,game,FUN_00421310,hooked,,,3,0,,,
 0x421510,1166,game,FUN_00421510,named,,,1,8,,,
 0x4219A0,1246,game,dbg_MemoryReport,named,,,4,38,SetCursor,%d AT %f | %d BYTES,"[guess] ""%d AT %f"", ""%d BYTES"""
-0x421E80,9772,game,game_RunLevel,named,TIME,,1,119,GetTickCount SetCursor,misc\table.rnd | LEVEL:%d MAX %d                          | NUM OBJ:%d   NUM OBLIST:%d | NEW_CAM STUFF,"[likely] loads and sets up a level, then runs the per-tick loop: frame limiter (GetTickCount), input, demo record/playback, updates"
-0x4244B0,148,fe,FUN_004244b0,unknown,,,1,0,,,
-0x424550,175,fe,FUN_00424550,unknown,,,1,0,,,
-0x424600,204,fe,FUN_00424600,unknown,,,3,2,,,
+0x421E80,9772,game,game_RunLevel,hooked,TIME,,1,119,GetTickCount SetCursor,misc\table.rnd | LEVEL:%d MAX %d                          | NUM OBJ:%d   NUM OBLIST:%d | NEW_CAM STUFF,"[likely] loads and sets up a level, then runs the per-tick loop: frame limiter (GetTickCount), input, demo record/playback, updates stage 14 batch 1: hooked; demos cover the demo path only (normal-play frame timing, level end screens, restart/continue are not in the demos)"
+0x4244B0,148,fe,FUN_004244b0,decompiled,,,1,0,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x424550,175,fe,FUN_00424550,decompiled,,,1,0,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x424600,204,fe,FUN_00424600,decompiled,,,3,2,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
 0x4246D0,337,fe,FUN_004246d0,unknown,,,1,2,,,
-0x424830,555,fe,FUN_00424830,unknown,,,1,1,,BOYO ONE        | BOYO ZERO       ,
+0x424830,555,fe,FUN_00424830,hooked,,,1,1,,BOYO ONE        | BOYO ZERO       ,
 0x424A60,97,fe,hs_Load,verified,,,1,3,,misc\hiscores.dta | misc\savegame.dta,[sure] freads misc\hiscores.dta (100x8) and misc\savegame.dta (8x0x2C)
 0x424AD0,97,fe,hs_Save,verified,,,1,3,,misc\hiscores.dta | misc\savegame.dta,[sure] fwrites misc\hiscores.dta and misc\savegame.dta
-0x424B40,145,fe,game_StartArcade,named,,,2,1,,,"[sure] resets player state, level = start level (0x4A2D34); in timedemo mode starts demo playback (g_demoMode = 2)"
-0x424BE0,128,fe,demo_StartRecording,named,,,1,0,,,[likely] sets g_demoMode = 1 and level from 0x536A74
-0x424C60,123,fe,demo_StartPlayback,named,,,1,0,,,[likely] sets g_demoMode = 2 (attract-mode demo)
-0x424CE0,175,fe,td_WriteReport,named,,,1,5,,Expendable Timedemo Report Total Time - %d Seconds Gameframes - %d Lowest FPS -  | timedemo.txt | Expendable Timedemo Report  --------------------------  Running at  - %d x %d x ,[sure] timedemo.txt
+0x424B40,145,fe,game_StartArcade,hooked,,,2,1,,,"[sure] resets player state, level = start level (0x4A2D34); in timedemo mode starts demo playback (g_demoMode = 2)"
+0x424BE0,128,fe,demo_StartRecording,hooked,,,1,0,,,[likely] sets g_demoMode = 1 and level from 0x536A74
+0x424C60,123,fe,demo_StartPlayback,hooked,,,1,0,,,[likely] sets g_demoMode = 2 (attract-mode demo)
+0x424CE0,175,fe,td_WriteReport,hooked,,,1,5,,Expendable Timedemo Report Total Time - %d Seconds Gameframes - %d Lowest FPS -  | timedemo.txt | Expendable Timedemo Report  --------------------------  Running at  - %d x %d x ,[sure] timedemo.txt
 0x424D90,296,fe,FUN_00424d90,unknown,,,1,1,,,
-0x424EC0,789,fe,FUN_00424ec0,unknown,,,23,4,,,
-0x4251E0,66,fe,FUN_004251e0,unknown,,,1,0,,,
-0x425230,150,fe,FUN_00425230,unknown,,,1,0,,,
-0x4252D0,847,fe,FUN_004252d0,unknown,TIME,,18,6,GetTickCount,%d %d %d %d %d %d,
-0x425620,229,fe,FUN_00425620,unknown,,,59,0,,,
-0x425710,66,fe,FUN_00425710,unknown,,,1,1,,,
+0x424EC0,789,fe,FUN_00424ec0,decompiled,,,23,4,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x4251E0,66,fe,FUN_004251e0,decompiled,,,1,0,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x425230,150,fe,FUN_00425230,decompiled,,,1,0,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x4252D0,847,fe,FUN_004252d0,decompiled,TIME,,18,6,GetTickCount,%d %d %d %d %d %d,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x425620,229,fe,FUN_00425620,decompiled,,,59,0,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x425710,66,fe,FUN_00425710,decompiled,,,1,1,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
 0x425760,382,fe,fe_ShowAMDSplash,named,,,1,3,,x16\amd.p16,"[sure] ""x16\amd.p16"""
 0x4258E0,174,fe,fe_ShowBootScreen,named,,,1,3,,x16\bootqwik.p16,"[sure] ""x16\bootqwik.p16"""
-0x425990,284,fe,FUN_00425990,unknown,,,11,1,,,
-0x425AB0,344,fe,FUN_00425ab0,unknown,,,12,1,,,
-0x425C10,329,fe,FUN_00425c10,unknown,,,12,1,,,
+0x425990,284,fe,FUN_00425990,decompiled,,,11,1,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x425AB0,344,fe,FUN_00425ab0,decompiled,,,12,1,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x425C10,329,fe,FUN_00425c10,decompiled,,,12,1,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
 0x425D60,2950,fe,fe_Credits,named,,,1,7,,x16\credback.p16 | PHIL SCOTT | KEVIN FRANKLIN | STEVE WARD,[sure] credits names
 0x426920,324,fe,FUN_00426920,unknown,,,1,3,,,
 0x426A70,355,fe,FUN_00426a70,unknown,,,1,3,,,
@@ -350,7 +350,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x429D10,1923,fe,FUN_00429d10,unknown,TIME,,1,16,GetTickCount,,
 0x42A4A0,1693,fe,fe_AttractMode,named,,,4,6,,x16\attpic1.p16 | x16\decay4.pic | x16\attpic2.p16 | SCORPIUS,[likely] x16\attpic*.p16
 0x42AB40,665,fe,FUN_0042ab40,unknown,,,1,3,,LEVEL 1 (NOVOCASTRIA) | %s. %dUP.,
-0x42ADE0,392,fe,fe_SelectLevel,named,,,1,3,,misc\hiscores.dta | misc\savegame.dta,[guess] steps a 1-10 selection with left/right
+0x42ADE0,392,fe,fe_SelectLevel,hooked,,,1,3,,misc\hiscores.dta | misc\savegame.dta,[guess] steps a 1-10 selection with left/right
 0x42AF70,545,fe,FUN_0042af70,unknown,,,1,3,,LEVEL 1 (NOVOCASTRIA) | %s. %dUP.,
 0x42B1A0,2859,fe,FUN_0042b1a0,unknown,,,1,19,,misc\circmask.dta | X 10 | X 100 | X 500,
 0x42BCD0,901,fe,FUN_0042bcd0,unknown,,,1,17,,misc\circmask.dta,
@@ -377,31 +377,31 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x42EA80,86,sys,in_SelectJoystick,named,,,10,0,,,"[guess] unacquires device, sets the poll function pointer 0x4A1EC8"
 0x42EAE0,161,sys,FUN_0042eae0,unknown,,,2,0,,,
 0x42EB90,16,sys,FUN_0042eb90,unknown,,,1,0,,,
-0x42EBA0,632,lvl,lvl_LoadFiles,named,,,1,3,,CAVE1 | %s\%sobj.dta | %s\%sobl.dta | %s\%scam.dta,"[sure] %s\%sobj.dta, obl, cam; stage 13 batch 2: converted (game_b13b.c), not hooked: reads files, the emulator cannot run it"
+0x42EBA0,632,lvl,lvl_LoadFiles,hooked,,,1,3,,CAVE1 | %s\%sobj.dta | %s\%sobl.dta | %s\%scam.dta,"[sure] %s\%sobj.dta, obl, cam; stage 13 batch 2: converted (game_b13b.c), not hooked: reads files, the emulator cannot run it"
 0x42EE20,49,lvl,FUN_0042ee20,verified,,,2,0,,,stage 12 batch 2
 0x42EE60,2505,lvl,FUN_0042ee60,unknown,,,1,16,,,
 0x42F830,422,lvl,FUN_0042f830,unknown,,,3,1,,,
 0x42F9E0,16,lvl,FUN_0042f9e0,verified,,,3,0,,,stage 12 batch 2
 0x42F9F0,16,lvl,FUN_0042f9f0,verified,,,3,0,,,stage 12 batch 2
-0x42FA00,215,lvl,FUN_0042fa00,unknown,,dataptr,2,0,,,"stage 13 batch 2: converted, not hooked: never compared in the emulator"
-0x42FAE0,2002,lvl,FUN_0042fae0,unknown,,,4,5,,,
+0x42FA00,215,lvl,FUN_0042fa00,decompiled,,dataptr,2,0,,,"stage 13 batch 2: converted, not hooked: never compared in the emulator stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x42FAE0,2002,lvl,FUN_0042fae0,hooked,,,4,5,,,
 0x4302C0,506,lvl,FUN_004302c0,verified,,,2,4,,,stage 12 batch 2
 0x4304C0,383,lvl,FUN_004304c0,verified,,,1,5,,,stage 12 batch 2
 0x430640,6603,lvl,lvl_Setup,verified,,,1,7,,DAMP2,"objects from placement records (0x1B358E0, 0x48 each) and types (0x1BB7A60, 0x44 each) into 0x1B8AE20 (0xB0 each); state blocks 0x1B48940 (0x204 each)"
 0x432010,635,lvl,FUN_00432010,verified,,,6,0,,,stage 12 batch 2
 0x432290,79,lvl,FUN_00432290,verified,,,2,1,,,stage 12 batch 2
-0x4322E0,876,lvl,FUN_004322e0,unknown,,,1,4,,,
+0x4322E0,876,lvl,FUN_004322e0,hooked,,,1,4,,,
 0x432650,273,lvl,FUN_00432650,verified,,,1,1,,,stage 12 batch 2
 0x432770,265,lvl,FUN_00432770,verified,,,1,0,,,stage 12 batch 2
 0x432880,171,lvl,FUN_00432880,verified,,,1,2,,,stage 12 batch 2
 0x432930,512,lvl,FUN_00432930,verified,,,1,0,,,stage 12 batch 2
 0x432B30,256,lvl,obj_SetAnimation,verified,,,29,0,,,"(obj, anim): sets obj+0x28 and flags from the animation table 0x48D818 stage 12 batch 2"
-0x432C30,395,lvl,FUN_00432c30,unknown,,,1,0,,,"stage 13 batch 2: converted, not hooked: rarely compared in the emulator"
-0x432DC0,719,lvl,FUN_00432dc0,unknown,,,1,8,,,
-0x433090,562,lvl,FUN_00433090,unknown,,,13,1,,,
+0x432C30,395,lvl,FUN_00432c30,decompiled,,,1,0,,,"stage 13 batch 2: converted, not hooked: rarely compared in the emulator stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x432DC0,719,lvl,FUN_00432dc0,decompiled,,,1,8,,,"stage 14: converted, not hooked (differs in the emulator; to settle)"
+0x433090,562,lvl,FUN_00433090,hooked,,,13,1,,,
 0x4332D0,159,lvl,ang_TurnTowards,verified,,,14,1,,,[likely] turns a 16-bit angle toward a target by a step stage 12 batch 2
 0x433370,556,lvl,FUN_00433370,verified,,,1,1,,,"stage 12 batch 2: taken out (demo 20, fails only as a pair)"
-0x4335A0,462,lvl,FUN_004335a0,unknown,,,5,1,,,
+0x4335A0,462,lvl,FUN_004335a0,hooked,,,5,1,,,
 0x433770,343,lvl,FUN_00433770,verified,,,5,1,,,stage 12 batch 2
 0x4338D0,127,lvl,FUN_004338d0,verified,,,2,1,,,
 0x433950,2586,lvl,FUN_00433950,unknown,,,2,2,,,
@@ -413,84 +413,84 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x434FB0,772,lvl,FUN_00434fb0,verified,,,1,0,,,
 0x4352C0,389,lvl,FUN_004352c0,verified,,,1,0,,,stage 12 batch 2
 0x435450,551,lvl,FUN_00435450,verified,,,1,0,,,stage 12 batch 2
-0x435680,410,lvl,FUN_00435680,unknown,,,1,2,,,
-0x435820,272,lvl,FUN_00435820,unknown,,,1,1,,,
-0x435930,1058,lvl,FUN_00435930,unknown,,,1,7,,,
-0x435D60,367,lvl,FUN_00435d60,unknown,,,1,6,,,
+0x435680,410,lvl,FUN_00435680,hooked,,,1,2,,,
+0x435820,272,lvl,FUN_00435820,hooked,,,1,1,,,
+0x435930,1058,lvl,FUN_00435930,hooked,,,1,7,,,
+0x435D60,367,lvl,FUN_00435d60,hooked,,,1,6,,,
 0x435ED0,739,lvl,FUN_00435ed0,verified,,,2,2,,,stage 12 batch 2
 0x4361C0,208,lvl,FUN_004361c0,verified,,,1,2,,,stage 12 batch 2
 0x436290,1195,lvl,FUN_00436290,unknown,,,1,7,,,
-0x436740,502,lvl,FUN_00436740,unknown,,,1,5,,,
-0x436940,490,lvl,FUN_00436940,unknown,,,1,5,,,
-0x436B30,490,lvl,FUN_00436b30,unknown,,,1,5,,,
+0x436740,502,lvl,FUN_00436740,hooked,,,1,5,,,
+0x436940,490,lvl,FUN_00436940,hooked,,,1,5,,,
+0x436B30,490,lvl,FUN_00436b30,hooked,,,1,5,,,
 0x436D20,1411,lvl,FUN_00436d20,unknown,,,1,10,,,
 0x4372B0,526,lvl,FUN_004372b0,verified,,,3,2,,,
 0x4374C0,867,lvl,FUN_004374c0,verified,,,10,4,,,
 0x437830,713,lvl,FUN_00437830,verified,,,7,1,,,
 0x437A00,10,lvl,FUN_00437a00,unknown,,dataptr,0,0,,,
 0x437B10,930,lvl,FUN_00437b10,verified,,,1,5,,,
-0x437EC0,1066,lvl,FUN_00437ec0,unknown,,,1,5,,,
+0x437EC0,1066,lvl,FUN_00437ec0,hooked,,,1,5,,,
 0x4382F0,431,lvl,FUN_004382f0,verified,,,1,4,,,
 0x4384A0,1072,lvl,FUN_004384a0,verified,,,1,6,,,
-0x4388D0,448,lvl,FUN_004388d0,unknown,,,1,4,,,
+0x4388D0,448,lvl,FUN_004388d0,hooked,,,1,4,,,
 0x438A90,1038,lvl,FUN_00438a90,verified,,,1,3,,,
 0x438EA0,880,lvl,FUN_00438ea0,verified,,,1,4,,,"stage 12 batch 2: taken out (demos 15, 20, 30)"
-0x439210,353,lvl,FUN_00439210,unknown,,,1,3,,,
-0x439380,655,lvl,FUN_00439380,unknown,,,1,4,,,
+0x439210,353,lvl,FUN_00439210,hooked,,,1,3,,,
+0x439380,655,lvl,FUN_00439380,hooked,,,1,4,,,
 0x439610,270,lvl,FUN_00439610,verified,,,1,1,,,stage 12 batch 2
-0x439720,226,lvl,FUN_00439720,unknown,,,1,5,,,
+0x439720,226,lvl,FUN_00439720,hooked,,,1,5,,,
 0x439810,385,lvl,FUN_00439810,verified,,,1,0,,,
-0x4399A0,711,lvl,FUN_004399a0,unknown,,,1,5,,,
-0x439C70,444,lvl,FUN_00439c70,unknown,,,1,4,,,
+0x4399A0,711,lvl,FUN_004399a0,hooked,,,1,5,,,
+0x439C70,444,lvl,FUN_00439c70,hooked,,,1,4,,,
 0x439E30,235,lvl,FUN_00439e30,verified,,,1,1,,,
-0x439F20,560,lvl,FUN_00439f20,unknown,,,1,5,,,
-0x43A150,2172,lvl,FUN_0043a150,unknown,,,6,12,,,
-0x43AA10,301,lvl,FUN_0043aa10,unknown,,,1,3,,,
-0x43AB40,1499,lvl,FUN_0043ab40,unknown,,,1,9,,@T J,
+0x439F20,560,lvl,FUN_00439f20,hooked,,,1,5,,,
+0x43A150,2172,lvl,FUN_0043a150,decompiled,,,6,12,,,"stage 14: converted, not hooked (differs in the emulator; to settle)"
+0x43AA10,301,lvl,FUN_0043aa10,hooked,,,1,3,,,
+0x43AB40,1499,lvl,FUN_0043ab40,hooked,,,1,9,,@T J,
 0x43B120,1808,lvl,FUN_0043b120,unknown,,,1,6,,,
 0x43B830,293,lvl,FUN_0043b830,verified,,,1,0,,,
 0x43B960,183,lvl,FUN_0043b960,verified,,dataptr,0,1,,,stage 12 batch 2
 0x43BA20,183,lvl,FUN_0043ba20,verified,,dataptr,0,1,,,stage 12 batch 2
 0x43BAE0,45,lvl,FUN_0043bae0,verified,,dataptr,0,0,,,stage 12 batch 2
 0x43BB10,115,lvl,FUN_0043bb10,verified,,dataptr,0,1,,,stage 12 batch 2
-0x43BB90,872,lvl,FUN_0043bb90,unknown,,dataptr,0,10,,,
-0x43BF00,207,lvl,FUN_0043bf00,unknown,,dataptr,0,2,,,
-0x43BFD0,374,lvl,FUN_0043bfd0,unknown,,dataptr,0,2,,,
-0x43C150,796,lvl,FUN_0043c150,unknown,,dataptr,0,6,,,
+0x43BB90,872,lvl,FUN_0043bb90,hooked,,dataptr,0,10,,,
+0x43BF00,207,lvl,FUN_0043bf00,hooked,,dataptr,0,2,,,
+0x43BFD0,374,lvl,FUN_0043bfd0,hooked,,dataptr,0,2,,,
+0x43C150,796,lvl,FUN_0043c150,decompiled,,dataptr,0,6,,,"stage 14: converted, not hooked (differs in the emulator; to settle)"
 0x43C470,199,lvl,FUN_0043c470,verified,,dataptr,0,1,,@T J,stage 12 batch 2
 0x43C540,383,lvl,FUN_0043c540,unknown,,dataptr,0,3,,,
 0x43C6C0,79,lvl,FUN_0043c6c0,verified,,dataptr,0,0,,,stage 12 batch 2
-0x43C710,484,lvl,FUN_0043c710,unknown,,dataptr,0,10,,,
+0x43C710,484,lvl,FUN_0043c710,hooked,,dataptr,0,10,,,
 0x43C900,160,lvl,FUN_0043c900,verified,,dataptr,0,1,,,stage 12 batch 2
-0x43C9A0,624,lvl,FUN_0043c9a0,unknown,,dataptr,0,4,,,
-0x43CC10,725,lvl,FUN_0043cc10,unknown,,dataptr,0,4,,,
-0x43CEF0,716,lvl,FUN_0043cef0,unknown,,dataptr,0,9,,,
+0x43C9A0,624,lvl,FUN_0043c9a0,decompiled,,dataptr,0,4,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x43CC10,725,lvl,FUN_0043cc10,decompiled,,dataptr,0,4,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x43CEF0,716,lvl,FUN_0043cef0,hooked,,dataptr,0,9,,,
 0x43D1C0,199,lvl,FUN_0043d1c0,verified,,dataptr,0,2,,,stage 12 batch 2
 0x43D290,680,lvl,FUN_0043d290,unknown,,dataptr,0,4,,,
 0x43D540,90,lvl,FUN_0043d540,verified,,dataptr,0,1,,,stage 12 batch 2
-0x43D5A0,246,lvl,FUN_0043d5a0,unknown,,dataptr,0,4,,,
+0x43D5A0,246,lvl,FUN_0043d5a0,hooked,,dataptr,0,4,,,
 0x43D6A0,167,lvl,FUN_0043d6a0,unknown,,dataptr,0,4,,,
 0x43D750,128,lvl,FUN_0043d750,verified,,dataptr,0,4,,,"stage 12 batch 2: taken out (demo 20, fails only as a pair)"
 0x43D7D0,12,lvl,FUN_0043d7d0,verified,,dataptr,0,0,,,stage 12 batch 2
 0x43D7E0,24,lvl,FUN_0043d7e0,verified,,dataptr,0,3,,,stage 12 batch 2
-0x43D800,633,lvl,FUN_0043d800,unknown,,dataptr,0,8,,,
-0x43DA80,758,lvl,FUN_0043da80,unknown,,dataptr,0,11,,,
+0x43D800,633,lvl,FUN_0043d800,hooked,,dataptr,0,8,,,
+0x43DA80,758,lvl,FUN_0043da80,hooked,,dataptr,0,11,,,
 0x43DD80,1046,lvl,FUN_0043dd80,unknown,,dataptr,0,5,,,
-0x43E1A0,402,lvl,FUN_0043e1a0,unknown,,dataptr,0,6,,,
-0x43E340,394,lvl,FUN_0043e340,unknown,,dataptr,0,9,,,
-0x43E4D0,1556,lvl,FUN_0043e4d0,unknown,,dataptr,0,12,,,
-0x43EAF0,606,lvl,FUN_0043eaf0,unknown,,dataptr,0,6,,,
+0x43E1A0,402,lvl,FUN_0043e1a0,hooked,,dataptr,0,6,,,
+0x43E340,394,lvl,FUN_0043e340,hooked,,dataptr,0,9,,,
+0x43E4D0,1556,lvl,FUN_0043e4d0,hooked,,dataptr,0,12,,,
+0x43EAF0,606,lvl,FUN_0043eaf0,hooked,,dataptr,0,6,,,
 0x43ED50,321,lvl,scr_RunObjectScript,verified,,,1,0,,,
-0x43EEA0,822,lvl,FUN_0043eea0,unknown,,,1,1,,,
-0x43F1E0,3087,lvl,obj_UpdateAll,named,,,1,45,,O:%3d  POSITION ERROR,"[likely] once per tick: increments the tick counter 0x1C0BA40, then updates every object in the list at 0x1BC1BE0 (count 0x1C0A6C4)"
+0x43EEA0,822,lvl,FUN_0043eea0,hooked,,,1,1,,,
+0x43F1E0,3087,lvl,obj_UpdateAll,hooked,,,1,45,,O:%3d  POSITION ERROR,"[likely] once per tick: increments the tick counter 0x1C0BA40, then updates every object in the list at 0x1BC1BE0 (count 0x1C0A6C4) stage 14 batch 1: hooked; emulator-checked with a populated object list"
 0x43FE60,64,lvl,FUN_0043fe60,verified,,,2,1,,,stage 12 batch 2
 0x43FEA0,5,lvl,FUN_0043fea0,verified,,,1,0,,,stage 12 batch 2
 0x43FEB0,4297,app,WinMain,named,,,1,69,CreateWindowExA GetStockObject GetSystemMetrics LoadCursorFromFileA LoadIconA RegisterClassA SetCursor UpdateWindow WinExec,EXP_ICON | Expendable | config.dat | misc\pointer.cur,[sure]
 0x440F80,872,app,dbg_InfoScreens,named,,,1,3,,CHEATS ENABLED | TRIZ | TRIANGLE INFO | SOUND RAM INFO,"[guess] ""CHEATS ENABLED"", ""TRIANGLE INFO"", ""SOUND RAM INFO"""
 0x4412F0,693,app,app_WndProc,named,,codeptr,0,21,DefWindowProcA GetClientRect MessageBoxA SetCursor,RND3D System | QUIT MESSAGE POSTED | Frontbuffer | Backbuffer,"[sure] DefWindowProcA, ""QUIT MESSAGE POSTED"""
 0x4415B0,293,app,app_PumpMessages,named,,,47,9,DispatchMessageA GetMessageA PeekMessageA TranslateMessage,,"[sure] polls input, PeekMessage loop"
-0x4416E0,69,app,FUN_004416e0,unknown,,,2,2,,,
-0x441730,122,app,FUN_00441730,unknown,,,1,2,,,
+0x4416E0,69,app,FUN_004416e0,decompiled,,,2,2,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
+0x441730,122,app,FUN_00441730,decompiled,,,1,2,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
 0x4417B0,2603,app,cfg_ReadConfigTxt,verified,,,2,4,,DISPLAYPOLYBBCLEAR | DISPLAYGAMMARED | DISPLAYGAMMAGREEN | DISPLAYGAMMABLUE,[sure] config key names (DISPLAYPOLYBBCLEAR ...)
 0x4421E0,76,rnd,FUN_004421e0,unknown,,dataptr,0,0,,,
 0x442230,151,rnd,FUN_00442230,unknown,,dataptr,0,0,,,
@@ -834,12 +834,12 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x464F90,427,vid,FUN_00464f90,unknown,,,2,2,,,
 0x465140,781,vid,FUN_00465140,unknown,,,4,1,,,
 0x465450,122,vid,FUN_00465450,unknown,,,2,0,,,
-0x4654D0,1624,flow,game_RestartScreen,named,,,1,12,,1 PLAYER RESTART | 2 PLAYER RESTART | %d %d | ABCDEFGHIJKLMNOPQRSTUVWXYZ de,"[guess] ""1 PLAYER RESTART"", name entry alphabet"
+0x4654D0,1624,flow,game_RestartScreen,hooked,,,1,12,,1 PLAYER RESTART | 2 PLAYER RESTART | %d %d | ABCDEFGHIJKLMNOPQRSTUVWXYZ de,"[guess] ""1 PLAYER RESTART"", name entry alphabet"
 0x465B30,167,flow,FUN_00465b30,verified,,,1,1,,,stage 12 batch 2
 0x465BE0,1167,flow,fx_Spawn,named,,,165,5,,,[guess] 165 callers; type 0x87 spawns a ring of 0x85
 0x466070,11434,flow,FUN_00466070,named,,,2,19,,,"stage 13: Ghidra output full of stack0x references; next batch; stage 13 batch 2: shot impact effects and sounds (converted, game_b13b.c; not hooked: rendering stage)"
 0x468DD0,7148,flow,FUN_00468dd0,verified,,,2,26,,,"stage 13: Ghidra loses track of its stack (unaff_ registers, return addresses as values); next batch; stage 13 batch 2: updates the 256 shots at 0x1186BC0 (0x118 bytes each)"
-0x46A9D0,1589,flow,FUN_0046a9d0,unknown,,,1,11,,,
+0x46A9D0,1589,flow,FUN_0046a9d0,decompiled,,,1,11,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
 0x46B030,450,flow,FUN_0046b030,verified,,,2,1,,,
 0x46B200,37,flow,FUN_0046b200,verified,,,4,0,,,stage 12 batch 2
 0x46B230,177,flow,FUN_0046b230,verified,,,26,0,,,stage 12 batch 2
@@ -850,7 +850,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x46B9B0,11318,flow,FUN_0046b9b0,verified,,,1,13,,,
 0x46E6A0,480,flow,FUN_0046e6a0,verified,,,1,3,,,
 0x46E880,240,flow,FUN_0046e880,verified,,,1,1,,,stage 12 batch 2
-0x46E970,1054,flow,FUN_0046e970,unknown,,,2,10,,,
+0x46E970,1054,flow,FUN_0046e970,decompiled,,,2,10,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
 0x46ED90,360,flow,FUN_0046ed90,verified,,,1,4,,,
 0x46EF00,167,flow,FUN_0046ef00,named,,,2,5,,,"stage 13: debris effect spawner (0x44B020), left for the rendering stage"
 0x46EFB0,227,flow,FUN_0046efb0,named,,,1,5,,,"stage 13: debris effect spawner (0x44B020; reads an uninitialised angle), left for the rendering stage"
@@ -879,8 +879,8 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x46F5C0,24,scr,scr_op319,verified,,codeptr scriptop,0,1,,,script opcodes 319
 0x46F5E0,598,scr,FUN_0046f5e0,verified,,,2,0,,,
 0x46F840,420,scr,FUN_0046f840,verified,,,4,3,,,
-0x46F9F0,625,scr,FUN_0046f9f0,unknown,,,2,2,,,
-0x46FC70,450,scr,FUN_0046fc70,unknown,,,2,2,,,
+0x46F9F0,625,scr,FUN_0046f9f0,hooked,,,2,2,,,
+0x46FC70,450,scr,FUN_0046fc70,hooked,,,2,2,,,
 0x46FE40,11,scr,scr_op017,verified,,codeptr scriptop,0,1,,,script opcodes 17
 0x46FE50,11,scr,scr_op018,verified,,codeptr scriptop,0,1,,,script opcodes 18
 0x46FE60,11,scr,scr_op020,verified,,codeptr scriptop,0,1,,,script opcodes 20
@@ -1070,7 +1070,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x4745C0,23,scr,scr_op195,verified,,codeptr scriptop,0,0,,,script opcodes 195
 0x4745E0,452,scr,scr_op196,verified,,codeptr scriptop,0,0,,,script opcodes 196
 0x4747B0,900,scr,scr_op197,verified,,codeptr scriptop,0,0,,,script opcodes 197
-0x474B40,639,scr,FUN_00474b40,unknown,,,3,3,,,
+0x474B40,639,scr,FUN_00474b40,hooked,,,3,3,,,
 0x474DC0,23,scr,scr_op107,verified,,codeptr scriptop,0,1,,,script opcodes 107
 0x474DE0,48,scr,scr_op224,verified,,codeptr scriptop,0,1,,,script opcodes 224
 0x474E10,23,scr,scr_op329,verified,,codeptr scriptop,0,1,,,script opcodes 329
@@ -1156,7 +1156,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x476DF0,150,scr,scr_op154,verified,,codeptr scriptop,0,1,,,script opcodes 154
 0x476E90,74,scr,FUN_00476e90,verified,,,2,0,,,
 0x476EE0,228,scr,FUN_00476ee0,verified,,,3,0,,,
-0x476FD0,163,scr,FUN_00476fd0,unknown,,,2,3,,,
+0x476FD0,163,scr,FUN_00476fd0,hooked,,,2,3,,,
 0x477080,517,scr,scr_op159,verified,,codeptr scriptop,0,4,,,script opcodes 159
 0x477290,1035,scr,FUN_00477290,verified,,,2,5,,,
 0x4776A0,51,scr,scr_op362,verified,,codeptr scriptop,0,2,,,script opcodes 362
