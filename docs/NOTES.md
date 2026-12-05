@@ -508,3 +508,7 @@ The emulator missed it because the aim list was empty and the **sin/cos tables w
 - `PTR_<name>_<addr>` is the data word at addr; `ram0x<addr>` a 2-byte global; named data symbols (`g_frameMode`) come from the GLOBAL lines; a named game function used as a value is its address.
 
 **Emulator (check_fn.py).** The live-object list obj_UpdateAll walks was empty, so its loop never ran and the first converted version (with the float-typed globals above) "matched". The state now has 1-25 live objects of every special type with state blocks whose scripts only yield; the first version fails at once, the fixed one matches on 290 trials at 0x07F and 40 at 0x27F. All other hooked functions match on 40 trials at both precisions, apart from those the emulator can't run (game_RunLevel, lvl_LoadFiles, td_WriteReport, 0x40E0C0 and 0x42FAE0, which allocate memory or call DirectDraw); the demos cover those.
+- An integer stack slot assigned `FILD(integer expression)` is a plain integer store (0x435930 kept angle words in one; converting through a double overflowed above 0x7FFFFFFF). Found from MSVC's "uninitialised variable" warnings in the CI log, which are worth reading for each batch.
+
+**MSVC build check:** the CI-built DLL (3b58ee5) matches the originals for all 54 hooked functions on 30 trials at both precisions (FN_DLL), with the register and x87-stack checks; the FILD fix above changes only 0x435930's angle words (fed to effects).
+

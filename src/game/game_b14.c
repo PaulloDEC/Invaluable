@@ -8031,10 +8031,10 @@ void __cdecl fn_00435930(void)
   MOV4((*(float *)(frame_18 + 0)), *DAT_01b89154);
   MOV4((*(float *)(frame_18 + 4)), DAT_01b89154[1]);
   MOV4((*(float *)(frame_18 + 8)), DAT_01b89154[2]);
-  (*(undefined4 *)(frame_20 + 0)) = FILD(((uint)(*(undefined4 *)(frame_20 + 0)) & 0xffff0000));
+  (*(undefined4 *)(frame_20 + 0)) = (((uint)(*(undefined4 *)(frame_20 + 0)) & 0xffff0000));
   uVar6 = FUN_0047d110();
   uVar7 = FUN_0047d110();
-  (*(undefined4 *)(frame_20 + 0)) = FILD(CONCAT22((short)uVar6 + (short)uVar7,(ushort)(*(undefined4 *)(frame_20 + 0))));
+  (*(undefined4 *)(frame_20 + 0)) = (CONCAT22((short)uVar6 + (short)uVar7,(ushort)(*(undefined4 *)(frame_20 + 0))));
   (*(short *)(frame_20 + 4)) = 0;
   vec_MoveByAngles(((float *)(frame_18 + 0)),(ushort *)((undefined4 *)(frame_20 + 0)),25.0);
   uVar6 = FUN_0047d110();
@@ -12069,7 +12069,7 @@ void __cdecl fn_0043a150(short *param_1)
   iVar7 = 0;
   do {
     if ((int)((longlong)(ulonglong)(uVar4 & 0xffff) % (longlong)iVar9) < (int)*psVar6) {
-      (*(undefined4 *)(frame_104 + 0)) = FILD((int)psVar6[2]);
+      (*(undefined4 *)(frame_104 + 0)) = ((int)psVar6[2]);
       iVar7 = 2000;
     }
     else {
@@ -12078,7 +12078,7 @@ void __cdecl fn_0043a150(short *param_1)
     iVar7 = iVar7 + 1;
   } while (iVar7 < 0x10);
   if (((uint)(*(undefined4 *)(frame_104 + 0)) & 0x80) != 0) {
-    (*(undefined4 *)(frame_104 + 0)) = FILD(((uint)(*(undefined4 *)(frame_104 + 0)) & 0xffffff7f));
+    (*(undefined4 *)(frame_104 + 0)) = (((uint)(*(undefined4 *)(frame_104 + 0)) & 0xffffff7f));
     MOV4(*(float *)(DAT_01bb6e44 + 0x16c), (*(undefined4 *)(frame_104 + 0)));
     *(undefined4 *)(DAT_01bb6e44 + 300) = 0x32;
   }
@@ -12201,7 +12201,7 @@ void __cdecl fn_0043a150(short *param_1)
     iVar7 = (int)((longlong)(ulonglong)(uVar4 & 0xffff) % (longlong)(psVar6[6] + 1));
     MOV4(sVar2, psVar6[5]);
     iVar9 = (int)psVar6[4];
-    (*(undefined4 *)(frame_104 + 0)) = FILD(iVar9);
+    MOV4((*(undefined4 *)(frame_104 + 0)), (iVar9));
     if (_DAT_00487abc < *(float *)(DAT_01b358c0 + 0x130)) {
       local_f0 = FILD(iVar9) * _DAT_00487b20 *
                  (FILD(iVar9) / *(float *)(DAT_01b358c0 + 0x130) - _DAT_00487af0);

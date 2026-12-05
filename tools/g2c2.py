@@ -646,6 +646,9 @@ for addr, name, body, access in funcs:
         body = re.sub(r'\(float\)_?DAT_%s\b' % a8, '_DAT_%s' % a8, body)
     body = fix_float_casts_nofild(body, 'FCAST' if addr in nofild else 'FILD')
     body = match_filds(addr, body)
+    # an integer stack slot assigned FILD(int expression): a plain integer store (the slot holds the
+    # integer the original computes; converting through a double overflowed above 0x7FFFFFFF; stage 14)
+    body = re.sub(r'(?m)^(\s*\(\*\((?:undefined4|int|uint) \*\)\(frame_\w+ \+ \d+\)\)) = FILD\((.*)\);$', r'\1 = (\2);', body)
     # (uint)(FCAST(x) - y): an integer cast of a float expression keeps the bits (fstp dword), like the
     # casts of plain variables in fix_float_int_casts
     body = re.sub(r'\((u?int)\)\*\(float \*\)', r'*(\1 *)', body)  # (int)*(float *)p: the field's bits
