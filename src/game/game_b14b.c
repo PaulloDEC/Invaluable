@@ -791,7 +791,7 @@ void __cdecl fn_00405540(float *param_1,float param_2)
   MOV4(DAT_01f27694, DAT_01f275c4);
   uVar2 = (uint)(short)((&DAT_01bc3c72)[(int)DAT_01f27544 * 0x12] - _DAT_01f27510);
   uVar5 = (int)uVar2 >> 0x1f;
-  (*(float *)(frame_c + 0)) = FILD(((uint)(ushort)(&DAT_01bc3c72)[(int)DAT_01f27544 * 0x12] << 0x10));
+  (*(uint32_t *)(frame_c + 0)) = ((uint)(ushort)(&DAT_01bc3c72)[(int)DAT_01f27544 * 0x12] << 0x10);
   (*(undefined2 *)(frame_c + 4)) = 0;
   fVar4 = FILD((int)((uVar2 ^ uVar5) - uVar5)) - _DAT_00487320;
   if (fVar4 < _DAT_00487310) {

@@ -10,6 +10,20 @@ mu.mem_map(0x400000,size); mu.mem_write(0x400000,img)
 STK=0x30000000; mu.mem_map(STK-0x100000,0x100000)
 RET=0x31000000; mu.mem_map(RET,0x1000); mu.mem_write(RET,b'\xf4')
 SCR=0x32000000; mu.mem_map(SCR,0x100000)
+# Stubs for imports the game calls through its IAT (stage 14): stdcall names with @N (the Miles
+# sound library) return 0 and pop N bytes; a few no-argument Windows calls return 0. Others stay
+# unresolved, so calling them still stops the run.
+import re as _re
+STUB=0x33000000; mu.mem_map(STUB,0x10000)
+_k=0
+for _e in pe.DIRECTORY_ENTRY_IMPORT:
+    for _i in _e.imports:
+        _n=(_i.name or b'').decode()
+        _m=_re.search(r'@(\d+)$',_n)
+        if _m: code=b'\x31\xc0\xc2'+struct.pack('<H',int(_m.group(1)))
+        elif _n in ('GetTickCount','timeGetTime'): code=b'\x31\xc0\xc3'
+        else: continue
+        mu.mem_write(STUB+_k*8,code); mu.mem_write(_i.address,struct.pack('<I',STUB+_k*8)); _k+=1
 def call(addr,*args):
     sp=STK-0x1000
     for a in reversed(args):

@@ -42,3 +42,9 @@ def in_func(addr, a, b, count=1):
 # 0x4058E0: the low word of the object's +0x24 field (pushed as a word argument)
 in_func('0x4058E0', 'SUB42(pfVar2[9],0)', '(uint16_t)F2U(pfVar2[9])', 2)
 open(p, 'w').write(s)
+# 0x405540: the path's start angles are three words at [esp+0x10] (0, yaw, 0): the yaw is stored as
+# bits (mov [esp+0x12], ax; si = 0), not converted to a float (g2c2 warned: 3 FILD casts, 2 filds)
+s = open(p).read()
+in_func('0x405540', '(*(float *)(frame_c + 0)) = FILD(((uint)(ushort)(&DAT_01bc3c72)[(int)DAT_01f27544 * 0x12] << 0x10));',
+        '(*(uint32_t *)(frame_c + 0)) = ((uint)(ushort)(&DAT_01bc3c72)[(int)DAT_01f27544 * 0x12] << 0x10);')
+open(p, 'w').write(s)

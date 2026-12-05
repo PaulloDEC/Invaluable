@@ -249,6 +249,17 @@ def assets(r):
     I(ASSETS + 0x3A0000 + 0x200, r.choice([0, 1, 1, 2]))
     for k in range(5):  # 0x437EC0: sequence numbers, negative or >= 0x400 to pick a neighbouring object
         I(ASSETS + 0x3A0000 + 0x19C + 4 * k, r.choice([r.randrange(0, 0x200), -r.randrange(0x400, 0x1000), r.randrange(0x400, 0xC00), -r.randrange(1, 0x200)]))
+    # stage 14 b2: a camera path (cam.dta, 0x24-byte nodes at 0x1BC3C60, count 0x1BC2C18) with sane
+    # positions, angles and flags, so 0x405540/0x406110 run instead of reading past the table
+    ncam = r.randrange(1, 12)
+    I(0x1BC2C18, ncam)
+    for k in range(ncam):
+        nb = 0x1BC3C60 + k * 0x24
+        mu.mem_write(nb, struct.pack('<fffi', r.uniform(1000, 120000), r.uniform(-3000, 3000), r.uniform(1000, 120000), r.randrange(0, 4000)))
+        mu.mem_write(nb + 0x10, struct.pack('<hhhhhhhh', r.randrange(-30000, 30000), r.randrange(-30000, 30000), r.randrange(0, 0x10000) - 0x8000,
+                                            r.randrange(0, 4000), r.randrange(-30000, 30000), r.randrange(-30000, 30000),
+                                            r.choice([0, 1, 4, 5, 0x80]), r.randrange(1, 400)))
+    I(0x1F27544, r.randrange(0, ncam))
     # stage 14: the live-object list obj_UpdateAll walks (0x1BC1BE0, count 0x1C0A6C4; 0x1B89E00[i] >= 16
     # means active), objects of every special type, with state blocks whose scripts only yield
     if r.random() < 0.7:
