@@ -185,3 +185,110 @@ int fn_00434690(float *a, float *b)
         return 2;
     return 4 + (d < 0);
 }
+
+/* 0x4374C0: moves the current object (0x1B89154) towards its target point (extra data
+   0x1BB6E44 + 0xC) at speed +0x70, accelerating by +0x78 up to +0x6C (or +0x60), or braking
+   when within stopping distance (flag 0x400000). Sets flag 0x8000000 on arrival.
+   Written by hand: the original mixes x87 register values (double) with stored floats, e.g.
+   the squared distance is dx * (float)dx + dz * dz with dz unrounded, and the stopping
+   distance squared is t * (float)t. Its comparisons count unordered as less/equal. */
+#define fn_433370_ ((int (__cdecl *)(float *))0x433370)
+#define fn_46f840_ ((uint32_t (__cdecl *)(float *, float *, uint16_t *, float, int, uint32_t))0x46F840)
+#define LT9(a, b) (!((a) >= (b)))           /* test ah,1 taken: less or unordered */
+#define LE9(a, b) (!((a) > (b)))            /* test ah,0x41 taken: less, equal or unordered */
+#define EQ9(a, b) (!((a) < (b) || (a) > (b))) /* test ah,0x40 taken: equal or unordered */
+void fn_004374c0(void)
+{
+    float *o;
+    uint8_t *e;
+    double dx, dz, t, a;
+    float d, tf;
+    int fast = 0;
+    int16_t ang[3];
+#define EF(off) G(float, e + (off))
+    if (G(int, 0x1BC0284) == 0x30)
+        G(int, G(uint8_t *, 0x1BB6E44) + 0x164) = 1;
+    o = G(float *, 0x1B89154);
+    e = G(uint8_t *, 0x1BB6E44);
+    dx = (double)o[0] - (double)EF(0xC);
+    dz = (double)o[2] - (double)EF(0x14);
+    d = rf(dx * (double)rf(dx) + dz * dz);
+    if (G(int, e + 0x164) == 0) {
+        G(int16_t, e + 0x9E) = G(int16_t, (uint8_t *)o + 0x1A);
+        if (!(G(uint32_t, &o[4]) & 0x400000)) {
+            fast = 1;
+            fn_433370_((float *)(e + 0xC));
+        } else {
+            if (LE9((double)EF(0x78), (double)G(float, 0x487ABC)))
+                t = (double)d;
+            else
+                t = (double)EF(0x70) * (double)G(float, 0x487B20) *
+                    ((double)EF(0x70) / (double)EF(0x78) - (double)G(float, 0x487AF0));
+            if (!LE9((double)d, t * t) && !LE9((double)d, (double)G(float, 0x487B9C)))
+                fast = 1;
+            if (!LE9((double)d, (double)G(float, 0x487B9C)))
+                fn_433370_((float *)(e + 0xC));
+        }
+        e = G(uint8_t *, 0x1BB6E44);
+        if (fast) {
+            EF(0x70) = rf((double)EF(0x78) + (double)EF(0x70));
+            if (!LT9((double)EF(0x70), (double)EF(0x60)))
+                G(uint32_t, e + 0x70) = G(uint32_t, e + 0x60);
+        } else {
+            EF(0x70) = rf((double)EF(0x70) - ((double)EF(0x78) - (double)G(float, 0x487B8C)));
+            if (LT9((double)EF(0x70), (double)G(float, 0x487ABC)))
+                G(uint32_t, e + 0x70) = 0;
+        }
+        ang[0] = 0;
+        ang[1] = G(int16_t, e + 0x9E);
+        ang[2] = 0;
+        o = G(float *, 0x1B89154);
+        vec_MoveByAngles(o, (const unsigned short *)ang, EF(0x70));
+        o = G(float *, 0x1B89154);
+        e = G(uint8_t *, 0x1BB6E44);
+        {
+            double ax = (double)o[0] - (double)EF(0xC), ay = (double)o[1] - (double)EF(0x10), az = (double)o[2] - (double)EF(0x14);
+            ax = ax < 0 ? -ax : ax; ay = ay < 0 ? -ay : ay; az = az < 0 ? -az : az;
+            if (LT9(ax, G(double, 0x487B58)) && LT9(ay, G(double, 0x487BA0)) && LT9(az, G(double, 0x487B58)))
+                G(uint32_t, &o[4]) |= 0x8000000;
+            else
+                G(uint32_t, &o[4]) &= 0xF7FFFFFF;
+        }
+        G(int16_t, (uint8_t *)o + 0x1A) = G(int16_t, e + 0x9E);
+        return;
+    }
+    vec_AnglesTo(o, (float *)(e + 0xC), (short *)(e + 0x9C));
+    o = G(float *, 0x1B89154);
+    e = G(uint8_t *, 0x1BB6E44);
+    if (!(G(uint32_t, &o[4]) & 0x400000)) {
+        EF(0x70) = rf((double)EF(0x78) + (double)EF(0x70));
+        if (!LT9((double)EF(0x70), (double)EF(0x6C)))
+            G(uint32_t, e + 0x70) = G(uint32_t, e + 0x6C);
+    } else {
+        a = (double)EF(0x78) - (double)G(float, 0x487B8C);
+        t = ((double)EF(0x70) / a - (double)G(float, 0x487AF0)) * ((double)EF(0x70) * (double)G(float, 0x487B20));
+        tf = rf(t);
+        if (LE9((double)d, t * (double)tf)) {
+            EF(0x70) = rf((double)EF(0x70) - a);
+            if (LT9((double)EF(0x70), (double)EF(0x78)))
+                G(uint32_t, e + 0x70) = G(uint32_t, e + 0x78);
+        } else {
+            EF(0x70) = rf((double)EF(0x70) + (double)EF(0x78));
+            if (!LT9((double)EF(0x70), (double)EF(0x6C)))
+                G(uint32_t, e + 0x70) = G(uint32_t, e + 0x6C);
+        }
+    }
+    e = G(uint8_t *, 0x1BB6E44);
+    fn_46f840_(G(float *, 0x1B89154), (float *)(e + 0xC), (uint16_t *)(e + 0x9C), EF(0x70), 0, 0x15);
+    o = G(float *, 0x1B89154);
+    e = G(uint8_t *, 0x1BB6E44);
+    {
+        double ay = (double)o[1] - (double)EF(0x10);
+        ay = ay < 0 ? -ay : ay;
+        if (EQ9((double)o[0], (double)EF(0xC)) && LT9(ay, G(double, 0x487BA8)) && EQ9((double)o[2], (double)EF(0x14)))
+            G(uint32_t, &o[4]) |= 0x8000000;
+        else
+            G(uint32_t, &o[4]) &= 0xF7FFFFFF;
+    }
+#undef EF
+}
