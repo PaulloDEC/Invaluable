@@ -48,10 +48,21 @@ except Exception as _e:
 def has_fild(addr, size):
     a = int(addr, 16)
     return any(x.mnemonic.startswith('fi') for x in _md.disasm(_img[a - 0x400000:a - 0x400000 + size], a))
+def fild_info(addr, size):
+    """Number of integer-load x87 instructions (fild/fiadd/...) and the addresses in their operands."""
+    a = int(addr, 16)
+    n, disp = 0, set()
+    for x in _md.disasm(_img[a - 0x400000:a - 0x400000 + size], a):
+        if x.mnemonic.startswith('fi'):
+            n += 1
+            disp.update(int(h, 16) for h in re.findall(r'0x[0-9a-f]{6,}', x.op_str))
+    return n, disp
 nofild = set()
+fildinfo = {}
 for block in re.split(r'(?m)^// ===== ', src)[1:]:
     head, _, body = block.partition('\n')
     addr, name = head.split()[0], head.split()[1]
+    fildinfo[addr] = fild_info(addr, int(head.split()[-1]))
     if not has_fild(addr, int(head.split()[-1])):
         nofild.add(addr)
     for m in re.finditer(r'// CALLEE (\S+) (\S+) \| (\S+) \| (.*)', body):
@@ -340,6 +351,46 @@ def _close_f2u(body):
         i = j + len(key)
 
 
+def match_filds(addr, body):
+    """In a function with some fild, Ghidra's (float) casts became FILD (conversions). But Ghidra also
+    writes (float)x for integer fields of structures it typed as float (a plain mov in the original).
+    When there are more FILDs than integer-load instructions, keep the ones that look like a fild
+    (operand names a global the fild reads, or a byte/short value widened for it) and make the rest
+    bit copies (U2F). 0x468DD0 stored an object's killer as the float 2.0 instead of the integer 2."""
+    n, disp = fildinfo.get(addr, (0, set()))
+    sites = []
+    i = 0
+    while True:
+        j = body.find('FILD(', i)
+        if j < 0:
+            break
+        k, d = j + 4, 0
+        while True:
+            d += body[k] == '('
+            d -= body[k] == ')'
+            k += 1
+            if d == 0:
+                break
+        sites.append((j, k))
+        i = k
+    if len(sites) <= n:
+        return body
+    keep = set()
+    for j, k in sites:
+        op = body[j + 5:k - 1]
+        g = [int(h, 16) for h in re.findall(r'DAT_([0-9a-f]{8})', op)]
+        if any(x in disp for x in g) or re.match(r'\*?\((byte|ushort|short|char|uchar)\b|\*\((byte|ushort|short|char) \*\)', op):
+            keep.add(j)
+    if len(keep) != n:  # not sure which are which: leave them all and say so
+        print('g2c2: %s has %d integer loads but %d FILD casts; %d match by operand - check by hand' %
+              (addr, n, len(sites), len(keep)), file=sys.stderr)
+        return body
+    for j, k in reversed(sites):
+        if j not in keep:
+            body = body[:j] + 'U2F' + body[j + 4:]
+    return body
+
+
 def fix_float_switch(body):
     """switch (x) on a float-typed field with float case labels (case 0.0:, case U2F(5U):) is a
     switch on the field's bits (the original compares integers): switch on F2U(x), integer cases."""
@@ -460,6 +511,7 @@ for addr, name, body, access in funcs:
     for a8 in [a for a, t in access.items() if t == 'double']:
         body = re.sub(r'\(float\)_?DAT_%s\b' % a8, '_DAT_%s' % a8, body)
     body = fix_float_casts_nofild(body, 'FCAST' if addr in nofild else 'FILD')
+    body = match_filds(addr, body)
     # (uint)(FCAST(x) - y): an integer cast of a float expression keeps the bits (fstp dword), like the
     # casts of plain variables in fix_float_int_casts
     body = re.sub(r'\((u?int)\)\*\(float \*\)', r'*(\1 *)', body)  # (int)*(float *)p: the field's bits

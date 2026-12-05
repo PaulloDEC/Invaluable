@@ -212,17 +212,39 @@ def assets(r):
             for q in range(o, o + 0x118 - 3, 2):  # no NaN/inf floats
                 if (struct.unpack_from('<I', shots, q)[0] >> 23) & 0xFF == 0xFF:
                     shots[q:q + 4] = bytes(4)
+        # a few shots right on aimable objects with little energy left, so hits and kills happen
+        na = struct.unpack('<i', bytes(mu.mem_read(0x1BC888C, 4)))[0]
+        live = [k for k in range(256) if struct.unpack_from('<i', shots, k * 0x118 + 0x82)[0]]
+        for k in live[:min(4, na)]:
+            ob = struct.unpack('<I', bytes(mu.mem_read(0x1BC07A0 + 4 * r.randrange(na), 4)))[0]
+            o = k * 0x118
+            x, y, z = struct.unpack('<fff', bytes(mu.mem_read(ob, 12)))
+            shots[o:o + 12] = struct.pack('<fff', x + r.uniform(-20, 20), y + r.uniform(-20, 20), z + r.uniform(-20, 20))
+            shots[o + 0x8A:o + 0x92] = struct.pack('<ff', r.uniform(50, 300), r.uniform(50, 300))  # hit sizes
+            shots[o + 0xE8:o + 0xEA] = struct.pack('<h', r.choice([5, 50, 500]))  # damage
+            shots[o + 0xA2:o + 0xA6] = struct.pack('<i', r.choice([0, 1, 20]))
+            mu.mem_write(ob + 0x34, struct.pack('<i', r.choice([1, 10, 40])))
+            mu.mem_write(ob + 0x40, struct.pack('<i', r.choice([0, 0, r.randrange(1, 256)])))  # group (0 = none)
+            mu.mem_write(ob + 0x14, struct.pack('<I', 2 | r.choice([0, 0x10, 0x40])))
+            mu.mem_write(ob + 0x54, struct.pack('<I', 0))  # no immunity to this shot
+            mu.mem_write(ob + 0x3C, struct.pack('<i', r.choice([100, 250, 1000])))  # score for the kill
+            mu.mem_write(ob + 0x64, struct.pack('<I', 0))
+            shots[o + 0xF8:o + 0xFC] = struct.pack('<I', r.choice([0, 0, 1]))
+        if live and na:
+            mu.mem_write(0x1BC1BC8, struct.pack('<i', 400))  # object count (kills check the index against it)
+            mu.mem_write(0x532088, struct.pack('<i', 0))     # set = shots do no damage
         mu.mem_write(0x1186BC0, bytes(shots))
         mu.mem_write(ASSETS + 0x390000, struct.pack('<%dh' % 512, *[r.randrange(-600, 600) for _ in range(512)]))
 
 
 def no_nans():
-    """Clears NaN/inf and huge-float bit patterns (at 4- and 2-byte alignment) from the game data (0x1100000 to the end of the image):
+    """Clears NaN/inf and huge-float bit patterns (at 4-byte alignment) from the game data (0x1100000 to the end of the image):
     the converted C treats NaN comparisons as ordered and the original doesn't (see NOTES), and real
     play has no NaNs, so random NaNs only make noise."""
     lo, hi = 0x1100000, min(0x2200000, cs.HI)
     b = np.frombuffer(bytes(mu.mem_read(lo, hi - lo)), dtype=np.uint8).copy()
-    for off in (0, 2):
+    for off in (0,):  # 4-byte alignment only: at 2 it would cut pointers in half (player records and
+                      # shots, which aren't 4-aligned, are scrubbed at 2 where they are built)
         w = b[off:off + (len(b) - off) // 4 * 4].view('<u4')
         bad = ((w >> 23) & 0xFF) >= 0xA0  # NaN/inf, and |x| >= 2^33 (overflows the C's floats and the
                                           # original's double registers differently; real data is far smaller)
@@ -276,10 +298,23 @@ def run(addr, args, ret):
                     cnt[0] += 1
                     rf.write('%#x %d %s eip=%#x\n' % (a, size, bytes(uc.mem_read(a, size)).hex(), e))
             hk3 = mu.hook_add(UC_HOOK_MEM_READ, rt)
+        stubs = dict((int(x.split(':')[0], 16), int(x.split(':')[1], 0)) for x in os.environ.get('FN_STUB', '').split(',') if x)
+        hk4 = None
+        if stubs:  # FN_STUB=addr:value,...: the function at addr returns value at once (cdecl), in both runs
+            from unicorn import UC_HOOK_CODE
+            from unicorn.x86_const import UC_X86_REG_ESP, UC_X86_REG_EAX
+            def st(uc, a, size, _):
+                if a in stubs:
+                    sp = uc.reg_read(UC_X86_REG_ESP)
+                    ret = struct.unpack('<I', bytes(uc.mem_read(sp, 4)))[0]
+                    uc.reg_write(UC_X86_REG_EAX, stubs[a])
+                    uc.reg_write(UC_X86_REG_ESP, sp + 4)
+                    uc.reg_write(UC_X86_REG_EIP, ret)
+            hk4 = mu.hook_add(UC_HOOK_CODE, st)
         calls = [int(x, 16) for x in os.environ.get('FN_CALLS', '').split(',') if x]
         if calls:  # FN_CALLS=addr,...: print the first 5 stack arguments (and the floats they point at) on entry
             from unicorn import UC_HOOK_CODE
-            from unicorn.x86_const import UC_X86_REG_ESP
+            from unicorn.x86_const import UC_X86_REG_ESP, UC_X86_REG_EAX
             def cc(uc, a, size, _):
                 if a in calls:
                     sp = uc.reg_read(UC_X86_REG_ESP)
@@ -291,12 +326,12 @@ def run(addr, args, ret):
                     except Exception:
                         pass
                     dep = (8 - (uc.reg_read(UC_X86_REG_FPSW) >> 11 & 7)) & 7
-                    print('   call %#x args %s%s x87depth %d' % (a, ' '.join('%#x' % v for v in av), ex, dep))
+                    print('   call %#x args %s%s x87depth %d eax %#x' % (a, ' '.join('%#x' % v for v in av), ex, dep, uc.reg_read(UC_X86_REG_EAX)))
             hk2 = mu.hook_add(UC_HOOK_CODE, cc)
         try:
             eax = call(addr, *raw)
         finally:
-            for h in (hk, hk2, locals().get('hk3')):
+            for h in (hk, hk2, locals().get('hk3'), hk4):
                 if h is not None:
                     mu.hook_del(h)
         if mu.reg_read(UC_X86_REG_EIP) != RET:

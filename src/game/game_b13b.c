@@ -3792,14 +3792,14 @@ LAB_0046a23a:
             }
           }
           if (*(int *)((int)pfVar15 + 0xa2) < 0x10) {
-            pfVar20[0x1f] = FILD((*(int *)((int)pfVar15 + 0xa2) + 1));
+            pfVar20[0x1f] = U2F((*(int *)((int)pfVar15 + 0xa2) + 1));
           }
           else {
             pfVar20[0x1f] = U2F(1U);
           }
           if (pfVar20[0x1d] == U2F(3U)) {
             if (*(int *)((int)pfVar15 + 0xa2) < 0x10) {
-              pfVar20[0x1f] = FILD((*(int *)((int)pfVar15 + 0xa2) + 1));
+              pfVar20[0x1f] = U2F((*(int *)((int)pfVar15 + 0xa2) + 1));
             }
             else {
               pfVar20[0x1f] = U2F(1U);
@@ -3918,7 +3918,7 @@ switchD_0046a4ed_default:
             }
             if (piVar10[0xc] == 0) {
               pfVar15 = (float *)(piVar10 + -0xf);
-              FUN_00466070(pfVar15,fVar14,FILD(piVar10[0xe]),pfVar15);
+              FUN_00466070(pfVar15,fVar14,U2F(piVar10[0xe]),pfVar15);
               MOV4(iVar4, piVar10[7]);
               if (iVar4 != -1) {
                 if (iVar4 == 0x32) {
@@ -3938,8 +3938,8 @@ switchD_0046a4ed_default:
                              *(float *)((uint8_t *)&DAT_004c45fc + iVar4),-1,
                              *(undefined2 *)((uint8_t *)&DAT_004c4600 + iVar4));
                 MOV4((*(float *)(frame_24 + 12)), *pfVar15);
-                (*(float *)(frame_24 + 20)) = FILD(piVar10[-0xd]);
-                (*(float *)(frame_24 + 16)) = FILD(piVar10[-0xe]) - _DAT_00487fec;
+                (*(float *)(frame_24 + 20)) = U2F(piVar10[-0xd]);
+                (*(float *)(frame_24 + 16)) = U2F(piVar10[-0xe]) - _DAT_00487fec;
                 FUN_00452240(((float *)(frame_24 + 12)),(short *)&DAT_01d09718,1,1.0);
               }
             }
