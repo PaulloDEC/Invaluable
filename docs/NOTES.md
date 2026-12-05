@@ -488,7 +488,7 @@ The emulator missed it because the aim list was empty and the **sin/cos tables w
 
 ## Stage 14: game flow
 
-### Batch 1 (54 functions hooked; emulator-checked 2026-12-05, demo check pending)
+### Batch 1 (53 functions; verified 2026-12-05, all 14 demos match at e58606a)
 
 - **game_RunLevel** (0x421E80, 9.8 KB): loads and sets up a level, then runs the frame loop (frame limiter, logic sub-steps, input, demo record/playback, drawing, end-of-level and restart screens). The replay check's fingerprint call (0x422DBB, the per-tick app_PumpMessages) is now made through `g_tickPumpHook` (game_b14_hand.c), which test.c points at its probe, so fingerprints work with the C version too. The logic-steps-per-frame section (0x423475-0x423617, stage 4b) was written from the instructions. **The demos only exercise the demo path**: normal-play frame timing, the level-end tally screens, game over/restart/continue and network play run only in real play, so play a level through (and lose a life) with this build.
 - **obj_UpdateAll** (0x43F1E0): the per-step object loop (live list 0x1BC1BE0, count 0x1C0A6C4; an object is active when 0x1B89E00[i] >= 16). Sets g_scriptObj/g_scriptState, handles the simple spinning types 1-3 and 100-102 directly, runs the script and the type's behaviour, keeps objects inside their state block's area.
@@ -522,4 +522,6 @@ The emulator missed it because the aim list was empty and the **sin/cos tables w
 **Third run (e686300), demo 30 only:** no "level loop exit" line and no hs_Save at quit, so the game crashed inside the C loop at tick 2614 rather than leaving the level. The DLL now has a crash reporter (src/hook/crash.c): on an access violation, divide by zero, illegal instruction or stack overflow it logs the address (game address, or DLL offset with the nearest hooked C function before it), the registers and up to 12 stack words that point into code, then lets the fault continue as before.
 
 **Crash found (9eb3729):** the reporter logged an access violation in game_RunLevel_dc writing player 0x429D10's control flags: the player loop's index (a stack slot) held garbage. Cause: the four DirectDraw Blt calls (`(**(code **)(*DAT_01ee2ab0 + 0x14))(...)`, a screen fill used while 0x532088 is set) went through Ghidra's `code` type, which is cdecl. COM methods are __stdcall: the method popped its six arguments and the C popped them again, so the stack pointer moved 24 bytes up and later calls overwrote the loop's locals. Only demos 30 and 31 reach that path. g2c2 now calls through an object's vtable as `code_com` (__stdcall, ghidra_compat.h). The same fault was in fn_0040e040 (batch 11; releases the DirectInput devices at the end of a level), fixed by hand in game_b11.c.
+
+**Verified (e58606a):** all 14 demos match. 53 functions verified in this batch (0x437EC0 taken out), 624 in total. Still untested by the demos: game_RunLevel's normal-play frame timing, the level-end tally screens, game over/continue; a played level covers them.
 
