@@ -670,6 +670,36 @@ for addr, name, body, access in funcs:
         if access[a] in ('int', 'uint32_t', 'int16_t', 'uint8_t'):
             body = re.sub(r'\b(_?DAT_%s) (==|!=) U2F\((\d+)U\)' % a, r'\1 \2 \3', body)
             body = re.sub(r'\b(_?DAT_%s) (==|!=) 0\.0\b' % a, r'\1 \2 0', body)
+    # a bare integer-typed global or local passed where the callee takes a float: the original pushes
+    # the word unchanged, so pass its bits (stage 14: 0x1B33CA0 to 0x433090 was converted)
+    ilocs = set(re.findall(r'(?m)^  (?:int|uint|undefined4|uint32_t) (\w+);$', body))
+    def fix_call(m):
+        cal = m.group(1)
+        if cal not in callees:
+            return m.group(0)
+        mm = re.match(r'.*?\b' + re.escape(cal) + r'\((.*)\)$', callees[cal][1])
+        ptypes = [x.strip() for x in mm.group(1).split(',')] if mm else []
+        i, d = m.end(), 1
+        while i < len(body) and d:
+            d += (body[i] == '(') - (body[i] == ')')
+            i += 1
+        args = _split_args(body[m.end():i - 1])
+        changed = False
+        for k, a in enumerate(args):
+            if k < len(ptypes) and ptypes[k].startswith('float') and '*' not in ptypes[k]:
+                b = a.strip()
+                g = re.fullmatch(r'_?DAT_([0-9a-f]{8})', b)
+                if (g and access.get(g.group(1)) not in ('float', 'double')) or b in ilocs:
+                    args[k] = a.replace(b, 'U2F(%s)' % b)
+                    changed = True
+        if not changed:
+            return m.group(0)
+        fix_call.repl.append((m.start(), i, m.group(0) + ','.join(args) + ')'))
+        return m.group(0)
+    fix_call.repl = []
+    re.sub(r'\b(\w+)\(', fix_call, body)
+    for a0, a1, txt in sorted(fix_call.repl, reverse=True):
+        body = body[:a0] + txt + body[a1:]
     out.append('/* 0x%s %s */' % (addr.lstrip('0').upper(), name))
     out.append(body)
     out.append('')

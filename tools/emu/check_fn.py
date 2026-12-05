@@ -236,6 +236,9 @@ def assets(r):
             mu.mem_write(0x532088, struct.pack('<i', 0))     # set = shots do no damage
         mu.mem_write(0x1186BC0, bytes(shots))
         mu.mem_write(ASSETS + 0x390000, struct.pack('<%dh' % 512, *[r.randrange(-600, 600) for _ in range(512)]))
+    # stage 14: 0x1B33CA0 (a float passed to 0x433090/0x434370 by the behaviours) was 0, which hid an
+    # int-to-float conversion of it
+    mu.mem_write(0x1B33CA0, struct.pack('<f', r.choice([0.0, r.uniform(-3000, 3000), r.uniform(0, 300)])))
     # stage 14: the live-object list obj_UpdateAll walks (0x1BC1BE0, count 0x1C0A6C4; 0x1B89E00[i] >= 16
     # means active), objects of every special type, with state blocks whose scripts only yield
     if r.random() < 0.7:

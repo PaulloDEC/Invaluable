@@ -48,3 +48,6 @@ in_func('0x421E80', 'iVar19 = math_RoundToInt(_DAT_00487a28 / FILD(local_8));',
         'iVar19 = math_RoundToInt((float)(_DAT_00487a28 / (double)rate_));')
 in_func('0x421E80', '  undefined4 *local_8;\n', '  undefined4 *local_8;\n  float rate_;\n')
 open(p, 'w').write(s)
+# the demo length (a u16) is zero-extended (xor eax, eax; mov ax, [0x531A48]); demos can be 50,000 ticks
+s = s.replace('if ((int)(uint)DAT_00531a48 < iVar19) {', 'if ((int)(uint16_t)DAT_00531a48 < iVar19) {')
+open(p, 'w').write(s)
