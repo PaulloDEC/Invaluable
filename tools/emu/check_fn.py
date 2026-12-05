@@ -239,6 +239,16 @@ def assets(r):
     # stage 14: 0x1B33CA0 (a float passed to 0x433090/0x434370 by the behaviours) was 0, which hid an
     # int-to-float conversion of it
     mu.mem_write(0x1B33CA0, struct.pack('<f', r.choice([0.0, r.uniform(-3000, 3000), r.uniform(0, 300)])))
+    # stage 14: the current state block's behaviour indices (+0x178 selects entries in the type's
+    # parameter block; +0x188/+0x190 step through short tables) kept small, so 0x437EC0 runs
+    st0 = struct.unpack('<I', bytes(mu.mem_read(0x1BB6E44, 4)))[0]
+    I(st0 + 0x178, r.randrange(0, 5)); I(st0 + 0x188, 2 * r.randrange(0, 3)); I(st0 + 0x190, 2 * r.randrange(0, 3))
+    I(st0 + 0x104, r.choice([-1, 0, 0, 1, 5])); I(st0 + 0xF0, r.choice([0, 0, 1, 5])); I(st0 + 0x194, r.choice([0, 1]))
+    I(st0 + 0x18C, r.choice([1, 2, 5]))
+    I(0x1BC0284, r.choice([0x1A, 0x1B, 5, 8, r.randrange(0, 0x40)]))
+    I(ASSETS + 0x3A0000 + 0x200, r.choice([0, 1, 1, 2]))
+    for k in range(5):  # 0x437EC0: sequence numbers, negative or >= 0x400 to pick a neighbouring object
+        I(ASSETS + 0x3A0000 + 0x19C + 4 * k, r.choice([r.randrange(0, 0x200), -r.randrange(0x400, 0x1000), r.randrange(0x400, 0xC00), -r.randrange(1, 0x200)]))
     # stage 14: the live-object list obj_UpdateAll walks (0x1BC1BE0, count 0x1C0A6C4; 0x1B89E00[i] >= 16
     # means active), objects of every special type, with state blocks whose scripts only yield
     if r.random() < 0.7:

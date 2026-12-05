@@ -4410,7 +4410,7 @@ LAB_00423475:
       DAT_0129786c = 0;
     }
     DAT_01c6e9a4 = GetTickCount();
-    if ((DAT_005320ac != 0) && (DAT_005465ac == '\0')) break;
+    if ((DAT_005320ac != 0) && (DAT_005465ac == '\0')) { if (g_levelExitHook) g_levelExitHook(1); break; }
     MOV4(iVar22, (*(int *)(frame_20 + 16)));
     if (DAT_005465ac != '\0') {
       iVar22 = 0;
@@ -4454,7 +4454,7 @@ LAB_00423475:
         (((DAT_005320c8 != 0x15 || ((DAT_01c6eb68 == 0 && (DAT_01c6ed76 == 0)))) ||
          ((DAT_005465ac == '\0' &&
           ((((DAT_01c6eb88 < 0 && (DAT_01c6ec7c == '\0')) && (DAT_01c6eb68 != 0)) &&
-           ((DAT_01c6ed96 < 0 && (DAT_01c6ed76 != 0)))))))))))) break;
+           ((DAT_01c6ed96 < 0 && (DAT_01c6ed76 != 0)))))))))))) { if (g_levelExitHook) g_levelExitHook(2); break; }
   } while( true );
   _DAT_00532070 = GetTickCount();
   snd_StopAll();

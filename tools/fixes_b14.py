@@ -51,3 +51,10 @@ open(p, 'w').write(s)
 # the demo length (a u16) is zero-extended (xor eax, eax; mov ax, [0x531A48]); demos can be 50,000 ticks
 s = s.replace('if ((int)(uint)DAT_00531a48 < iVar19) {', 'if ((int)(uint16_t)DAT_00531a48 < iVar19) {')
 open(p, 'w').write(s)
+# diagnostics (stage 14): report why the level loop ends (test.c logs it to invaluable.log)
+s = s.replace('''    if ((DAT_005320ac != 0) && (DAT_005465ac == '\\0')) break;''',
+              '''    if ((DAT_005320ac != 0) && (DAT_005465ac == '\\0')) { if (g_levelExitHook) g_levelExitHook(1); break; }''')
+s = s.replace('''           ((DAT_01c6ed96 < 0 && (DAT_01c6ed76 != 0)))))))))))) break;''',
+              '''           ((DAT_01c6ed96 < 0 && (DAT_01c6ed76 != 0)))))))))))) { if (g_levelExitHook) g_levelExitHook(2); break; }''')
+assert s.count('g_levelExitHook(') == 2
+open(p, 'w').write(s)

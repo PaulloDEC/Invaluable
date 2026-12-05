@@ -131,6 +131,18 @@ static void tick_probe(void)
 
 /* game_RunLevel's C version (stage 14) makes the same per-tick call through this pointer */
 extern void (__cdecl *g_tickPumpHook)(void);
+extern void (__cdecl *g_levelExitHook)(int reason);
+
+/* Logs why game_RunLevel's C version left its loop, with every flag the exit tests read. */
+static void __cdecl level_exit(int reason)
+{
+    log_printf("level loop exit %d at tick %u (demo tick %u): 546568=%d 532150=%d 532154=%d 5320C8=%d "
+               "1C6EB68=%d 1C6ED76=%d 1C6EB88=%d 1C6EC7C=%d 1C6ED96=%d 5320AC=%d 129793B=%d 53211C=%d 532130=%d",
+               reason, g_tickCounter, g_demoTick, GVAR(int32_t, 0x546568), GVAR(int32_t, 0x532150),
+               GVAR(int32_t, 0x532154), GVAR(int32_t, 0x5320C8), GVAR(int32_t, 0x1C6EB68), GVAR(int32_t, 0x1C6ED76),
+               GVAR(int32_t, 0x1C6EB88), GVAR(uint8_t, 0x1C6EC7C), GVAR(int32_t, 0x1C6ED96), GVAR(int32_t, 0x5320AC),
+               GVAR(uint8_t, 0x129793B), GVAR(int32_t, 0x53211C), GVAR(int32_t, 0x532130));
+}
 
 static void patch_tick_call_site(void)
 {
@@ -151,6 +163,7 @@ static void patch_tick_call_site(void)
 
 void test_init(const char *probes_path)
 {
+    g_levelExitHook = level_exit;
     char path[MAX_PATH];
     int demo = test_env_int("INVALUABLE_DEMO", -1);
 

@@ -429,7 +429,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x437830,713,lvl,FUN_00437830,verified,,,7,1,,,
 0x437A00,10,lvl,FUN_00437a00,unknown,,dataptr,0,0,,,
 0x437B10,930,lvl,FUN_00437b10,verified,,,1,5,,,
-0x437EC0,1066,lvl,FUN_00437ec0,hooked,,,1,5,,,
+0x437EC0,1066,lvl,FUN_00437ec0,decompiled,,,1,5,,,stage 14: taken out after demo 17 differed (matches the emulator on every path it reaches)
 0x4382F0,431,lvl,FUN_004382f0,verified,,,1,4,,,
 0x4384A0,1072,lvl,FUN_004384a0,verified,,,1,6,,,
 0x4388D0,448,lvl,FUN_004388d0,hooked,,,1,4,,,

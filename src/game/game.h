@@ -496,5 +496,6 @@ void scr_op439(void);
 
 /* stage 14: the per-tick app_PumpMessages call in game_RunLevel (test.c hooks it) */
 extern void (__cdecl *g_tickPumpHook)(void);
+extern void (__cdecl *g_levelExitHook)(int reason);
 
 #endif
