@@ -39,7 +39,7 @@ Left, all to be rewritten rather than copied exactly:
 ## Audio
 
 - **Sound effects** are in `sfx\sbk0.bdf` (31 MB; `s_script.txt` lists them). The original plays them through Miles (mss32.dll) as 2D positional sound. They will be replaced by our own mixer on SDL audio, with the same panning and volume rules.
-- **Music:** the Steam version plays WAV files: `vcd2\<track>.wav` or `vcd4\<track>.wav` (cd_PlayTrackWav, 0x4600E0; the folder depends on the flag at 0x536A50, presumably a quality setting). misc\CDTRACKS.TXT maps the game's music slots to the track numbers. These folders weren't in the archive this work started from, which is why the music looked missing. The port plays the same files through our own mixer, and can also accept OGG/FLAC with the same names.
+- **Music** is inside master.bdf: 48 entries `VCD4\2.WAV`-`VCD4\25.WAV` and `VCD2\2.WAV`-`VCD2\25.WAV` (listed in bdf\master.dta). The game opens `vcd4\%d.wav` or `vcd2\%d.wav` through its archive loader (cd_PlayTrackWav, 0x4600E0; the folder depends on the flag at 0x536A50), and misc\CDTRACKS.TXT maps its music slots to track numbers. 46 of them are IMA ADPCM (WAVE format 17) and 2 are PCM, all stereo 22,050 Hz. Miles plays them as ordinary samples. MP3DEC.ASI is Miles' MP3 decoder plug-in, which the game doesn't seem to use. The port reads the same entries from master.bdf (the BDF reader is already C, stage 9) and decodes the ADPCM itself; replacement files (OGG/FLAC with the same names) could override them.
 
 ## Video
 
