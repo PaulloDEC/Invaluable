@@ -39,7 +39,7 @@ Left, all to be rewritten rather than copied exactly:
 ## Audio
 
 - **Sound effects** are in `sfx\sbk0.bdf` (31 MB; `s_script.txt` lists them). The original plays them through Miles (mss32.dll) as 2D positional sound. They will be replaced by our own mixer on SDL audio, with the same panning and volume rules.
-- **Music:** the original plays CD audio tracks 2-18 (`misc\CDTRACKS.TXT` maps the game's music slots to tracks). The Steam version has no music files, so it presumably plays none. The port will play music files from a `music` folder (`track02.ogg` ... `track18.ogg`, or FLAC/WAV), supplied by the player from an original CD, like the Quake source ports. Silence if absent.
+- **Music:** the Steam version plays WAV files: `vcd2\<track>.wav` or `vcd4\<track>.wav` (cd_PlayTrackWav, 0x4600E0; the folder depends on the flag at 0x536A50, presumably a quality setting). misc\CDTRACKS.TXT maps the game's music slots to the track numbers. These folders weren't in the archive this work started from, which is why the music looked missing. The port plays the same files through our own mixer, and can also accept OGG/FLAC with the same names.
 
 ## Video
 
@@ -63,6 +63,4 @@ At every milestone the demo check must still pass (fingerprints identical to the
 
 ## Open questions
 
-- Does the Steam version play any music now? (Quick check in game.)
-- Does Paul have an original CD for the music rips? Otherwise the PlayStation or Dreamcast soundtrack could be used, if it is the same music.
 - Controls: which defaults for gamepads (twin-stick aiming?). Decide at milestone 3.
