@@ -31,6 +31,13 @@ The map is 256x256 cells of 512 world units (the logic shifts positions right by
   - an animated value per point (0x1DAC9A0 stepping towards 0x1D16340 by 2 per frame and bouncing): the shimmer (water surface, lamp flicker?).
 - **0x416650, per visible cell:** culls cells off screen or facing away (2D cross products of the four corners), then calls handler 0x49D020[efx] for cells whose texture < 0xC0 and flag bit 3 clear. A handler draws the quad (0x40FB60, the base layer: four corners, UVs, colours) and may add a second pass with its own blend mode and UVs (objb_001: a layer scaled by the screen size), e.g. reflections, caustics or detail. All drawing goes through 0x458E70 (one polygon, already in screen space).
 
+### Cell geometry, textures and UVs (confirmed from 0x416650 / 0x40FB60)
+
+- The point cache index is (col - first col) x 64 + (row counter); record 0x68 bytes. For the cell at (col, row) the four corners are c3 = point (col, row), c0 = (col, row+1), c1 = (col+1, row+1), c2 = (col+1, row); the quad goes to 0x458E70 in the order c0, c1, c2, c3. The cell's own values (texture, flags) are those of c3.
+- Texture: t = 0x1E37860[til] (an identity table at level start, so t = til unless a script changes it). Page = t >> 4 (the level's g00-g11 pages, 256x256), tile = t & 15 in a 4x4 grid of 64x64 tiles: u0 = (t & 3) x 0.25, v0 = ((t >> 2) & 3) x 0.25.
+- UVs, inset by 1/512: c0 = (u0+0.248047, v0+0.001953), c1 = (u0+0.001953, v0+0.001953), c2 = (u0+0.001953, v0+0.248047), c3 = (u0+0.248047, v0+0.248047). Then the cell's flags (flg.raw at c3): bit 0 swaps the two u values, bit 1 swaps the two v values, bit 2 transposes (rotates the tile); bit 3: the cell isn't drawn.
+- Vertex colour: record +0x30 (lit RGB) as the diffuse colour, record +0x44 as the second colour (alpha = the depth fade).
+
 ## Models
 
 TMD (PlayStation) files converted at load to the "D3DM" format (NOTES, stage 10): counts, float vertices and normals, then one record per triangle with type (1 smooth textured, 2 flat textured, 5/6 coloured, 3/4 chrome), UVs and texture page. Pointers in g_modelData (0x1B2F620) and g_modelDataS (0x1B31660, vertices and normals only).
