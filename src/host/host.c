@@ -26,6 +26,8 @@
 void inv_startup(HMODULE self);
 
 static char g_dir[MAX_PATH];
+static HMODULE g_mods[16];
+static int g_nmods;
 
 static void fail(const char *msg)
 {
@@ -213,6 +215,8 @@ static void map_game(void)
             snprintf(msg, sizeof msg, "Could not load %s, which the game needs.", dll);
             fail(msg);
         }
+        if (g_nmods < 16)
+            g_mods[g_nmods++] = m;
         for (; *names; names++, iat++) {
             FARPROC p;
             const char *fn;
@@ -260,6 +264,14 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     map_game();
     inv_startup(inst); /* log, ini, patches, hooks, test mode: as the DLL */
     log_printf("host: go_start.exe mapped at 0x400000 by invaluable.exe; starting the game");
+    {
+        int k;
+        char mp[MAX_PATH];
+        for (k = 0; k < g_nmods; k++) {
+            GetModuleFileNameA(g_mods[k], mp, MAX_PATH);
+            log_printf("host: import %s", mp);
+        }
+    }
 
     nt = (const IMAGE_NT_HEADERS32 *)(GAME_BASE + ((const IMAGE_DOS_HEADER *)GAME_BASE)->e_lfanew);
     ((void (*)(void))(uintptr_t)(GAME_BASE + nt->OptionalHeader.AddressOfEntryPoint))();
