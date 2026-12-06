@@ -54,6 +54,10 @@ static int relaunch(void)
         TerminateProcess(pi.hProcess, 1);
         fail("Could not reserve the game's memory (0x400000-0x216D000) in the new process.");
     }
+    /* This process was started by the user (Explorer), so it may bring a window to the front; the
+     * game process, started by this one, may not unless allowed. Without it the game's window may not
+     * become the foreground window, and DirectDraw's exclusive mode and SetDisplayMode can fail. */
+    AllowSetForegroundWindow(pi.dwProcessId);
     ResumeThread(pi.hThread);
     WaitForSingleObject(pi.hProcess, INFINITE);
     GetExitCodeProcess(pi.hProcess, &code);
