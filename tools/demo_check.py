@@ -375,6 +375,9 @@ def main():
     ap.add_argument("--background", action="store_true",
                     help="run the game in a small corner window that never takes focus or input, so the PC "
                          "can be used meanwhile (needs dgVoodoo set to windowed)")
+    ap.add_argument("--fast", action="store_true",
+                    help="switch off drawing, sound and video in both runs (tools/stubs_safe.txt, port milestone 2): "
+                         "about ten times quicker; checks the game logic only")
     ap.add_argument("--host", action="store_true",
                     help="run the game through invaluable.exe (which maps go_start.exe itself) instead of go_start.exe")
     ap.add_argument("--stub", default="",
@@ -387,6 +390,10 @@ def main():
 
     folder = os.path.abspath(args.folder)
     global GAME_EXE
+    if args.fast:
+        os.environ["INVALUABLE_STUB"] = ",".join(read_stubs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stubs_safe.txt")))
+    else:
+        os.environ.pop("INVALUABLE_STUB", None)
     if args.background:
         os.environ["INVALUABLE_BACKGROUND"] = "1"
     else:

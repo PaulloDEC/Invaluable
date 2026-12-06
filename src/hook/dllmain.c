@@ -225,6 +225,7 @@ void inv_startup(HMODULE self)
 
     if (!test_env_int("INVALUABLE_HOOKS", ini_int("hooks", "enabled", 1))) {
         log_printf("All hooks disabled by [hooks] enabled=0: the original code runs.");
+        stub_install_from_env(); /* demo_check --fast stubs the presentation code in both runs */
         return;
     }
 
