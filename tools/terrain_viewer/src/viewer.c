@@ -64,12 +64,13 @@ static Mat4 mat4_perspective(float fovy_deg, float aspect, float zNear, float zF
     return r;
 }
 
+/* r = a * b with storage m[column][row] */
 static Mat4 mat4_mult(Mat4 a, Mat4 b) {
     Mat4 r = {0};
-    for(int i = 0; i < 4; i++)
-        for(int j = 0; j < 4; j++)
+    for(int c = 0; c < 4; c++)
+        for(int row = 0; row < 4; row++)
             for(int k = 0; k < 4; k++)
-                r.m[i][j] += a.m[i][k] * b.m[k][j];
+                r.m[c][row] += a.m[k][row] * b.m[c][k];
     return r;
 }
 
@@ -93,9 +94,10 @@ static Mat4 mat4_lookat(float eyex, float eyey, float eyez,
     float yz = zx * xy - zy * xx;
 
     Mat4 m = mat4_identity();
-    m.m[0][0] = xx; m.m[1][0] = yx; m.m[2][0] = zx;
-    m.m[0][1] = xy; m.m[1][1] = yy; m.m[2][1] = zy;
-    m.m[0][2] = xz; m.m[1][2] = yz; m.m[2][2] = zz;
+    /* storage is m[column][row] (OpenGL order): row 0 = x axis, row 1 = y axis, row 2 = z axis */
+    m.m[0][0] = xx; m.m[1][0] = xy; m.m[2][0] = xz;
+    m.m[0][1] = yx; m.m[1][1] = yy; m.m[2][1] = yz;
+    m.m[0][2] = zx; m.m[1][2] = zy; m.m[2][2] = zz;
     m.m[3][0] = -(xx * eyex + xy * eyey + xz * eyez);
     m.m[3][1] = -(yx * eyex + yy * eyey + yz * eyez);
     m.m[3][2] = -(zx * eyex + zy * eyey + zz * eyez);
@@ -269,7 +271,7 @@ int main(int argc, char** argv) {
     glEnable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
     
-    float cam_pos[3] = {128.0f * 512.0f, 6000.0f, 128.0f * 512.0f};
+    float cam_pos[3] = {128.0f * 512.0f, 6000.0f, -128.0f * 512.0f}; /* z is negated (terrain.c) */
     float cam_yaw = 0.0f; /* 0 means +z */
     float cam_pitch = -45.0f * (SDL_PI_F / 180.0f);
     
@@ -335,7 +337,7 @@ int main(int argc, char** argv) {
                         break;
                     case SDL_SCANCODE_P: {
                         int col = (int)(cam_pos[0] / 512.0f);
-                        int row = (int)(cam_pos[2] / 512.0f);
+                        int row = (int)(-cam_pos[2] / 512.0f);
                         if (col >= 0 && col < 256 && row >= 0 && row < 256) {
                             FILE* ft = open_file_case_insensitive(folder, prefix, "til.raw");
                             FILE* ff = open_file_case_insensitive(folder, prefix, "flg.raw");

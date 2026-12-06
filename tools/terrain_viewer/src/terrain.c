@@ -133,7 +133,9 @@ int load_terrain_mesh(const char* folder, const char* prefix, int y_flip,
 
                 corners[k].pos[0] = (float)(c_col * 512);
                 corners[k].pos[1] = (float)(map[idxs[k]] * 32) * y_sign;
-                corners[k].pos[2] = (float)(c_row * 512);
+                /* the game's z runs into the screen with x to the right; OpenGL looks down -z, so negate z to
+                   avoid a mirrored picture */
+                corners[k].pos[2] = -(float)(c_row * 512);
                 
                 corners[k].page = page;
                 
