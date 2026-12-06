@@ -43,6 +43,9 @@ def extra_demos(folder):
     return sorted(found)
 
 
+GAME_EXE = "go_start.exe"  # --host: invaluable.exe (port milestone 1)
+
+
 def run_game(folder, demo, hooks, out_path, break_tick=None, timeout=1800, off="", extra_env=None):
     env = dict(os.environ)
     env.pop("INVALUABLE_DIFF", None)
@@ -59,7 +62,7 @@ def run_game(folder, demo, hooks, out_path, break_tick=None, timeout=1800, off="
     cfg = os.path.join(folder, "config.txt")
     cfg_before = os.path.getmtime(cfg) if os.path.exists(cfg) else None
     start = time.time()
-    proc = subprocess.Popen([os.path.join(folder, "go_start.exe")], cwd=folder, env=env)
+    proc = subprocess.Popen([os.path.join(folder, GAME_EXE)], cwd=folder, env=env)
     try:
         proc.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -185,7 +188,7 @@ def log_build(folder):
 def dll_commit(folder):
     """The commit the installed smackw32.dll was built from (its embedded build tag)."""
     try:
-        data = open(os.path.join(folder, "smackw32.dll"), "rb").read()
+        data = open(os.path.join(folder, "invaluable.exe" if GAME_EXE == "invaluable.exe" else "smackw32.dll"), "rb").read()
     except OSError:
         return None
     i = data.find(b"INVALUABLE_BUILD=")
@@ -307,11 +310,18 @@ def main():
                          "and report the first call where they leave different memory (see src/hook/diff.c)")
     ap.add_argument("--diff-from", type=int, default=0, help="with --diff: start checking at this demo tick")
     ap.add_argument("--diff-eax", action="store_true", help="with --diff: also compare the return value (eax)")
+    ap.add_argument("--host", action="store_true",
+                    help="run the game through invaluable.exe (which maps go_start.exe itself) instead of go_start.exe")
     ap.add_argument("--selftest", action="store_true",
                     help="check the checker: hooks off twice must match, and a deliberate fault must be caught")
     args = ap.parse_args()
 
     folder = os.path.abspath(args.folder)
+    global GAME_EXE
+    if args.host:
+        GAME_EXE = "invaluable.exe"
+        if not os.path.exists(os.path.join(folder, GAME_EXE)):
+            sys.exit("invaluable.exe not found in " + folder)
     if not os.path.exists(os.path.join(folder, "go_start.exe")):
         sys.exit("go_start.exe not found in " + folder)
     tools, dll = show_versions(folder)

@@ -1,0 +1,268 @@
+/* Invaluable - invaluable.exe, the host executable (port milestone 1, docs/PORT.md).
+ *
+ * Runs the game without go_start.exe's own process: invaluable.exe maps go_start.exe's sections at
+ * 0x400000 itself (the C reads the game's globals and tables at their original addresses), resolves
+ * its imports, applies the same patches and hooks as the smackw32.dll proxy (src/hook/dllmain.c,
+ * linked in), then calls the original entry point. Original functions that are not decompiled yet
+ * still run, so the game is complete at every step.
+ *
+ * 0x400000-0x216D000 must be free when the image is mapped. In a running process the C runtime's
+ * heaps may already sit there, so invaluable.exe starts itself a second time, suspended, reserves
+ * that range in the new process before any of its start-up code runs, and lets it go. The second
+ * process releases the reservation and maps the game there. The first one waits and passes on the
+ * exit code (so tools that start invaluable.exe and wait for it work as before).
+ */
+#include <stdio.h>
+#include <string.h>
+#include <wctype.h>
+#include <windows.h>
+#include "../hook/log.h"
+#include "../hook/test.h"
+
+#define GAME_BASE 0x400000u
+#define GAME_SIZE 0x1D6D000u /* SizeOfImage of go_start.exe */
+#define CHILD_ENV "INVALUABLE_HOST_CHILD"
+
+void inv_startup(HMODULE self);
+
+static char g_dir[MAX_PATH];
+
+static void fail(const char *msg)
+{
+    MessageBoxA(NULL, msg, "Invaluable", MB_OK | MB_ICONERROR);
+    ExitProcess(1);
+}
+
+/* ---- first process: start the real one with the game's address range reserved ---- */
+
+static int relaunch(void)
+{
+    char exe[MAX_PATH];
+    STARTUPINFOA si;
+    PROCESS_INFORMATION pi;
+    DWORD code = 1;
+
+    GetModuleFileNameA(NULL, exe, MAX_PATH);
+    SetEnvironmentVariableA(CHILD_ENV, "1");
+    memset(&si, 0, sizeof si);
+    si.cb = sizeof si;
+    if (!CreateProcessA(exe, GetCommandLineA(), NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &si, &pi))
+        fail("Could not start the game process.");
+    if (!VirtualAllocEx(pi.hProcess, (void *)GAME_BASE, GAME_SIZE, MEM_RESERVE, PAGE_NOACCESS)) {
+        TerminateProcess(pi.hProcess, 1);
+        fail("Could not reserve the game's memory (0x400000-0x216D000) in the new process.");
+    }
+    ResumeThread(pi.hThread);
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return (int)code;
+}
+
+/* ---- second process: map go_start.exe and run it ---- */
+
+/* The game's LoadIconA(hInstance, id) looks in its own resources; hInstance is ours (WinMain gets
+ * this module's handle), so find the icon in the mapped image instead. */
+static const IMAGE_RESOURCE_DIRECTORY_ENTRY *res_find(const BYTE *root, const IMAGE_RESOURCE_DIRECTORY *dir, LPCSTR name)
+{
+    const IMAGE_RESOURCE_DIRECTORY_ENTRY *e = (const IMAGE_RESOURCE_DIRECTORY_ENTRY *)(dir + 1);
+    int i, n = dir->NumberOfNamedEntries + dir->NumberOfIdEntries;
+    for (i = 0; i < n; i++) {
+        if (IS_INTRESOURCE(name)) {
+            if (!e[i].NameIsString && e[i].Id == (WORD)(uintptr_t)name)
+                return &e[i];
+        } else if (e[i].NameIsString) {
+            const IMAGE_RESOURCE_DIR_STRING_U *s = (const IMAGE_RESOURCE_DIR_STRING_U *)(root + e[i].NameOffset);
+            WCHAR w[64];
+            int k, len = MultiByteToWideChar(CP_ACP, 0, name, -1, w, 64) - 1;
+            if (len == s->Length) {
+                for (k = 0; k < len && towupper(w[k]) == towupper(s->NameString[k]); k++)
+                    ;
+                if (k == len)
+                    return &e[i];
+            }
+        } else if (name == NULL) {
+            return &e[i];
+        }
+    }
+    return NULL;
+}
+
+static const BYTE *res_data(WORD type, LPCSTR name, DWORD *size)
+{
+    const IMAGE_NT_HEADERS32 *nt = (const IMAGE_NT_HEADERS32 *)(GAME_BASE + ((const IMAGE_DOS_HEADER *)GAME_BASE)->e_lfanew);
+    DWORD rva = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_RESOURCE].VirtualAddress;
+    const BYTE *root = (const BYTE *)(uintptr_t)(GAME_BASE + rva);
+    const IMAGE_RESOURCE_DIRECTORY_ENTRY *e;
+    const IMAGE_RESOURCE_DIRECTORY *d;
+    const IMAGE_RESOURCE_DATA_ENTRY *de;
+    if (!rva)
+        return NULL;
+    if (!(e = res_find(root, (const IMAGE_RESOURCE_DIRECTORY *)root, MAKEINTRESOURCEA(type))) || !e->DataIsDirectory)
+        return NULL;
+    d = (const IMAGE_RESOURCE_DIRECTORY *)(root + e->OffsetToDirectory);
+    if (!(e = res_find(root, d, name)) || !e->DataIsDirectory)
+        return NULL;
+    d = (const IMAGE_RESOURCE_DIRECTORY *)(root + e->OffsetToDirectory);
+    e = (const IMAGE_RESOURCE_DIRECTORY_ENTRY *)(d + 1); /* first language */
+    if (d->NumberOfNamedEntries + d->NumberOfIdEntries == 0 || e->DataIsDirectory)
+        return NULL;
+    de = (const IMAGE_RESOURCE_DATA_ENTRY *)(root + e->OffsetToData);
+    *size = de->Size;
+    return (const BYTE *)(uintptr_t)(GAME_BASE + de->OffsetToData);
+}
+
+static HICON WINAPI host_LoadIconA(HINSTANCE inst, LPCSTR name)
+{
+    if (inst == GetModuleHandleA(NULL) || inst == (HINSTANCE)(uintptr_t)GAME_BASE) {
+        DWORD size;
+        const BYTE *grp = res_data(14 /* RT_GROUP_ICON */, name, &size);
+        if (grp) {
+            int id = LookupIconIdFromDirectoryEx((PBYTE)grp, TRUE, 0, 0, LR_DEFAULTCOLOR);
+            const BYTE *ico = res_data(3 /* RT_ICON */, MAKEINTRESOURCEA(id), &size);
+            if (ico)
+                return CreateIconFromResourceEx((PBYTE)ico, size, TRUE, 0x30000, 0, 0, LR_DEFAULTCOLOR);
+        }
+        return LoadIconA(NULL, IDI_APPLICATION);
+    }
+    return LoadIconA(inst, name);
+}
+
+/* The game ends with ExitProcess (its runtime's exit()); close the log and fingerprints first, as
+ * the DLL does when it is unloaded. */
+static void WINAPI host_ExitProcess(UINT code)
+{
+    test_shutdown();
+    log_close();
+    ExitProcess(code);
+}
+
+static FARPROC shim(const char *dll, const char *fn)
+{
+    if (!_stricmp(dll, "KERNEL32.dll") && !strcmp(fn, "ExitProcess"))
+        return (FARPROC)host_ExitProcess;
+    if (!_stricmp(dll, "USER32.dll") && !strcmp(fn, "LoadIconA"))
+        return (FARPROC)host_LoadIconA;
+    return NULL;
+}
+
+static HMODULE load_import(const char *name)
+{
+    char path[MAX_PATH];
+    HMODULE m;
+    /* With the hook DLL installed, smackw32.dll in the game folder is Invaluable's proxy (which would
+     * hook the game a second time); the real one is smackw32_orig.dll. */
+    if (!_stricmp(name, "smackw32.dll")) {
+        snprintf(path, sizeof path, "%ssmackw32_orig.dll", g_dir);
+        if ((m = LoadLibraryA(path)) != NULL)
+            return m;
+    }
+    snprintf(path, sizeof path, "%s%s", g_dir, name);
+    if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES && (m = LoadLibraryA(path)) != NULL)
+        return m;
+    return LoadLibraryA(name);
+}
+
+static void map_game(void)
+{
+    char path[MAX_PATH], msg[400];
+    HANDLE f;
+    DWORD got, n, i;
+    BYTE *file, *base;
+    const IMAGE_NT_HEADERS32 *nt;
+    const IMAGE_SECTION_HEADER *sec;
+    const IMAGE_IMPORT_DESCRIPTOR *imp;
+    DWORD old;
+
+    snprintf(path, sizeof path, "%sgo_start.exe", g_dir);
+    f = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (f == INVALID_HANDLE_VALUE)
+        fail("go_start.exe was not found next to invaluable.exe. Put invaluable.exe in the game folder.");
+    n = GetFileSize(f, NULL);
+    file = (BYTE *)HeapAlloc(GetProcessHeap(), 0, n);
+    if (!file || !ReadFile(f, file, n, &got, NULL) || got != n)
+        fail("Could not read go_start.exe.");
+    CloseHandle(f);
+    nt = (const IMAGE_NT_HEADERS32 *)(file + ((const IMAGE_DOS_HEADER *)file)->e_lfanew);
+    if (nt->OptionalHeader.ImageBase != GAME_BASE || nt->OptionalHeader.SizeOfImage != GAME_SIZE)
+        fail("go_start.exe is not the expected version.");
+
+    /* the parent reserved the range; free it and take it for the image */
+    VirtualFree((void *)GAME_BASE, 0, MEM_RELEASE);
+    base = (BYTE *)VirtualAlloc((void *)GAME_BASE, GAME_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+    if (base != (BYTE *)GAME_BASE) {
+        snprintf(msg, sizeof msg, "Could not map the game at 0x400000 (error %lu).", GetLastError());
+        fail(msg);
+    }
+    memcpy(base, file, nt->OptionalHeader.SizeOfHeaders);
+    sec = IMAGE_FIRST_SECTION(nt);
+    for (i = 0; i < nt->FileHeader.NumberOfSections; i++) {
+        DWORD len = sec[i].SizeOfRawData < sec[i].Misc.VirtualSize ? sec[i].SizeOfRawData : sec[i].Misc.VirtualSize;
+        memcpy(base + sec[i].VirtualAddress, file + sec[i].PointerToRawData, len);
+    }
+
+    /* imports */
+    imp = (const IMAGE_IMPORT_DESCRIPTOR *)(base + nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress);
+    for (; imp->Name; imp++) {
+        const char *dll = (const char *)(base + imp->Name);
+        HMODULE m = load_import(dll);
+        const DWORD *names = (const DWORD *)(base + (imp->OriginalFirstThunk ? imp->OriginalFirstThunk : imp->FirstThunk));
+        DWORD *iat = (DWORD *)(base + imp->FirstThunk);
+        if (!m) {
+            snprintf(msg, sizeof msg, "Could not load %s, which the game needs.", dll);
+            fail(msg);
+        }
+        for (; *names; names++, iat++) {
+            FARPROC p;
+            const char *fn;
+            char ord[16];
+            if (*names & IMAGE_ORDINAL_FLAG32) {
+                p = GetProcAddress(m, MAKEINTRESOURCEA(*names & 0xFFFF));
+                snprintf(ord, sizeof ord, "#%lu", *names & 0xFFFF);
+                fn = ord;
+            } else {
+                fn = (const char *)(base + *names + 2);
+                p = shim(dll, fn);
+                if (!p)
+                    p = GetProcAddress(m, fn);
+            }
+            if (!p) {
+                snprintf(msg, sizeof msg, "%s has no %s, which the game needs.", dll, fn);
+                fail(msg);
+            }
+            *iat = (DWORD)(uintptr_t)p;
+        }
+    }
+    HeapFree(GetProcessHeap(), 0, file);
+    /* the original's code and read-only data stay writable: the hooks patch them */
+    VirtualProtect(base, GAME_SIZE, PAGE_EXECUTE_READWRITE, &old);
+    FlushInstructionCache(GetCurrentProcess(), base, GAME_SIZE);
+}
+
+int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
+{
+    char flag[8];
+    char *slash;
+    const IMAGE_NT_HEADERS32 *nt;
+    (void)prev; (void)cmd; (void)show;
+
+    if (!GetEnvironmentVariableA(CHILD_ENV, flag, sizeof flag))
+        return relaunch();
+    SetEnvironmentVariableA(CHILD_ENV, NULL); /* not passed on to anything the game starts */
+
+    GetModuleFileNameA(NULL, g_dir, MAX_PATH);
+    slash = strrchr(g_dir, '\\');
+    if (slash)
+        slash[1] = 0;
+    SetCurrentDirectoryA(g_dir);
+
+    map_game();
+    inv_startup(inst); /* log, ini, patches, hooks, test mode: as the DLL */
+    log_printf("host: go_start.exe mapped at 0x400000 by invaluable.exe; starting the game");
+
+    nt = (const IMAGE_NT_HEADERS32 *)(GAME_BASE + ((const IMAGE_DOS_HEADER *)GAME_BASE)->e_lfanew);
+    ((void (*)(void))(uintptr_t)(GAME_BASE + nt->OptionalHeader.AddressOfEntryPoint))();
+    host_ExitProcess(0);
+    return 0;
+}

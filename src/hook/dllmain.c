@@ -70,7 +70,7 @@ static int hook_off_by_env(const char *name)
 
 static int game_is_expected(void)
 {
-    const BYTE *base = (const BYTE *)GetModuleHandleA(NULL);
+    const BYTE *base = (const BYTE *)0x400000; /* the game, mapped by Windows or by invaluable.exe */
     const IMAGE_DOS_HEADER *dos = (const IMAGE_DOS_HEADER *)base;
     const IMAGE_NT_HEADERS32 *nt = (const IMAGE_NT_HEADERS32 *)(base + dos->e_lfanew);
     if ((uintptr_t)base != 0x400000)
@@ -142,7 +142,8 @@ static void patch_windowed(int width, int height)
                g_winW, g_winH);
 }
 
-static void startup(HMODULE self)
+/* Also called by invaluable.exe (src/host/host.c) once it has mapped the game. */
+void inv_startup(HMODULE self)
 {
     char logpath[MAX_PATH];
     char *slash;
@@ -214,7 +215,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
     (void)reserved;
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(inst);
-        startup(inst);
+        inv_startup(inst);
     } else if (reason == DLL_PROCESS_DETACH) {
         test_shutdown();
         log_close();

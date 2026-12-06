@@ -109,7 +109,7 @@ static __declspec(naked) void diff_thunk(void)
 
 int diff_install(const HookDef *def)
 {
-    const BYTE *base = (const BYTE *)GetModuleHandleA(NULL);
+    const BYTE *base = (const BYTE *)0x400000;
     const IMAGE_NT_HEADERS32 *nt = (const IMAGE_NT_HEADERS32 *)(base + ((const IMAGE_DOS_HEADER *)base)->e_lfanew);
     const IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
     char from[32];

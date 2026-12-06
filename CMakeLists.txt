@@ -6,11 +6,10 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "Invaluable must be built as 32-bit (x86). With Visual Studio: cmake -A Win32")
 endif()
 
-add_library(invaluable SHARED
+set(INV_COMMON_SOURCES
     src/hook/dllmain.c
     src/hook/hook.c
     src/hook/log.c
-    src/hook/smack_proxy.c
     src/hook/test.c
     src/hook/probes.c
     src/hook/crash.c
@@ -37,6 +36,8 @@ add_library(invaluable SHARED
     src/game/game_b15.c
 )
 
+add_library(invaluable SHARED src/hook/smack_proxy.c ${INV_COMMON_SOURCES})
+
 target_include_directories(invaluable PRIVATE src src/game)
 target_link_libraries(invaluable PRIVATE winmm)  # timeGetTime
 
@@ -60,4 +61,19 @@ else()
     # imports (_SmackOpen@12 etc.). GCC/Clang drop the leading underscore, so the game
     # would not find them.
     message(FATAL_ERROR "Build Invaluable with MSVC (Visual Studio 2022, -A Win32).")
+endif()
+
+# invaluable.exe (port milestone 1, docs/PORT.md): maps go_start.exe at 0x400000 itself and runs it
+# with the same patches and hooks linked in. Linked well away from the game's range, at a fixed
+# address, so that range stays free.
+add_executable(invaluable_host WIN32 src/host/host.c ${INV_COMMON_SOURCES})
+target_include_directories(invaluable_host PRIVATE src src/game)
+target_link_libraries(invaluable_host PRIVATE winmm)
+target_compile_definitions(invaluable_host PRIVATE INV_BUILD_ID="${INV_BUILD_ID}" INV_HOST=1)
+set_target_properties(invaluable_host PROPERTIES OUTPUT_NAME "invaluable")
+if(MSVC)
+    target_compile_options(invaluable_host PRIVATE /arch:IA32 /W3)
+    target_compile_definitions(invaluable_host PRIVATE _CRT_SECURE_NO_WARNINGS)
+    target_link_options(invaluable_host PRIVATE /MAP /BASE:0x20000000 /FIXED /DYNAMICBASE:NO)
+    set_property(TARGET invaluable_host PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()

@@ -40,6 +40,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item build/Release/smackw32.dll out/
+          Copy-Item build/Release/invaluable.exe out/
           Copy-Item invaluable.ini out/
           Copy-Item INSTALL.txt out/
 

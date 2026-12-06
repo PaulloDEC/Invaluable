@@ -17,3 +17,11 @@ Turning things off
 
 Removing
   Delete smackw32.dll and invaluable.ini, then rename smackw32_orig.dll back to SMACKW32.DLL.
+
+invaluable.exe (in development, port milestone 1)
+-------------------------------------------------
+invaluable.exe runs the game without go_start.exe's own process: it loads go_start.exe
+itself and applies the same patches and hooks. Copy it into the game folder next to
+go_start.exe and start it instead of go_start.exe. It uses the same invaluable.ini and
+writes the same invaluable.log. It needs the original smackw32.dll as smackw32_orig.dll
+(as installed for the hook DLL) or as smackw32.dll.
