@@ -1,0 +1,68 @@
+# Invaluable port plan
+
+Status: draft, 2026-12-06 (after stage 15 batch 1; 656 functions verified). Decisions by Paul are marked **[decided]**.
+
+## Goals
+
+- **[decided] Windows first.** Keep the code portable (no new Windows-only calls outside the platform layer), so Linux/Steam Deck can follow.
+- **[decided] Enhancements are welcome:**
+  - frame rate not tied to the game's tick
+  - any output resolution
+  - internal-resolution scaling with downsampling, in the style of DuckStation
+  - texture filtering choices: nearest ("crunchy", PS1-like) or smooth, with bilinear, trilinear and anisotropic options
+  - antialiasing
+  - a wide range of aspect ratios
+- **[decided] The original menus are recreated** and extended with the new options.
+- **Game behaviour stays exactly as the original:** the same per-tick results in every demo, checked the way it is now.
+
+## What is done and what is left
+
+Done and verified against the original: the per-tick game loop, objects and behaviours, players (including co-op), shots and impacts, the script system, level loading and the camera.
+
+Left, all to be rewritten rather than copied exactly:
+- renderer, about 92 KB: 3D drawing, terrain and its tile handlers, lighting tables
+- platform code, about 56 KB: Direct3D/DirectDraw, DirectInput, window, set-up
+- frontend, 38 KB
+- visual effects, 16 KB: particles, sprites, 2D text
+- sound and video, 16 KB
+- network play: not planned
+
+## Architecture
+
+- **A 32-bit executable** (`invaluable.exe`). The verified C keeps the game's memory layout: pointers in 4-byte fields, globals at their original addresses (`GVAR(type, 0x...)`), tables in the original data sections. 64-bit would mean re-laying out every structure; not worth it before the port works.
+- **The original image as data.** At start-up, invaluable.exe maps go_start.exe's sections at 0x400000 itself. invaluable.exe is linked at a different base, so that address range is free. This gives the C its globals and tables exactly where it expects them. During the transition the loader also resolves the original's imports, so not-yet-replaced original functions can still run: the game is playable at every step, as with the DLL now. At the end no original code runs, and the image only supplies data. The data could later be extracted into our own files, so go_start.exe is only read once.
+- **Platform library: SDL3** for the window, timing, input (keyboard, mouse, gamepads, rumble) and audio output. **SDL_GPU** for rendering: Direct3D 12 or Vulkan on Windows, Vulkan on Linux/Steam Deck later. The render features above are all straightforward on it.
+- **The renderer reads the game state and draws it itself:** the camera, live objects with their models and animation frames, terrain cells, shots, particles, sprites and the HUD. The original render pass is called once per frame from game_RunLevel; the new renderer replaces that call.
+- **Frame rate:** logic stays on the original tick. The renderer keeps the previous tick's positions and angles, and interpolates between them at the display rate. Nothing it computes feeds back into the logic.
+- **Projection and aspect ratio:** the original builds its projection tables at level start (0x401980). The new renderer uses its own projection, Hor+ for wider aspects, with the HUD anchored to the screen edges. One catch: any game logic that uses the original projection, such as on-screen tests (cam_WorldToView, 0x401F20), must keep the original 4:3 values, so that wide screens don't change gameplay. Finding out which logic does this is part of milestone 2.
+
+## Audio
+
+- **Sound effects** are in `sfx\sbk0.bdf` (31 MB; `s_script.txt` lists them). The original plays them through Miles (mss32.dll) as 2D positional sound. They will be replaced by our own mixer on SDL audio, with the same panning and volume rules.
+- **Music:** the original plays CD audio tracks 2-18 (`misc\CDTRACKS.TXT` maps the game's music slots to tracks). The Steam version has no music files, so it presumably plays none. The port will play music files from a `music` folder (`track02.ogg` ... `track18.ogg`, or FLAC/WAV), supplied by the player from an original CD, like the Quake source ports. Silence if absent.
+
+## Video
+
+28 Smacker (.smk) and 4 Bink (.bik) files in `fmv\` and `video\`.
+- Smacker: an open decoder (libsmacker, LGPL) or our own.
+- Bink: FFmpeg can decode Bink 1, but it is a large dependency; converting the four files once (a tool run at install) is an alternative.
+- Decide when we get there.
+
+## Milestones
+
+1. **Host executable.** invaluable.exe loads go_start.exe itself and links the hooks in, instead of the smackw32 proxy. The game runs as now. The demo check runs against invaluable.exe and passes all demos.
+2. **Headless logic.** A mode that runs a demo with all drawing, sound and video calls stubbed out and produces the same fingerprints. This proves the logic doesn't depend on the renderer, and finds the places where it does (projection, on-screen tests, render-side counters).
+3. **New window, input and timing (SDL3),** with the new renderer's first version: terrain, objects and the camera at the original look.
+4. **Rest of the picture:** shots, particles, sprites, the HUD, text, the level intro and the end-of-level tally screens.
+5. **Audio:** sound effects with Miles-like positioning; music files.
+6. **Frontend:** the original menus recreated on the new 2D layer.
+7. **Enhancements:** resolution and downsampling, aspect ratios, filtering, antialiasing, interpolated frame rate; new options in the menus.
+8. **No original code left:** every function the game still calls is C or replaced. FMV playback.
+
+At every milestone the demo check must still pass (fingerprints identical to the original's).
+
+## Open questions
+
+- Does the Steam version play any music now? (Quick check in game.)
+- Does Paul have an original CD for the music rips? Otherwise the PlayStation or Dreamcast soundtrack could be used, if it is the same music.
+- Controls: which defaults for gamepads (twin-stick aiming?). Decide at milestone 3.
