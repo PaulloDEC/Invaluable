@@ -108,12 +108,57 @@ static int g_winW = 1280, g_winH = 720;
  * while demos run. */
 static int g_background;
 static WNDPROC g_gameWndProc;
+static RECT g_bgWork; /* work area of the monitor the window goes on */
+
+/* [window] background_monitor in invaluable.ini: 0 = the first monitor that isn't the primary one
+ * (the primary if there is only one; the default), 1, 2, ... = that monitor in Windows' order. */
+static int g_bgWant, g_bgCount;
+static BOOL CALLBACK bg_monitor(HMONITOR mon, HDC dc, LPRECT r, LPARAM lp)
+{
+    MONITORINFO mi;
+    (void)dc; (void)r; (void)lp;
+    mi.cbSize = sizeof mi;
+    if (!GetMonitorInfoA(mon, &mi))
+        return TRUE;
+    g_bgCount++;
+    if (g_bgWant > 0 ? g_bgCount == g_bgWant : !(mi.dwFlags & MONITORINFOF_PRIMARY)) {
+        g_bgWork = mi.rcWork;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+static void bg_pick_monitor(int want)
+{
+    if (!SystemParametersInfoA(SPI_GETWORKAREA, 0, &g_bgWork, 0))
+        SetRect(&g_bgWork, 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+    g_bgWant = want;
+    g_bgCount = 0;
+    EnumDisplayMonitors(NULL, NULL, bg_monitor, 0);
+    log_printf("background window: monitor work area %ld,%ld-%ld,%ld", g_bgWork.left, g_bgWork.top,
+               g_bgWork.right, g_bgWork.bottom);
+}
 
 static LRESULT CALLBACK bg_WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
     case WM_MOUSEACTIVATE:
         return MA_NOACTIVATE;
+    case WM_WINDOWPOSCHANGING: {
+        /* dgVoodoo (or the game) moves the window to the middle of the main screen once DirectDraw
+         * is set up: keep it in the corner of the chosen monitor, whatever its size becomes */
+        WINDOWPOS *wp_ = (WINDOWPOS *)lp;
+        RECT cur;
+        int cx, cy;
+        GetWindowRect(hwnd, &cur);
+        cx = (wp_->flags & SWP_NOSIZE) ? cur.right - cur.left : wp_->cx;
+        cy = (wp_->flags & SWP_NOSIZE) ? cur.bottom - cur.top : wp_->cy;
+        wp_->x = g_bgWork.right - cx;
+        wp_->y = g_bgWork.bottom - cy;
+        wp_->flags &= ~SWP_NOMOVE;
+        wp_->flags |= SWP_NOACTIVATE | SWP_NOZORDER;
+        break;
+    }
     case WM_ACTIVATEAPP:
     case WM_KEYDOWN: case WM_KEYUP: case WM_CHAR: case WM_DEADCHAR:
     case WM_SYSKEYDOWN: case WM_SYSKEYUP: case WM_SYSCHAR: case WM_SYSDEADCHAR:
@@ -147,8 +192,8 @@ static HWND WINAPI win_CreateWindowExA(DWORD exStyle, LPCSTR cls, LPCSTR name, D
     if (g_background) {
         HWND hwnd;
         exStyle |= WS_EX_NOACTIVATE;
-        x = work.right - w;
-        y = work.bottom - h;
+        x = g_bgWork.right - w;
+        y = g_bgWork.bottom - h;
         log_printf("window: %dx%d client area at %d,%d, background test mode (never active, no input)",
                    g_winW, g_winH, x, y);
         hwnd = CreateWindowExA(exStyle, cls, name, style, x, y, w, h, parent, menu, inst, param);
@@ -211,8 +256,10 @@ void inv_startup(HMODULE self)
     else
         log_printf("patch nocputest: off (invaluable.ini)");
     g_background = test_env_int("INVALUABLE_BACKGROUND", 0);
-    if (g_background)
+    if (g_background) {
+        bg_pick_monitor(ini_int("window", "background_monitor", 0));
         patch_windowed(640, 360);
+    }
     else if (ini_int("window", "windowed", 0))
         patch_windowed(ini_int("window", "width", 1280), ini_int("window", "height", 720));
 
