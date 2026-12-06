@@ -64,3 +64,7 @@ At every milestone the demo check must still pass (fingerprints identical to the
 ## Open questions
 
 - Controls: which defaults for gamepads (twin-stick aiming?). Decide at milestone 3.
+
+## Notes
+
+- **IMA ADPCM decoder** (src/port/ima_adpcm.c, test program tools/ima_test.c): written by Gemini from a spec, as a trial of handing it self-contained tasks (2026-12-06). Checked on four of the game's music entries: identical to an independent decoder written from the same spec for the first 200 blocks, no AddressSanitizer/UBSan errors on 300 truncated or corrupted files. ffmpeg differs by up to 85 (out of 32768), because it computes the step difference as `((2n+1)*step)>>3` instead of the spec's shift-and-add; which one Miles (and so the original game) uses is to be checked in mss32.dll at milestone 5.
