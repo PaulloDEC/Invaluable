@@ -584,3 +584,10 @@ Sorting what is left outside the renderer: the core module's remaining functions
 ## Port milestone 1: invaluable.exe (done 2026-12-06)
 
 invaluable.exe (src/host/host.c) maps go_start.exe at 0x400000 itself, resolves its imports (smackw32_orig.dll first, DLLs in the game folder before system ones, so dgVoodoo's DDraw.dll is used), and runs the original entry point with the hooks linked in (dllmain.c's inv_startup). It starts itself a second time, suspended, to reserve 0x400000-0x216D000 before that process's runtime can put heaps there. Shims: LoadIconA (the icon comes from the mapped image's resources), ExitProcess (closes the log and fingerprints). First run: "Set Display Mode Failure": the game process, started by invaluable.exe, could not take the foreground, so exclusive DirectDraw refused the mode; fixed with AllowSetForegroundWindow in the first process. `demo_check.py --host` runs everything through invaluable.exe: **all 15 demos match** (5bd8036).
+
+## Port milestone 2: what the logic needs from presentation code
+
+Stubs (src/hook/stub.c): INVALUABLE_STUB replaces original functions with `ret` / `xor eax,eax; ret` / `fldz; ret`. tools/find_stubs.py lists the original functions the decompiled code calls that look like presentation (tools/stubs_level.txt, 115). `demo_check.py --stub-bisect` on demo 16 (60 runs): **107 can be stubbed without changing the game**; 8 change it. tools/stubs_safe.txt is the 107.
+- 0x4219A0 ("dbg_MemoryReport", a wrong name): the per-frame world render. It also calls logic (0x432010, verified C), so the logic part has to be separated out.
+- 0x41AF80 ("hud_DrawPlayerLabel"), 0x4558D0 (in the net range), 0x4560B0 (in the d3d range): look like game logic placed among presentation code (they query map cells, play sounds, add score popups, move things).
+- 0x443AA0 (59 bytes, three floats rounded to ints), 0x456680 (10 bytes, a string pointer), 0x462720 (text drawing, 54 callers), 0x465140 (video range): small; to be read.
