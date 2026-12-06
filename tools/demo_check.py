@@ -79,6 +79,20 @@ def run_game(folder, demo, hooks, out_path, break_tick=None, timeout=1800, off="
     msg = "%d ticks in %.0f s" % (len(lines), secs)
     for n in notes:
         msg += "\n         WARNING: %s; the PC was used during this run, so a difference may not be real" % n
+    if hooks and off:
+        # make sure the DLL really switched off what it was asked to (invaluable.log's summary line)
+        want = len([x for x in off.split(",") if x])
+        try:
+            import re
+            got = None
+            for l in open(os.path.join(folder, "invaluable.log"), errors="replace"):
+                m = re.search(r"hooks: \d+ installed, (\d+) turned off", l)
+                if m:
+                    got = int(m.group(1))
+            if got is not None and got < want:
+                msg += "\n         WARNING: asked to switch off %d hooks but the DLL switched off %d (old DLL?)" % (want, got)
+        except OSError:
+            pass
     return lines, msg
 
 

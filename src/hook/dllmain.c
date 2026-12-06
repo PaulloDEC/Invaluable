@@ -7,6 +7,7 @@
  */
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include <windows.h>
 #include "hook.h"
 #include "log.h"
@@ -37,13 +38,31 @@ static int ini_int(const char *section, const char *key, int def)
  * (set by tools/demo_check.py --off to switch hooks off without editing the ini). */
 static int hook_off_by_env(const char *name)
 {
-    char list[2048];
-    char *tok, *ctx = NULL;
-    DWORD n = GetEnvironmentVariableA("INVALUABLE_HOOKS_OFF", list, sizeof list);
-    if (n == 0 || n >= sizeof list)
+    /* read once; the list can name every hook (650+ names, ~8 KB), so size it from the variable */
+    static char *list;
+    static int loaded;
+    const char *p;
+    size_t len = strlen(name);
+    if (!loaded) {
+        DWORD n = GetEnvironmentVariableA("INVALUABLE_HOOKS_OFF", NULL, 0);
+        loaded = 1;
+        if (n > 1) {
+            list = (char *)malloc(n + 2);
+            if (list) {
+                list[0] = ',';
+                if (GetEnvironmentVariableA("INVALUABLE_HOOKS_OFF", list + 1, n) == 0) {
+                    free(list);
+                    list = NULL;
+                } else {
+                    strcat(list, ",");
+                }
+            }
+        }
+    }
+    if (!list)
         return 0;
-    for (tok = strtok_s(list, ",", &ctx); tok; tok = strtok_s(NULL, ",", &ctx))
-        if (_stricmp(tok, name) == 0)
+    for (p = list; (p = strchr(p, ',')) != NULL; p++)
+        if (_strnicmp(p + 1, name, len) == 0 && p[1 + len] == ',')
             return 1;
     return 0;
 }
