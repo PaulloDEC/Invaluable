@@ -50,8 +50,8 @@ Left, all to be rewritten rather than copied exactly:
 
 ## Milestones
 
-1. **Host executable.** invaluable.exe loads go_start.exe itself and links the hooks in, instead of the smackw32 proxy. The game runs as now. The demo check runs against invaluable.exe and passes all demos.
-2. **Headless logic.** A mode that runs a demo with all drawing, sound and video calls stubbed out and produces the same fingerprints. This proves the logic doesn't depend on the renderer, and finds the places where it does (projection, on-screen tests, render-side counters).
+1. **[done 2026-12-06] Host executable.** invaluable.exe loads go_start.exe itself and links the hooks in, instead of the smackw32 proxy. The game runs as now. The demo check runs against invaluable.exe and passes all demos.
+2. **[done 2026-12-06] Headless logic.** A mode that runs a demo with all drawing, sound and video calls stubbed out and produces the same fingerprints. This proves the logic doesn't depend on the renderer, and finds the places where it does (projection, on-screen tests, render-side counters).
 3. **New window, input and timing (SDL3),** with the new renderer's first version: terrain, objects and the camera at the original look.
 4. **Rest of the picture:** shots, particles, sprites, the HUD, text, the level intro and the end-of-level tally screens.
 5. **Audio:** sound effects with Miles-like positioning; music files.
