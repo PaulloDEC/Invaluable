@@ -14,6 +14,7 @@
 #include "test.h"
 #include "crash.h"
 #include "diff.h"
+#include "stub.h"
 
 #ifndef INV_BUILD_ID
 #define INV_BUILD_ID "local"
@@ -208,6 +209,7 @@ void inv_startup(HMODULE self)
     }
     log_printf("%d hooks: %d installed, %d turned off, %d skipped",
                total, installed, disabled, total - installed - disabled);
+    stub_install_from_env();
 }
 
 BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)

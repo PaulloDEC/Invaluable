@@ -241,6 +241,68 @@ def expand_hooks(folder, spec):
     return out
 
 
+def read_stubs(path):
+    """Stub entries from a tools/find_stubs.py file: '0xADDR:K[:POP]' (comments after #)."""
+    out = []
+    for line in open(path):
+        line = line.split("#", 1)[0].strip()
+        if line:
+            out.append(line)
+    return out
+
+
+def stub_bisect(folder, outdir, demo, stubs):
+    """Find the stubs that change the game: those the logic depends on."""
+    t0 = time.time()
+    ref, msg = run_game(folder, demo, False, os.path.join(outdir, "stub_off.txt"))
+    print("  original code: %s" % msg)
+    if ref is None:
+        return
+    limit = max(120, int(4 * (time.time() - t0)))  # a stub can make the game wait forever
+    runs = [0]
+
+    def differs(group):
+        runs[0] += 1
+        lines, msg = run_game(folder, demo, True, os.path.join(outdir, "stub_on.txt"), timeout=limit,
+                              extra_env={"INVALUABLE_STUB": ",".join(group)})
+        if lines is None:
+            print("    run failed: " + msg)
+            return True
+        return compare(ref, lines) is not None
+
+    if differs([]):
+        print("  It differs with no stubs at all: run the normal check first.")
+        return
+    if not differs(stubs):
+        print("  MATCH with all %d stubs: the logic needs none of them." % len(stubs))
+        print("  Done after %d runs." % runs[0])
+        return
+    culprits = []
+
+    def search(group):
+        if len(group) == 1:
+            culprits.append(group[0])
+            print("    needed: " + group[0])
+            return
+        half, other = group[:len(group) // 2], group[len(group) // 2:]
+        a, b = differs(half), differs(other)
+        if a:
+            search(half)
+        if b:
+            search(other)
+        if not a and not b:  # only together: keep both halves as a group
+            print("    needed together: " + ",".join(group))
+            culprits.extend(group)
+
+    search(stubs)
+    rest = [x for x in stubs if x not in culprits]
+    print("  Done after %d runs. Stubs that change the game (%d): %s" % (runs[0], len(culprits), ",".join(culprits)))
+    if differs(rest):
+        print("  NOTE: the other %d stubs together still change the game (interaction); report this." % len(rest))
+    else:
+        print("  The other %d stubs together leave the game unchanged." % len(rest))
+
+
 def bisect(folder, outdir, demo, candidates, base_off):
     """Find which of the candidate hooks make this demo differ, by switching halves off."""
     ref, msg = run_game(folder, demo, False, os.path.join(outdir, "bisect_off.txt"))
@@ -312,6 +374,10 @@ def main():
     ap.add_argument("--diff-eax", action="store_true", help="with --diff: also compare the return value (eax)")
     ap.add_argument("--host", action="store_true",
                     help="run the game through invaluable.exe (which maps go_start.exe itself) instead of go_start.exe")
+    ap.add_argument("--stub", default="",
+                    help="file of functions to replace by stubs in the decompiled run (tools/stubs_level.txt; port milestone 2)")
+    ap.add_argument("--stub-bisect", default="",
+                    help="file of stubs: find which of them make the demo differ from the original")
     ap.add_argument("--selftest", action="store_true",
                     help="check the checker: hooks off twice must match, and a deliberate fault must be caught")
     args = ap.parse_args()
@@ -336,6 +402,13 @@ def main():
     demos = DEMOS + extra_demos(folder) if args.all else [int(d) for d in args.demos.split(",")]
 
     ok = True
+    if args.stub_bisect:
+        stubs = read_stubs(args.stub_bisect)
+        print("Searching %d stubs for what the game logic needs." % len(stubs))
+        for demo in demos:
+            print("demo %d:" % demo)
+            stub_bisect(folder, outdir, demo, stubs)
+        return
     if args.diff:
         for demo in demos:
             print("demo %d: checking %s against the original on every call from tick %d..." % (demo, args.diff, args.diff_from))
@@ -377,7 +450,10 @@ def main():
         if args.off:
             print("Hooks switched off in the decompiled run: " + args.off)
         for demo in demos:
-            ok &= one(folder, outdir, demo, "off", dict(hooks=False), "on", dict(hooks=True, off=args.off))
+            on_kw = dict(hooks=True, off=args.off)
+            if args.stub:
+                on_kw["extra_env"] = {"INVALUABLE_STUB": ",".join(read_stubs(args.stub))}
+            ok &= one(folder, outdir, demo, "off", dict(hooks=False), "on", on_kw)
 
     print()
     print("RESULT: " + ("PASS" if ok else "FAIL") + "   (fingerprints in %s)" % outdir)

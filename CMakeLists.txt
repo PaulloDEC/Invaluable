@@ -14,6 +14,7 @@ set(INV_COMMON_SOURCES
     src/hook/probes.c
     src/hook/crash.c
     src/hook/diff.c
+    src/hook/stub.c
     src/hooks_table.c
     src/game/fe_hiscore.c
     src/game/core_math.c
