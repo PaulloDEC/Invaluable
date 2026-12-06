@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage 14 batch 3: more level-object behaviours, the action chooser (0x43B120), and five functions from batches 1-2 now checked (14 functions hooked). The emulator check gets real object pointers, model tables and entry registers for them.
 - Stage 14 batch 2: camera paths (cam.dta), per-frame game counters, the ground test, three behaviours from batch 1 (11 functions hooked). Converter fixes for integer stack slots, float stores into integer arrays and signed 2-byte pieces. 0x43A150 copies the original's reads of stale stack when no table entry matches.
 - Stage 14 batch 1 (verified, 53 functions): game flow. game_RunLevel (the level loop) and obj_UpdateAll (the per-step object update), the level-object behaviours, level loading and set-up helpers, the restart screen, arcade/demo start, level select saves, score popups . The replay check's fingerprints work with the C level loop. Ghidra now shows sprintf's arguments. Converter fixes for float globals read by x87 instructions, integer fields copied from objects, -NAN constants, short arguments and Windows imports. The emulator check now runs the object update loop.
 - Stage 13 batch 2: the shots (0x468DD0) and 18 stage 12 leftovers (19 functions hooked). Ghidra now uses cdecl for the game's own functions, which fixes most functions it couldn't decompile cleanly. Converter fixes for integer fields typed as float, double constants, and switches on float-typed fields.

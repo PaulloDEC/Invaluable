@@ -185,7 +185,7 @@ for block in re.split(r'(?m)^// ===== ', src)[1:]:
                            for g, a, t, n in re.findall(r'// GLOBAL (g_\w+) ([0-9a-f]{8}) (\S+) (\d+)', body)]
     body = re.sub(r'(?m)^// (GLOBAL|SIG|CALLEE|ACCESS).*\n', '', body)
     # (float) of an undefined4 global array element reinterprets the bits
-    body = re.sub(r'\(float\)\(&(DAT_[0-9a-f]{8})\)\[([^\]]+)\]', lambda m: 'U2F((&%s)[%s])' % m.groups() if m.group(1) in u4g else m.group(0), body)
+    body = re.sub(r'\(float\)\(&(DAT_[0-9a-f]{8})\)\[((?:[^\[\]]|\[[^\[\]]*\])+)\]', lambda m: 'U2F((&%s)[%s])' % m.groups() if m.group(1) in u4g else m.group(0), body)
     body = re.sub(r'(?m)^/\* WARNING.*\*/\n', '', body)
     # __ftol takes its value in ST0 (SetFtol.java gives Ghidra that prototype); FTOL truncates
     body = re.sub(r'\b__ftol\((?!\))', 'FTOL(', body)

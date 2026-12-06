@@ -500,5 +500,8 @@ extern void (__cdecl *g_levelExitHook)(int reason);
 /* 0x43A150 entry stack snapshot (esp-0x104 .. esp+0x10), see game_b14_hand.c */
 extern uint8_t g_43a150_entry[0x114];
 void __cdecl fn_0043a150_body(short *param_1);
+/* 0x43B120 entry ecx (it passes it on as a table pointer where no entry fits), see game_b14_hand.c */
+extern uint32_t g_43b120_ecx;
+void __cdecl fn_0043b120_body(void);
 
 #endif

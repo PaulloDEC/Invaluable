@@ -32,3 +32,16 @@ __declspec(naked) void __cdecl fn_0043a150(short *param_1)
         jmp fn_0043a150_body
     }
 }
+
+/* 0x43B120 (choose an object's next action from its type's tables): its only local comes from
+   `push ecx`, and where no table entry fits the object's energy it passes that slot (the caller's
+   ecx) to 0x43A150 as the table. The stub keeps ecx for the C body. */
+uint32_t g_43b120_ecx;
+
+__declspec(naked) void __cdecl fn_0043b120(void)
+{
+    __asm {
+        mov g_43b120_ecx, ecx
+        jmp fn_0043b120_body
+    }
+}

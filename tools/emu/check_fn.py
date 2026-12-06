@@ -125,6 +125,7 @@ def assets(r):
                      struct.pack('<%df' % (64 * 3), *[r.uniform(-300, 300) for _ in range(64 * 3)]))
         models.append(mp)
     mu.mem_write(0x1B2F620, b''.join(struct.pack('<I', r.choice(models)) for _ in range(0x810)))
+    mu.mem_write(0x1B31660, b''.join(struct.pack('<I', r.choice(models)) for _ in range(0x800)))  # mdl_GetVertex's table (stage 14 b3)
     # the two player records (0x20E bytes each from 0x1C6EA80): zeros hide most of the player code
     if r.random() < 0.8:
         words = []
@@ -380,6 +381,8 @@ def run(addr, args, ret):
         saved = [(rg, 0x5EED0000 + k * 0x111) for k, rg in enumerate((UC_X86_REG_EBX, UC_X86_REG_ESI, UC_X86_REG_EDI, UC_X86_REG_EBP))]
         for rg, v in saved:  # callee-saved registers must come back unchanged
             mu.reg_write(rg, v)
+        from unicorn.x86_const import UC_X86_REG_ECX
+        mu.reg_write(UC_X86_REG_ECX, getattr(run, 'ecx', 0))  # the same entry ecx for both versions (0x43B120 uses it)
         try:
             eax = call(addr, *raw)
         finally:
@@ -479,6 +482,19 @@ for cname, mine in sorted(names.items()):
                 for o, v in ((0x48, _x - r.uniform(0, _w)), (0x50, _z - r.uniform(0, _w)), (0x54, _x + r.uniform(0, _w)), (0x5C, _z + r.uniform(0, _w))):
                     mu.mem_write(_st + o, struct.pack('<f', v))
         assets(r)
+        run.ecx = r.choice(CHOICE_TABLES) if r.random() < 0.5 else 0
+        _obj = lambda: 0x1B8AE20 + r.randrange(0, 300) * 0xB0
+        _sta = lambda: 0x1B48940 + r.randrange(1, 60) * 0x204
+        if gname == 'FUN_0042fa00':  # (object, state block, level type): the area an object starts in
+            args = [('i', _obj()), ('i', _sta()), ('i', r.choice([8, 0x15, 0x1C, 0x2A, 0x2C, 0x2D, 0x2E, r.randrange(0, 0x40)]))]
+        if gname == 'FUN_00432c30':  # (object)
+            args = [('i', _obj())]
+        _cob = struct.unpack('<I', bytes(mu.mem_read(0x1B89154, 4)))[0]
+        _cst = struct.unpack('<I', bytes(mu.mem_read(0x1BB6E44, 4)))[0]
+        if gname in ('FUN_0043c540', 'FUN_0043d6a0') and 0x400000 <= _cob < 0x2200000:
+            mu.mem_write(_cob + 0x20, struct.pack('<i', r.randrange(0, 64)))  # indexes the float table 0x1B2D320
+        if gname == 'FUN_0043d290' and 0x400000 <= _cst < 0x2200000:
+            mu.mem_write(_cst + 0xE0, struct.pack('<ii', *[r.choice([-1, r.randrange(0, 0x800)]) for _ in range(2)]))
         if gname in CAMERA_FNS and r.random() < 0.8:
             # stage 14 b2: a real camera path state, as the game has it: the original path start
             # (0x405540, from a point, at the nearest node or a given one), then some original updates

@@ -70,6 +70,8 @@ static __inline long long FTOL(double x) { return (long long)x; }
 
 /* Ghidra's casts between undefined4 and float reinterpret the bits. */
 static __inline float U2F(uint32_t u) { union { uint32_t u; float f; } x; x.u = u; return x.f; }
+/* the low dword of a double (a double argument the callee reads as a float; stage 14 b3) */
+static __inline uint32_t DLO(double d) { union { double d; uint32_t u[2]; } x; x.d = d; return x.u[0]; }
 static __inline uint32_t F2U(float f) { union { uint32_t u; float f; } x; x.f = f; return x.u; }
 
 /* MOV4(d, s): Ghidra's plain copy d = s. When both are 4 bytes it is a raw copy (the original's mov),
