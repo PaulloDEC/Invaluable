@@ -836,10 +836,10 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x465450,122,vid,FUN_00465450,unknown,,,2,0,,,
 0x4654D0,1624,flow,game_RestartScreen,verified,,,1,12,,1 PLAYER RESTART | 2 PLAYER RESTART | %d %d | ABCDEFGHIJKLMNOPQRSTUVWXYZ de,"[guess] ""1 PLAYER RESTART"", name entry alphabet"
 0x465B30,167,flow,FUN_00465b30,verified,,,1,1,,,stage 12 batch 2
-0x465BE0,1167,flow,fx_Spawn,hooked,,,165,5,,,[guess] 165 callers; type 0x87 spawns a ring of 0x85 stage 15 batch 1: hooked
-0x466070,11434,flow,FUN_00466070,hooked,,,2,19,,,"stage 13: Ghidra output full of stack0x references; next batch; stage 13 batch 2: shot impact effects and sounds (converted, game_b13b.c; not hooked: rendering stage) stage 15 batch 1: hooked"
+0x465BE0,1167,flow,fx_Spawn,verified,,,165,5,,,[guess] 165 callers; type 0x87 spawns a ring of 0x85 stage 15 batch 1: hooked
+0x466070,11434,flow,FUN_00466070,verified,,,2,19,,,"stage 13: Ghidra output full of stack0x references; next batch; stage 13 batch 2: shot impact effects and sounds (converted, game_b13b.c; not hooked: rendering stage) stage 15 batch 1: hooked"
 0x468DD0,7148,flow,FUN_00468dd0,verified,,,2,26,,,"stage 13: Ghidra loses track of its stack (unaff_ registers, return addresses as values); next batch; stage 13 batch 2: updates the 256 shots at 0x1186BC0 (0x118 bytes each)"
-0x46A9D0,1589,flow,FUN_0046a9d0,hooked,,,1,11,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared) stage 15 batch 1: hooked"
+0x46A9D0,1589,flow,FUN_0046a9d0,verified,,,1,11,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared) stage 15 batch 1: hooked"
 0x46B030,450,flow,FUN_0046b030,verified,,,2,1,,,
 0x46B200,37,flow,FUN_0046b200,verified,,,4,0,,,stage 12 batch 2
 0x46B230,177,flow,FUN_0046b230,verified,,,26,0,,,stage 12 batch 2
@@ -850,11 +850,11 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x46B9B0,11318,flow,FUN_0046b9b0,verified,,,1,13,,,
 0x46E6A0,480,flow,FUN_0046e6a0,verified,,,1,3,,,
 0x46E880,240,flow,FUN_0046e880,verified,,,1,1,,,stage 12 batch 2
-0x46E970,1054,flow,FUN_0046e970,hooked,,,2,10,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared) stage 15 batch 1: hooked"
+0x46E970,1054,flow,FUN_0046e970,verified,,,2,10,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared) stage 15 batch 1: hooked"
 0x46ED90,360,flow,FUN_0046ed90,verified,,,1,4,,,
-0x46EF00,167,flow,FUN_0046ef00,hooked,,,2,5,,,"stage 13: debris effect spawner (0x44B020), left for the rendering stage stage 15 batch 1: hooked"
-0x46EFB0,227,flow,FUN_0046efb0,hooked,,,1,5,,,"stage 13: debris effect spawner (0x44B020; reads an uninitialised angle), left for the rendering stage stage 15 batch 1: hooked"
-0x46F0A0,255,flow,FUN_0046f0a0,hooked,,,1,6,,,"stage 13: debris effect spawner (0x44B020), left for the rendering stage stage 15 batch 1: hooked"
+0x46EF00,167,flow,FUN_0046ef00,verified,,,2,5,,,"stage 13: debris effect spawner (0x44B020), left for the rendering stage stage 15 batch 1: hooked"
+0x46EFB0,227,flow,FUN_0046efb0,verified,,,1,5,,,"stage 13: debris effect spawner (0x44B020; reads an uninitialised angle), left for the rendering stage stage 15 batch 1: hooked"
+0x46F0A0,255,flow,FUN_0046f0a0,verified,,,1,6,,,"stage 13: debris effect spawner (0x44B020), left for the rendering stage stage 15 batch 1: hooked"
 0x46F1A0,55,scr,FUN_0046f1a0,verified,,,1,0,,,
 0x46F1E0,49,scr,scr_op000,verified,,codeptr scriptop,0,0,,,script opcodes 0
 0x46F220,11,scr,scr_op001,verified,,codeptr scriptop,0,0,,,script opcodes 1

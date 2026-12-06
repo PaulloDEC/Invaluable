@@ -574,7 +574,7 @@ Paul recorded **demo 16 with two players** (record_demo.py; player 2 joins durin
 
 Sorting what is left outside the renderer: the core module's remaining functions are DirectDraw/DirectInput/texture/CPU set-up (rewritten at the port stage); the fx module (0x460320-0x4640B0) is particles, sprites and 2D drawing (visual). Gameplay: fx_Spawn and the shot/impact code.
 
-### Batch 1 (7 functions hooked; emulator-checked, demo check pending)
+### Batch 1 (7 functions; verified 2026-12-06, all 15 demos match at d9fdd15)
 
 - **fx_Spawn (0x465BE0)** is the shot spawner, not a visual effect: 256 records of 0x118 bytes at 0x1186BC0, filled from the per-type table at 0x4C6BC8 (0x87 bytes per type; type 0x87 spawns 15 of type 0x85 in a ring), damage scaled by the difficulty (0x4A2D70) for shots of objects (owner >= 0x10). Called from 175 places.
 - **0x466070** (11 KB, left over from stage 13): the impact of a shot, by impact type 0-0x27 (called from the shot update 0x468DD0 and a script opcode): secondary shots through fx_Spawn, sounds, debris and particles. Ghidra decompiles it cleanly now (cdecl, stage 13). Its local_30/local_2c slot is used both as angle words and as a position: statements doing float arithmetic on it are float there (24 of them, fixes_b15.py), and the random scatter of the position is fild/fadd (g2c2 had made it an integer sum).
