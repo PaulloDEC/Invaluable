@@ -8,19 +8,28 @@ game_RunLevel loads them per level (`%s\%s<name>`, level folder and prefix from 
 
 | File | Size | Loaded to (pointer) | What it seems to be |
 | --- | --- | --- | --- |
-| `<lv>til.raw` | 256x256 bytes | 0x1DBCC4C | terrain tile index per cell (190 values in city1) |
-| `<lv>flg.raw` | 256x256 | 0x1D44960 | per-cell flags/texture variants |
-| `<lv>map.raw` | 256x256 | 0x1E1A37C | heights (mid-grey base with raised blocks: the buildings and walkways) |
-| `<lv>red/grn/blu.raw` | 256x256 each | 0x1D44964 / 0x1DAC98C / 0x1D44920 | baked per-vertex light colour (RGB) |
-| `<lv>wat.raw` | 256x256 | 0x1D4492C | water / extra layer (86-255) |
-| `<lv>det.raw` | 256x256 | 0x1E1A380 | detail / collision: high nibble = cell type, read by the logic everywhere (`map[(x>>9) + (z>>1 & 0xFF00)]`) |
-| `<lv>efx.raw` | 256x256 | 0x1DBCBB0 | effect markers (lamps, steam vents?) |
+| `<lv>til.raw` | 256x256 bytes | 0x1DBCC4C | texture of each cell: through the table 0x1E37860 to a texture slot; 0xC0 and up are not drawn |
+| `<lv>flg.raw` | 256x256 | 0x1D44960 | per-cell flags (bit 3: don't draw) |
+| `<lv>map.raw` | 256x256 | 0x1E1A37C | height of each grid point: y = value x 32 |
+| `<lv>red/grn/blu.raw` | 256x256 each | 0x1D44964 / 0x1DAC98C / 0x1D44920 | baked light colour of each grid point (RGB) |
+| `<lv>wat.raw` | 256x256 | 0x1D4492C | water level per point: points with height <= this get the water treatment |
+| `<lv>det.raw` | 256x256 | 0x1E1A380 | cell type for the logic: high nibble = type, read everywhere (`map[(x>>9) + (z>>1 & 0xFF00)]`) |
+| `<lv>efx.raw` | 256x256 | 0x1DBCBB0 | how a cell is drawn: index into the handler table 0x49D020 (the `objb_*` functions, 112 of them; the tracker's name "object behaviour" is wrong) |
 | `<lv>g00-g11.pcx/.DDS` | | texture slots | terrain texture pages |
 | `page_00-09.pcx/.DDS` | | texture slots | model texture pages |
 | `envmap.pcx` | | | environment map (chrome) |
 | `MODELS.DTA` | | | the level's model list |
 
 The map is 256x256 cells of 512 world units (the logic shifts positions right by 9). One level file set can hold several areas side by side (city1's layers show separate blocks).
+
+## Terrain drawing (0x40F960 -> 0x414C70 per point -> 0x416650 per cell)
+
+- The terrain is a heightfield on the 256x256 grid: point (col, row) is at x = col*512, z = row*512, y = map*32 (minus the camera). 0x40F430 works out the visible range of columns for each row (0x1D26B74 / 0x1D26F78).
+- **0x414C70, per visible point:** transforms it by the camera matrix (mat3 from the angles at 0x2129C60), projects it with the per-depth table (0x1FE9C3C), and fills a 0x68-byte record in a 64x64 cache at 0x1D44980: screen x/y/z, the cell's tile, flags, handler index, logic type, and colours:
+  - lit colour = baked RGB + the **dynamic light** grid (0x1DBCE0C, 3 bytes per point: lights add to it and it fades by 16 per frame) - a darkening grid (0x1D44924), clamped to 0..255;
+  - fog/alpha from a depth table (0x1DFD6BC; full colour up to depth 0x16E0, none past 0x2000);
+  - an animated value per point (0x1DAC9A0 stepping towards 0x1D16340 by 2 per frame and bouncing): the shimmer (water surface, lamp flicker?).
+- **0x416650, per visible cell:** culls cells off screen or facing away (2D cross products of the four corners), then calls handler 0x49D020[efx] for cells whose texture < 0xC0 and flag bit 3 clear. A handler draws the quad (0x40FB60, the base layer: four corners, UVs, colours) and may add a second pass with its own blend mode and UVs (objb_001: a layer scaled by the screen size), e.g. reflections, caustics or detail. All drawing goes through 0x458E70 (one polygon, already in screen space).
 
 ## Models
 
