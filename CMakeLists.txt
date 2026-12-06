@@ -36,6 +36,7 @@ set(INV_COMMON_SOURCES
     src/game/game_b14c.c
     src/game/game_b15.c
     src/game/game_m2.c
+    src/game/game_m2b.c
 )
 
 add_library(invaluable SHARED src/hook/smack_proxy.c ${INV_COMMON_SOURCES})

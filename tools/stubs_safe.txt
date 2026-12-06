@@ -44,7 +44,6 @@
 0x454B10:v   # FUN_00454b10 net unknown void(void)
 0x454B30:v   # FUN_00454b30 net unknown void(void)
 0x454BA0:v   # net_StartSlaughtermatch net named void(int, int)
-0x455B90:v   # FUN_00455b90 net unknown void(void)
 0x456D60:v   # FUN_00456d60 d3d unknown void(uint, byte, uint)
 0x457100:0   # d3d_EndScene d3d named undefined4(void)
 0x457130:v   # FUN_00457130 d3d unknown void(void)

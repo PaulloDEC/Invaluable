@@ -674,7 +674,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x455830,78,net,FUN_00455830,unknown,,dataptr,0,1,,,
 0x455880,78,net,FUN_00455880,unknown,,,0,1,,,
 0x4558D0,704,net,FUN_004558d0,hooked,,,14,3,,,port milestone 2: hooked (the logic needs it)
-0x455B90,299,net,FUN_00455b90,unknown,,,1,0,,,
+0x455B90,299,net,FUN_00455b90,hooked,,,1,0,,,port milestone 2: hooked; sets up the pick-up table at level start (not network code)
 0x455CC0,1004,net,FUN_00455cc0,unknown,,,1,8,,,
 0x4560B0,1109,d3d,FUN_004560b0,hooked,,,1,10,,,port milestone 2: hooked (the logic needs it)
 0x456510,33,d3d,FUN_00456510,unknown,,dataptr,0,0,,,
