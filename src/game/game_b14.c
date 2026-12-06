@@ -12024,7 +12024,7 @@ LAB_00433742:
 #define DAT_01e1a380 GVAR(int, 0x1E1A380)
 #define _DAT_01e1a380 GVAR(int, 0x1E1A380)
 /* 0x43A150 FUN_0043a150 */
-void __cdecl fn_0043a150(short *param_1)
+void __cdecl fn_0043a150_body(short *param_1)
 
 {
   uint8_t frame_ec[236 + 12]; /* local_ec, local_e8, local_e4, local_e0, local_de: contiguous, as on the original stack */
@@ -12044,6 +12044,10 @@ void __cdecl fn_0043a150(short *param_1)
   longlong lVar13;
   float local_f0;
   
+  int stale_action = *(int *)(g_43a150_entry + 0);
+  short nomatch[7];
+  { int k_; for (k_ = 0; k_ < 248; k_++) frame_ec[k_] = g_43a150_entry[0x18 + k_];
+    for (k_ = 0; k_ < 7; k_++) nomatch[k_] = ((short *)(g_43a150_entry + 0x104))[k_]; }
   psVar6 = ((short *)(frame_ec + 14));
   MOV4(sVar2, *(short *)(DAT_01bb6e44 + 0x16c));
   iVar7 = 0;
@@ -12087,6 +12091,10 @@ void __cdecl fn_0043a150(short *param_1)
     }
     iVar7 = iVar7 + 1;
   } while (iVar7 < 0x10);
+  if (iVar7 == 0x10) {  /* no match: as the original, see fixes_b14.py */
+    (*(undefined4 *)(frame_104 + 0)) = stale_action;
+    psVar6 = nomatch;
+  }
   if (((uint)(*(undefined4 *)(frame_104 + 0)) & 0x80) != 0) {
     (*(undefined4 *)(frame_104 + 0)) = (((uint)(*(undefined4 *)(frame_104 + 0)) & 0xffffff7f));
     MOV4(*(float *)(DAT_01bb6e44 + 0x16c), (*(undefined4 *)(frame_104 + 0)));

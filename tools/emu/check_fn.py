@@ -438,11 +438,11 @@ for cname, mine in sorted(names.items()):
         continue
     orig, proto = protos[gname]
     ret, ps = params_of(proto)
-    # 0x43A150's argument: a choice table, reached from the per-type tables at 0x4991E8 (0x14-byte
+    # 0x43A150's argument: a choice table, reached from 0x43B120's per-type tables (0x498FA8-0x4992A8; 0x14-byte
     # entries, table pointers at +0xC and +0x10), as its six callers in 0x43B420-0x43B7D0 pass it
     CHOICE_TABLES = []
-    for _t in range(64):
-        _tb = struct.unpack('<I', bytes(mu.mem_read(0x4991E8 + 4 * _t, 4)))[0]
+    for _t in [(b, t) for b in (0x498FA8, 0x499068, 0x499128, 0x4991E8, 0x4992A8) for t in range(48)]:
+        _tb = struct.unpack('<I', bytes(mu.mem_read(_t[0] + 4 * _t[1], 4)))[0]
         if 0x480000 < _tb < 0x4D0000:
             for _j in range(50):
                 for _k in (0, 1):
@@ -470,9 +470,14 @@ for cname, mine in sorted(names.items()):
             for _ in range(r.choice([0, 1, 3, 10, 40])):
                 run(0x406110, [], 'void')
         no_nans()
+        # the stack below the call gets fresh garbage, the same for both versions (the original
+        # reads slots it never wrote in places, e.g. 0x43A150; stage 14 b2)
+        mu.mem_write(0x30000000 - 0x9000, r.randbytes(0x8000) if r.random() < 0.5 else bytes(0x8000))
+        stack = bytes(mu.mem_read(0x30000000 - 0x9000, 0x8000))
         state = cs.snap()
         a = run(orig, args, ret)
         mu.mem_write(cs.LO, state.tobytes())
+        mu.mem_write(0x30000000 - 0x9000, stack)
         b = run(mine, args, ret)
         tested += 1
         ea, eb = isinstance(a[0], str), isinstance(b[0], str)

@@ -58,3 +58,26 @@ s = s.replace('''           ((DAT_01c6ed96 < 0 && (DAT_01c6ed76 != 0))))))))))))
               '''           ((DAT_01c6ed96 < 0 && (DAT_01c6ed76 != 0)))))))))))) { if (g_levelExitHook) g_levelExitHook(2); break; }''')
 assert s.count('g_levelExitHook(') == 2
 open(p, 'w').write(s)
+# 0x43A150: when no filled choice matches (a real table's weights can overflow the 16-bit running
+# total), the original carries on with stack it never wrote: the unfilled entries of its 16-entry
+# array (uninitialised locals), then the action from [entry esp - 0x104] and the entry fields from
+# the 7 words at the return-address slot. A naked entry stub in game_b14_hand.c copies the stack
+# at entry (esp-0x104 .. esp+0x10) to g_43a150_entry before anything runs; the body starts from it.
+s = open(p).read()
+in_func('0x43A150', 'void __cdecl fn_0043a150(short *param_1)', 'void __cdecl fn_0043a150_body(short *param_1)')
+in_func('0x43A150', '  psVar6 = ((short *)(frame_ec + 14));\n',
+        '  int stale_action = *(int *)(g_43a150_entry + 0);\n'
+        '  short nomatch[7];\n'
+        '  { int k_; for (k_ = 0; k_ < 248; k_++) frame_ec[k_] = g_43a150_entry[0x18 + k_];\n'
+        '    for (k_ = 0; k_ < 7; k_++) nomatch[k_] = ((short *)(g_43a150_entry + 0x104))[k_]; }\n'
+        '  psVar6 = ((short *)(frame_ec + 14));\n')
+in_func('0x43A150', '''    iVar7 = iVar7 + 1;
+  } while (iVar7 < 0x10);
+  if (((uint)(*(undefined4 *)(frame_104 + 0)) & 0x80) != 0) {''', '''    iVar7 = iVar7 + 1;
+  } while (iVar7 < 0x10);
+  if (iVar7 == 0x10) {  /* no match: as the original, see fixes_b14.py */
+    (*(undefined4 *)(frame_104 + 0)) = stale_action;
+    psVar6 = nomatch;
+  }
+  if (((uint)(*(undefined4 *)(frame_104 + 0)) & 0x80) != 0) {''')
+open(p, 'w').write(s)
