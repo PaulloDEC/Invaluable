@@ -372,6 +372,9 @@ def main():
                          "and report the first call where they leave different memory (see src/hook/diff.c)")
     ap.add_argument("--diff-from", type=int, default=0, help="with --diff: start checking at this demo tick")
     ap.add_argument("--diff-eax", action="store_true", help="with --diff: also compare the return value (eax)")
+    ap.add_argument("--background", action="store_true",
+                    help="run the game in a small corner window that never takes focus or input, so the PC "
+                         "can be used meanwhile (needs dgVoodoo set to windowed)")
     ap.add_argument("--host", action="store_true",
                     help="run the game through invaluable.exe (which maps go_start.exe itself) instead of go_start.exe")
     ap.add_argument("--stub", default="",
@@ -384,6 +387,10 @@ def main():
 
     folder = os.path.abspath(args.folder)
     global GAME_EXE
+    if args.background:
+        os.environ["INVALUABLE_BACKGROUND"] = "1"
+    else:
+        os.environ.pop("INVALUABLE_BACKGROUND", None)
     if args.host:
         GAME_EXE = "invaluable.exe"
         if not os.path.exists(os.path.join(folder, GAME_EXE)):

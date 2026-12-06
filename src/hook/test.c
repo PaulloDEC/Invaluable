@@ -90,8 +90,11 @@ static void probe(void)
      * The notes are lines starting with '#', which demo_check.py reports as warnings. */
     {
         LASTINPUTINFO li;
+        static int background = -1;
+        if (background < 0)
+            background = test_env_int("INVALUABLE_BACKGROUND", 0); /* the game can't get input: no notes */
         li.cbSize = sizeof li;
-        if (GetLastInputInfo(&li)) {
+        if (!background && GetLastInputInfo(&li)) {
             if (!g_inputTimeAtStart)
                 g_inputTimeAtStart = li.dwTime;
             else if (!g_inputSeen && li.dwTime != g_inputTimeAtStart) {
@@ -99,7 +102,7 @@ static void probe(void)
                 fprintf(g_fp, "# keyboard or mouse input at tick %u\n", g_demoTick);
             }
         }
-        if (!g_focusLost && GetForegroundWindow() != (HWND)g_hwnd && g_hwnd) {
+        if (!background && !g_focusLost && GetForegroundWindow() != (HWND)g_hwnd && g_hwnd) {
             g_focusLost = 1;
             fprintf(g_fp, "# game window lost focus at tick %u\n", g_demoTick);
         }

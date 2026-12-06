@@ -101,6 +101,31 @@ static void patch_nocputest(void)
  * mode: without it, DirectDraw still takes over the whole screen. */
 static int g_winW = 1280, g_winH = 720;
 
+/* Background test mode (INVALUABLE_BACKGROUND=1, demo_check.py --background): the game runs in a
+ * small window in the bottom-right corner that never becomes the active window, and its window
+ * procedure never sees keyboard or mouse-button messages. DirectInput is set up for the foreground
+ * only (keyboard and mouse, 0x42E518 / 0x453881), so it gets no input either. The PC can be used
+ * while demos run. */
+static int g_background;
+static WNDPROC g_gameWndProc;
+
+static LRESULT CALLBACK bg_WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
+{
+    switch (msg) {
+    case WM_MOUSEACTIVATE:
+        return MA_NOACTIVATE;
+    case WM_ACTIVATEAPP:
+    case WM_KEYDOWN: case WM_KEYUP: case WM_CHAR: case WM_DEADCHAR:
+    case WM_SYSKEYDOWN: case WM_SYSKEYUP: case WM_SYSCHAR: case WM_SYSDEADCHAR:
+    case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_LBUTTONDBLCLK:
+    case WM_RBUTTONDOWN: case WM_RBUTTONUP: case WM_RBUTTONDBLCLK:
+    case WM_MBUTTONDOWN: case WM_MBUTTONUP: case WM_MBUTTONDBLCLK:
+    case WM_MOUSEWHEEL:
+        return 0;
+    }
+    return CallWindowProcA(g_gameWndProc, hwnd, msg, wp, lp);
+}
+
 static HWND WINAPI win_CreateWindowExA(DWORD exStyle, LPCSTR cls, LPCSTR name, DWORD style,
                                        int x, int y, int w, int h, HWND parent, HMENU menu,
                                        HINSTANCE inst, LPVOID param)
@@ -119,6 +144,18 @@ static HWND WINAPI win_CreateWindowExA(DWORD exStyle, LPCSTR cls, LPCSTR name, D
     y = work.top + ((work.bottom - work.top) - h) / 2;
     if (x < work.left) x = work.left;
     if (y < work.top) y = work.top;
+    if (g_background) {
+        HWND hwnd;
+        exStyle |= WS_EX_NOACTIVATE;
+        x = work.right - w;
+        y = work.bottom - h;
+        log_printf("window: %dx%d client area at %d,%d, background test mode (never active, no input)",
+                   g_winW, g_winH, x, y);
+        hwnd = CreateWindowExA(exStyle, cls, name, style, x, y, w, h, parent, menu, inst, param);
+        if (hwnd)
+            g_gameWndProc = (WNDPROC)SetWindowLongPtrA(hwnd, GWLP_WNDPROC, (LONG_PTR)bg_WndProc);
+        return hwnd;
+    }
     log_printf("window: %dx%d client area at %d,%d", g_winW, g_winH, x, y);
     return CreateWindowExA(exStyle, cls, name, style, x, y, w, h, parent, menu, inst, param);
 }
@@ -173,7 +210,10 @@ void inv_startup(HMODULE self)
         patch_nocputest();
     else
         log_printf("patch nocputest: off (invaluable.ini)");
-    if (ini_int("window", "windowed", 0))
+    g_background = test_env_int("INVALUABLE_BACKGROUND", 0);
+    if (g_background)
+        patch_windowed(640, 360);
+    else if (ini_int("window", "windowed", 0))
         patch_windowed(ini_int("window", "width", 1280), ini_int("window", "height", 720));
 
     {
