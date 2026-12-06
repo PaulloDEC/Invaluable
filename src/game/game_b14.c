@@ -10675,12 +10675,12 @@ LAB_0043ea0b:
   uVar6 = rng_Next();
   (*(float *)(frame_94 + 4)) = 480.0;
   (*(undefined4 *)(frame_94 + 12)) = (uVar6 & 0x1ff) - 0x100;
-  (*(float *)(frame_94 + 0)) = U2F((*(undefined4 *)(frame_94 + 12)));
+  (*(float *)(frame_94 + 0)) = FILD((int)(*(undefined4 *)(frame_94 + 12)));
   uVar6 = rng_Next();
   MOV4(pfVar3, DAT_01b89154);
   (*(undefined4 *)(frame_94 + 12)) = (uVar6 & 0x1ff) - 0x100;
   (*(ushort *)(frame_80 + 0)) = 0xc000;
-  (*(float *)(frame_94 + 8)) = U2F((*(undefined4 *)(frame_94 + 12)));
+  (*(float *)(frame_94 + 8)) = FILD((int)(*(undefined4 *)(frame_94 + 12)));
   (*(short *)(frame_80 + 2)) = 0;
   (*(undefined2 *)(frame_80 + 4)) = 0;
   vec_RotateXYZ(((float *)(frame_94 + 0)),
@@ -12045,6 +12045,7 @@ void __cdecl fn_0043a150_body(short *param_1)
   float local_f0;
   
   int stale_action = *(int *)(g_43a150_entry + 0);
+  MOV4(local_f0, *(float *)(g_43a150_entry + 0x14));  /* unset in the original unless case 14 sets it */
   short nomatch[7];
   { int k_; for (k_ = 0; k_ < 248; k_++) frame_ec[k_] = g_43a150_entry[0x18 + k_];
     for (k_ = 0; k_ < 7; k_++) nomatch[k_] = ((short *)(g_43a150_entry + 0x104))[k_]; }
@@ -12174,12 +12175,11 @@ void __cdecl fn_0043a150_body(short *param_1)
     uVar4 = rng_Next();
     MOV4(sVar2, psVar6[4]);
     MOV4((*(undefined4 *)(frame_104 + 0)), DAT_01b89154[6]);
-    (*(float *)(frame_104 + 4)) = FILD(CONCAT22((*(uint16_t *)((uint8_t *)((float *)(frame_104 + 4)) + 2)),*(undefined2 *)(DAT_01b89154 + 7)));
+    *(uint16_t *)(frame_104 + 4) = *(uint16_t *)(DAT_01b89154 + 7);
     uVar5 = rng_Next();
     MOV4(iVar7, DAT_01bb6e44);
     MOV4(pfVar1, DAT_01b89154);
-    (*(undefined4 *)(frame_104 + 0)) = FILD(CONCAT22((*(uint16_t *)((uint8_t *)((undefined4 *)(frame_104 + 0)) + 2)) + ((ushort)uVar5 & 0x1fff) + 0x7000,
-                                (ushort)(*(undefined4 *)(frame_104 + 0))));
+    *(uint16_t *)(frame_104 + 2) = (uint16_t)(*(uint16_t *)(frame_104 + 2) + ((ushort)uVar5 & 0x1fff) + 0x7000);
     MOV4(*(float *)(DAT_01bb6e44 + 0xc), *DAT_01b89154);
     MOV4(*(float *)(iVar7 + 0x10), pfVar1[1]);
     MOV4(*(float *)(iVar7 + 0x14), pfVar1[2]);
@@ -12219,7 +12219,7 @@ void __cdecl fn_0043a150_body(short *param_1)
     iVar7 = (int)((longlong)(ulonglong)(uVar4 & 0xffff) % (longlong)(psVar6[6] + 1));
     MOV4(sVar2, psVar6[5]);
     iVar9 = (int)psVar6[4];
-    MOV4((*(undefined4 *)(frame_104 + 0)), (iVar9));
+    (*(float *)(frame_104 + 0)) = FILD(iVar9);
     if (_DAT_00487abc < *(float *)(DAT_01b358c0 + 0x130)) {
       local_f0 = FILD(iVar9) * _DAT_00487b20 *
                  (FILD(iVar9) / *(float *)(DAT_01b358c0 + 0x130) - _DAT_00487af0);
@@ -12235,15 +12235,15 @@ void __cdecl fn_0043a150_body(short *param_1)
     if ((_DAT_00487b18 < *(float *)(DAT_01bb6e44 + 0x54)) ||
        (_DAT_00487b18 < *(float *)(DAT_01bb6e44 + 0x5c))) {
       if (_DAT_00487abc < *(float *)(DAT_01b358c0 + 0x130)) {
-        (*(undefined4 *)(frame_104 + 0)) = (*(undefined4 *)(frame_104 + 0)) * _DAT_00487b20 *
-                    ((*(undefined4 *)(frame_104 + 0)) / *(float *)(DAT_01b358c0 + 0x130) - _DAT_00487af0);
+        (*(float *)(frame_104 + 0)) = (*(float *)(frame_104 + 0)) * _DAT_00487b20 *
+                    ((*(float *)(frame_104 + 0)) / *(float *)(DAT_01b358c0 + 0x130) - _DAT_00487af0);
       }
       (*(ushort *)(frame_104 + 12)) = 0;
       (*(uint *)(frame_104 + 14)) = (uint)*(ushort *)((int)DAT_01b89154 + 0x1a);
       MOV4(DAT_01bc02f0, *DAT_01b89154);
       MOV4(_DAT_01bc02f4, DAT_01b89154[1]);
       MOV4(DAT_01bc02f8, DAT_01b89154[2]);
-      vec_MoveByAngles(&DAT_01bc02f0,((ushort *)(frame_104 + 12)),U2F((*(undefined4 *)(frame_104 + 0))));
+      vec_MoveByAngles(&DAT_01bc02f0,((ushort *)(frame_104 + 12)),(*(float *)(frame_104 + 0)));
       if ((((*(float *)(DAT_01bb6e44 + 0x48) <= DAT_01bc02f0) &&
            (DAT_01bc02f0 <= *(float *)(DAT_01bb6e44 + 0x54))) &&
           (*(float *)(DAT_01bb6e44 + 0x50) <= DAT_01bc02f8)) &&

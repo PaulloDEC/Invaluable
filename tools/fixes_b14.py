@@ -80,4 +80,27 @@ in_func('0x43A150', '''    iVar7 = iVar7 + 1;
     psVar6 = nomatch;
   }
   if (((uint)(*(undefined4 *)(frame_104 + 0)) & 0x80) != 0) {''')
+# 0x43A150 case 14: the original keeps the first parameter as a float (fild/fst) in local_104 and
+# scales it as a float; Ghidra shows the integer. When the object's 0x130 scale is not positive,
+# the first move uses local_f0 unset (stale stack at entry esp-0xF0, from the snapshot).
+in_func('0x43A150', '    MOV4((*(undefined4 *)(frame_104 + 0)), (iVar9));\n',
+        '    (*(float *)(frame_104 + 0)) = FILD(iVar9);\n')
+in_func('0x43A150', '''        (*(undefined4 *)(frame_104 + 0)) = (*(undefined4 *)(frame_104 + 0)) * _DAT_00487b20 *
+                    ((*(undefined4 *)(frame_104 + 0)) / *(float *)(DAT_01b358c0 + 0x130) - _DAT_00487af0);''',
+        '''        (*(float *)(frame_104 + 0)) = (*(float *)(frame_104 + 0)) * _DAT_00487b20 *
+                    ((*(float *)(frame_104 + 0)) / *(float *)(DAT_01b358c0 + 0x130) - _DAT_00487af0);''')
+in_func('0x43A150', 'U2F((*(undefined4 *)(frame_104 + 0))));', '(*(float *)(frame_104 + 0)));')
+in_func('0x43A150', '  int stale_action = *(int *)(g_43a150_entry + 0);\n',
+        '  int stale_action = *(int *)(g_43a150_entry + 0);\n'
+        '  MOV4(local_f0, *(float *)(g_43a150_entry + 0x14));  /* unset in the original unless case 14 sets it */\n')
+# case 7: the angles are the object's three words (+0x18..+0x1D), copied as words; the yaw word gets
+# the random turn added; the distance is a separate temporary
+in_func('0x43A150', '''    (*(float *)(frame_104 + 4)) = FILD(CONCAT22((*(uint16_t *)((uint8_t *)((float *)(frame_104 + 4)) + 2)),*(undefined2 *)(DAT_01b89154 + 7)));''',
+        '''    *(uint16_t *)(frame_104 + 4) = *(uint16_t *)(DAT_01b89154 + 7);''')
+in_func('0x43A150', '''    (*(undefined4 *)(frame_104 + 0)) = FILD(CONCAT22((*(uint16_t *)((uint8_t *)((undefined4 *)(frame_104 + 0)) + 2)) + ((ushort)uVar5 & 0x1fff) + 0x7000,
+                                (ushort)(*(undefined4 *)(frame_104 + 0))));''',
+        '''    *(uint16_t *)(frame_104 + 2) = (uint16_t)(*(uint16_t *)(frame_104 + 2) + ((ushort)uVar5 & 0x1fff) + 0x7000);''')
+# 0x43E4D0: the random offsets are converted with fild ((float) of an integer); g2c2 read
+# Ghidra's (float) of an undefined4 local as a bit copy. (The only such case in stage 14.)
+in_func('0x43E4D0', 'U2F((*(undefined4 *)(frame_94 + 12)));', 'FILD((int)(*(undefined4 *)(frame_94 + 12)));', count=2)
 open(p, 'w').write(s)

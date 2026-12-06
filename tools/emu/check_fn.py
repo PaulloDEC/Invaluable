@@ -460,6 +460,24 @@ for cname, mine in sorted(names.items()):
         args = [('i', r.choice([0, 1])) if k in pidx.get(gname, ()) else arg(r, p) for k, p in enumerate(ps)]
         if gname == 'FUN_0043a150' and r.random() < float(os.environ.get('FN_REALTAB', '0.85')):  # the game's own choice tables (stage 14 b2)
             args[0] = ('i', r.choice(CHOICE_TABLES))
+        elif gname == 'FUN_0043a150' and r.random() < float(os.environ.get('FN_SYNTAB', '0.5')):
+            # a made-up table using every action (the game's own rarely use 7 and 14)
+            _e = []
+            for _ in range(r.randint(1, 4)):
+                _e += [r.randint(1, 100), r.randrange(-5, 50), r.choice(range(15)) | (0x80 if r.random() < 0.1 else 0)]
+                _e += [r.randrange(-50, 300) for _ in range(4)]
+            mu.mem_write(SCR + 0xA00, struct.pack('<%dh' % (len(_e) + 1), *(_e + [-1])))
+            args[0] = ('i', SCR + 0xA00)
+            _tp = struct.unpack('<I', bytes(mu.mem_read(0x1B358C0, 4)))[0]
+            if 0x400000 <= _tp < 0x2200000 and r.random() < 0.6:  # the type's range scale (case 14)
+                mu.mem_write(_tp + 0x130, struct.pack('<f', r.uniform(1, 3000)))
+            _st = struct.unpack('<I', bytes(mu.mem_read(0x1BB6E44, 4)))[0]
+            if 0x400000 <= _st < 0x2200000:  # its area (x0, z0, x1, z1 at +0x48/+0x50/+0x54/+0x5C), around the object
+                _ob = struct.unpack('<I', bytes(mu.mem_read(0x1B89154, 4)))[0]
+                _x, _z = (struct.unpack('<f', bytes(mu.mem_read(_ob + o, 4)))[0] for o in (0, 8)) if 0x400000 <= _ob < 0x2200000 else (5e4, 5e4)
+                _w = r.choice([100, 2000, 20000])
+                for o, v in ((0x48, _x - r.uniform(0, _w)), (0x50, _z - r.uniform(0, _w)), (0x54, _x + r.uniform(0, _w)), (0x5C, _z + r.uniform(0, _w))):
+                    mu.mem_write(_st + o, struct.pack('<f', v))
         assets(r)
         if gname in CAMERA_FNS and r.random() < 0.8:
             # stage 14 b2: a real camera path state, as the game has it: the original path start
