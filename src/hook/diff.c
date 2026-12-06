@@ -3,7 +3,7 @@
  * INVALUABLE_DIFF=<hook name> (demo_check.py --diff) installs that hook through a thunk: each call
  * from demo tick INVALUABLE_DIFF_FROM on (default 0) runs the original function and the C version
  * from the same state and compares what they leave in the game's writable image (its data and bss
- * sections), plus eax. The first call that differs is logged to invaluable.log (lines starting with
+ * sections), and eax with INVALUABLE_DIFF_EAX=1 (for functions that return a value). The first call that differs is logged to invaluable.log (lines starting with
  * "diff:") with every differing address, and checking stops; the C version's result is kept, so the
  * run goes on as a normal "on" run. Up to 8 stack arguments are passed on (cdecl); functions with
  * register arguments or float returns are not supported. Heap memory is not compared or restored.
@@ -25,7 +25,7 @@ static const HookDef *g_def;
 static uint8_t *g_lo, *g_before, *g_after;
 static size_t g_size;
 static long g_from;
-static int g_done, g_calls;
+static int g_done, g_calls, g_eax;
 
 static void patch_to(const void *target)
 {
@@ -89,7 +89,7 @@ static uint32_t __cdecl diff_call(const uint32_t *args)
     memcpy(g_lo, g_before, g_size);
     memcpy(a, args, sizeof a);
     eb = c(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
-    if (ea != eb || memcmp(g_after, g_lo, g_size) != 0) {
+    if ((g_eax && ea != eb) || memcmp(g_after, g_lo, g_size) != 0) {
         report(ea, eb);
         g_done = 1;
     }
@@ -130,6 +130,8 @@ int diff_install(const HookDef *def)
     g_from = 0;
     if (GetEnvironmentVariableA("INVALUABLE_DIFF_FROM", from, sizeof from))
         g_from = atol(from);
+    /* eax only means something for functions that return a value */
+    g_eax = GetEnvironmentVariableA("INVALUABLE_DIFF_EAX", from, sizeof from) && from[0] == '1';
     g_def = def;
     patch_to((const void *)diff_thunk);
     log_printf("diff: checking %s against the original from demo tick %ld (memory %08X-%08X)",

@@ -306,6 +306,7 @@ def main():
                     help="one hook name: run the original and the C version side by side in the game on each call "
                          "and report the first call where they leave different memory (see src/hook/diff.c)")
     ap.add_argument("--diff-from", type=int, default=0, help="with --diff: start checking at this demo tick")
+    ap.add_argument("--diff-eax", action="store_true", help="with --diff: also compare the return value (eax)")
     ap.add_argument("--selftest", action="store_true",
                     help="check the checker: hooks off twice must match, and a deliberate fault must be caught")
     args = ap.parse_args()
@@ -329,7 +330,8 @@ def main():
         for demo in demos:
             print("demo %d: checking %s against the original on every call from tick %d..." % (demo, args.diff, args.diff_from))
             lines, msg = run_game(folder, demo, True, os.path.join(outdir, "diff_on.txt"),
-                                  extra_env={"INVALUABLE_DIFF": args.diff, "INVALUABLE_DIFF_FROM": str(args.diff_from)})
+                                  extra_env={"INVALUABLE_DIFF": args.diff, "INVALUABLE_DIFF_FROM": str(args.diff_from),
+                                             "INVALUABLE_DIFF_EAX": "1" if args.diff_eax else "0"})
             print("  " + msg)
             found = [l.rstrip() for l in open(os.path.join(folder, "invaluable.log"), errors="replace") if "diff:" in l]
             if not found:
