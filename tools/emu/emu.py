@@ -22,6 +22,7 @@ for _e in pe.DIRECTORY_ENTRY_IMPORT:
         _m=_re.search(r'@(\d+)$',_n)
         if _m: code=b'\x31\xc0\xc2'+struct.pack('<H',int(_m.group(1)))
         elif _n in ('GetTickCount','timeGetTime'): code=b'\x31\xc0\xc3'
+        elif _n in ('SetCursor',): code=b'\x31\xc0\xc2\x04\x00'  # stdcall, 1 argument
         else: continue
         mu.mem_write(STUB+_k*8,code); mu.mem_write(_i.address,struct.pack('<I',STUB+_k*8)); _k+=1
 def call(addr,*args):

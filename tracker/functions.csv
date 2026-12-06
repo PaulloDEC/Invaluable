@@ -281,7 +281,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x41A7C0,182,game,FUN_0041a7c0,verified,,,1,0,,,
 0x41A880,946,game,FUN_0041a880,verified,,,21,3,,,
 0x41AC40,824,game,FUN_0041ac40,verified,,,1,5,,,stage 13 batch 1: converted again and hooked
-0x41AF80,312,game,hud_DrawPlayerLabel,named,,,1,4,,%dUP %s,"[guess] ""%dUP %s"""
+0x41AF80,312,game,hud_DrawPlayerLabel,hooked,,,1,4,,%dUP %s,"[guess] ""%dUP %s"" port milestone 2: hooked (the logic needs it); per-player height step (gravity, ground) and extra life every 70000 points (not HUD)"
 0x41B0C0,1009,game,FUN_0041b0c0,unknown,,,2,3,,,
 0x41B4C0,303,game,FUN_0041b4c0,named,,,1,3,,,
 0x41B5F0,451,game,FUN_0041b5f0,named,,,1,3,,,
@@ -304,7 +304,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x4212F0,21,game,FUN_004212f0,verified,,,2,0,,,
 0x421310,512,game,FUN_00421310,verified,,,3,0,,,
 0x421510,1166,game,FUN_00421510,named,,,1,8,,,
-0x4219A0,1246,game,dbg_MemoryReport,named,,,4,38,SetCursor,%d AT %f | %d BYTES,"[guess] ""%d AT %f"", ""%d BYTES"""
+0x4219A0,1246,game,dbg_MemoryReport,hooked,,,4,38,SetCursor,%d AT %f | %d BYTES,"[guess] ""%d AT %f"", ""%d BYTES"" port milestone 2: hooked (the logic needs it); the per-frame world render (not a memory report); also runs logic"
 0x421E80,9772,game,game_RunLevel,verified,TIME,,1,119,GetTickCount SetCursor,misc\table.rnd | LEVEL:%d MAX %d                          | NUM OBJ:%d   NUM OBLIST:%d | NEW_CAM STUFF,"[likely] loads and sets up a level, then runs the per-tick loop: frame limiter (GetTickCount), input, demo record/playback, updates stage 14 batch 1: hooked; demos cover the demo path only (normal-play frame timing, level end screens, restart/continue are not in the demos)"
 0x4244B0,148,fe,FUN_004244b0,decompiled,,,1,0,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
 0x424550,175,fe,FUN_00424550,decompiled,,,1,0,,,"stage 14: converted, not hooked (drawing/frontend screen, or never compared)"
@@ -509,7 +509,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x443540,817,rnd,FUN_00443540,unknown,,,2,6,,,
 0x443880,4,rnd,FUN_00443880,unknown,,,0,0,,,
 0x443884,527,rnd,FUN_00443884,unknown,,,4,2,,,
-0x443AA0,59,rnd,FUN_00443aa0,unknown,,,6,1,,,
+0x443AA0,59,rnd,FUN_00443aa0,hooked,,,6,1,,,port milestone 2: hooked (the logic needs it)
 0x443AE0,11,rnd,FUN_00443ae0,unknown,,,3,0,,,
 0x443AF0,272,rnd,FUN_00443af0,unknown,,,5,0,,,
 0x443C10,12,rnd,FUN_00443c10,unknown,,,0,0,,,
@@ -673,10 +673,10 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x4557E0,78,net,FUN_004557e0,unknown,,,0,1,,,
 0x455830,78,net,FUN_00455830,unknown,,dataptr,0,1,,,
 0x455880,78,net,FUN_00455880,unknown,,,0,1,,,
-0x4558D0,704,net,FUN_004558d0,unknown,,,14,3,,,
+0x4558D0,704,net,FUN_004558d0,hooked,,,14,3,,,port milestone 2: hooked (the logic needs it)
 0x455B90,299,net,FUN_00455b90,unknown,,,1,0,,,
 0x455CC0,1004,net,FUN_00455cc0,unknown,,,1,8,,,
-0x4560B0,1109,d3d,FUN_004560b0,unknown,,,1,10,,,
+0x4560B0,1109,d3d,FUN_004560b0,hooked,,,1,10,,,port milestone 2: hooked (the logic needs it)
 0x456510,33,d3d,FUN_00456510,unknown,,dataptr,0,0,,,
 0x456540,33,d3d,FUN_00456540,unknown,,dataptr,0,0,,,
 0x456570,36,d3d,FUN_00456570,unknown,,dataptr,0,0,,,
@@ -686,7 +686,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x456630,1,d3d,FUN_00456630,unknown,,dataptr,0,0,,,
 0x456640,1,d3d,FUN_00456640,unknown,,dataptr,0,0,,,
 0x456650,39,d3d,FUN_00456650,unknown,,,3,0,,,
-0x456680,10,d3d,FUN_00456680,unknown,,,1,0,,,
+0x456680,10,d3d,FUN_00456680,hooked,,,1,0,,,port milestone 2: hooked (the logic needs it)
 0x456690,688,d3d,FUN_00456690,unknown,,,1,2,,,
 0x456940,3,d3d,FUN_00456940,unknown,,codeptr,0,0,,,
 0x456950,42,d3d,FUN_00456950,unknown,,,1,0,,,
@@ -807,7 +807,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x4623B0,73,fx,FUN_004623b0,unknown,,,1,0,,,
 0x462400,199,fx,FUN_00462400,unknown,,,1,0,,,
 0x4624D0,580,fx,FUN_004624d0,unknown,,,22,1,,,
-0x462720,1175,fx,FUN_00462720,unknown,,,54,2,,,
+0x462720,1175,fx,FUN_00462720,hooked,,,54,2,,,port milestone 2: hooked (the logic needs it)
 0x462BC0,444,fx,FUN_00462bc0,unknown,,,2,1,,,
 0x462D80,52,fx,FUN_00462d80,unknown,,,1,1,,,
 0x462DC0,344,fx,FUN_00462dc0,unknown,,,2,4,,,
@@ -832,7 +832,7 @@ address,size,module,name,status,tags,table,callers,callees,imports,strings,notes
 0x464D00,113,vid,vidwall_Open,named,,,1,4,,video\%d.smk | video\0.smk,[sure] video\%d.smk
 0x464D80,521,vid,bink_PlayFMV,named,MEDIA,,5,19,Sleep _BinkBufferClose@4 _BinkClose@4 _BinkCopyToBuffer@28 _BinkDDSurfaceType@4 _BinkDoFrame@4 _BinkNextFrame@4 _BinkOpen@8 _BinkSetSoundSystem@8 _BinkWait@4,,[sure] Bink playback
 0x464F90,427,vid,FUN_00464f90,unknown,,,2,2,,,
-0x465140,781,vid,FUN_00465140,unknown,,,4,1,,,
+0x465140,781,vid,FUN_00465140,hooked,,,4,1,,,port milestone 2: hooked (the logic needs it)
 0x465450,122,vid,FUN_00465450,unknown,,,2,0,,,
 0x4654D0,1624,flow,game_RestartScreen,verified,,,1,12,,1 PLAYER RESTART | 2 PLAYER RESTART | %d %d | ABCDEFGHIJKLMNOPQRSTUVWXYZ de,"[guess] ""1 PLAYER RESTART"", name entry alphabet"
 0x465B30,167,flow,FUN_00465b30,verified,,,1,1,,,stage 12 batch 2
