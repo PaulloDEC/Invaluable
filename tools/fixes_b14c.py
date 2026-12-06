@@ -27,9 +27,10 @@ if sys.argv[1] == '--ghidra':
     s = in_block(s, '// ===== 00436d20', '    fVar12 = extraout_ST0;\n', '')
     s = in_block(s, '// ===== 00436d20', '  float10 extraout_ST0;\n', '')
     # 0x43B120: `push ecx` makes its one local; where no table entry fits, it passes that slot,
-    # i.e. the caller's ecx, to 0x43A150. An entry stub (game_b14_hand.c) keeps ecx.
+    # i.e. the caller's ecx, to 0x43A150. Its only caller (obj_UpdateAll, 0x43FC2F) always has
+    # the state block pointer (0x1BB6E44) in ecx there, so that is what the C passes.
     s = in_block(s, '// ===== 0043b120', '  short *in_ECX;\n', '')
-    s = in_block(s, '// ===== 0043b120', '  local_4 = in_ECX;\n', '  local_4 = (short *)g_43b120_ecx;\n')
+    s = in_block(s, '// ===== 0043b120', '  local_4 = in_ECX;\n', '  local_4 = (short *)DAT_01bb6e44;  /* the caller\'s ecx */\n')
     # 0x43C540, 0x43D6A0: 0x444240 is passed a double but reads its low dword as a float
     for f in ('0043c540', '0043d6a0'):
         s = in_block(s, '// ===== ' + f, 'SUB84((double)(float)(&DAT_01b2d320)[(int)DAT_01b89154[8]],0)',
@@ -109,5 +110,4 @@ in_func('0x43DD80', 'SUB42(*pfVar1,0)', '(ushort)F2U(*pfVar1)')
 # 0x43B120: the object's y is compared as a float (fld [edi+4]); Ghidra's (float) of the
 # undefined4 element is a reinterpretation, not a fild (g2c2 warned: 9 FILD casts, 7 filds)
 in_func('0x43B120', 'FILD(DAT_01b89154[1])', 'U2F(DAT_01b89154[1])', count=2)
-in_func('0x43B120', 'void __cdecl fn_0043b120(void)', 'void __cdecl fn_0043b120_body(void)')
 open(p, 'w').write(s)

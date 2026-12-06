@@ -1335,7 +1335,7 @@ LAB_00436fea:
 #define DAT_01c0ba4c GVAR(int, 0x1C0BA4C)
 #define _DAT_01c0ba4c GVAR(int, 0x1C0BA4C)
 /* 0x43B120 FUN_0043b120 */
-void __cdecl fn_0043b120_body(void)
+void __cdecl fn_0043b120(void)
 
 {
   undefined *puVar1;
@@ -1351,7 +1351,7 @@ void __cdecl fn_0043b120_body(void)
   MOV4(uVar3, DAT_01b89154[4]);
   MOV4(iVar4, DAT_01bb6e44);
   MOV4(puVar7, DAT_01b89154);
-  local_4 = (short *)g_43b120_ecx;
+  local_4 = (short *)DAT_01bb6e44;  /* the caller's ecx */
   if ((uVar3 & 1) != 0) {
     if (((((DAT_01bc0284 == 8) || (DAT_01bc0284 == 0x15)) || (DAT_01bc0284 == 0x1c)) ||
         ((DAT_01bc0284 == 0x2b || (DAT_01bc0284 == 0x2c)))) ||

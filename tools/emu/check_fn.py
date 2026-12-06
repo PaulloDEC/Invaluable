@@ -482,7 +482,7 @@ for cname, mine in sorted(names.items()):
                 for o, v in ((0x48, _x - r.uniform(0, _w)), (0x50, _z - r.uniform(0, _w)), (0x54, _x + r.uniform(0, _w)), (0x5C, _z + r.uniform(0, _w))):
                     mu.mem_write(_st + o, struct.pack('<f', v))
         assets(r)
-        run.ecx = r.choice(CHOICE_TABLES) if r.random() < 0.5 else 0
+        run.ecx = struct.unpack('<I', bytes(mu.mem_read(0x1BB6E44, 4)))[0]  # as obj_UpdateAll has it when calling 0x43B120
         _obj = lambda: 0x1B8AE20 + r.randrange(0, 300) * 0xB0
         _sta = lambda: 0x1B48940 + r.randrange(1, 60) * 0x204
         if gname == 'FUN_0042fa00':  # (object, state block, level type): the area an object starts in
@@ -493,6 +493,8 @@ for cname, mine in sorted(names.items()):
         _cst = struct.unpack('<I', bytes(mu.mem_read(0x1BB6E44, 4)))[0]
         if gname in ('FUN_0043c540', 'FUN_0043d6a0') and 0x400000 <= _cob < 0x2200000:
             mu.mem_write(_cob + 0x20, struct.pack('<i', r.randrange(0, 64)))  # indexes the float table 0x1B2D320
+        if gname == 'FUN_0043b120' and 0x400000 <= _cst < 0x2200000 and r.random() < 0.3:
+            mu.mem_write(_cst + 0x40, struct.pack('<f', r.uniform(-500, 0)))  # energy below every threshold
         if gname == 'FUN_0043d290' and 0x400000 <= _cst < 0x2200000:
             mu.mem_write(_cst + 0xE0, struct.pack('<ii', *[r.choice([-1, r.randrange(0, 0x800)]) for _ in range(2)]))
         if gname in CAMERA_FNS and r.random() < 0.8:
