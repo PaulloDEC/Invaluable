@@ -694,6 +694,9 @@ for addr, name, body, access in funcs:
         if access[a] in ('int', 'uint32_t', 'int16_t', 'uint8_t'):
             body = re.sub(r'\b(_?DAT_%s) (==|!=) U2F\((\d+)U\)' % a, r'\1 \2 \3', body)
             body = re.sub(r'\b(_?DAT_%s) (==|!=) 0\.0\b' % a, r'\1 \2 0', body)
+    # F2U of a slot already typed as an integer (a float local that became a frame slot) is the slot:
+    # F2U converted the integer to a float first (0x43A150's switch found no case; stage 14 b2)
+    body = re.sub(r'\bF2U\(\((\*\((?:undefined4|int|uint|uint32_t) \*\)\(frame_\w+ \+ \d+\))\)\)', r'(\1)', body)
     # a bare integer-typed global or local passed where the callee takes a float: the original pushes
     # the word unchanged, so pass its bits (stage 14: 0x1B33CA0 to 0x433090 was converted)
     ilocs = set(re.findall(r'(?m)^  (?:int|uint|undefined4|uint32_t) (\w+);$', body))
@@ -713,7 +716,8 @@ for addr, name, body, access in funcs:
             if k < len(ptypes) and ptypes[k].startswith('float') and '*' not in ptypes[k]:
                 b = a.strip()
                 g = re.fullmatch(r'_?DAT_([0-9a-f]{8})', b)
-                if (g and access.get(g.group(1)) not in ('float', 'double')) or b in ilocs:
+                slot = re.fullmatch(r'\(\*\((?:undefined4|int|uint|uint32_t) \*\)\(frame_\w+ \+ \d+\)\)', b)
+                if (g and access.get(g.group(1)) not in ('float', 'double')) or b in ilocs or slot:
                     args[k] = a.replace(b, 'U2F(%s)' % b)
                     changed = True
         if not changed:

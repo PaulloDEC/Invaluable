@@ -438,6 +438,17 @@ for cname, mine in sorted(names.items()):
         continue
     orig, proto = protos[gname]
     ret, ps = params_of(proto)
+    # 0x43A150's argument: a choice table, reached from the per-type tables at 0x4991E8 (0x14-byte
+    # entries, table pointers at +0xC and +0x10), as its six callers in 0x43B420-0x43B7D0 pass it
+    CHOICE_TABLES = []
+    for _t in range(64):
+        _tb = struct.unpack('<I', bytes(mu.mem_read(0x4991E8 + 4 * _t, 4)))[0]
+        if 0x480000 < _tb < 0x4D0000:
+            for _j in range(50):
+                for _k in (0, 1):
+                    _q = struct.unpack('<I', bytes(mu.mem_read(_tb + _j * 0x14 + 0xC + 4 * _k, 4)))[0]
+                    if 0x480000 < _q < 0x4D0000 and _q not in CHOICE_TABLES:
+                        CHOICE_TABLES.append(_q)
     CAMERA_FNS = {'FUN_00406110', 'FUN_00405140', 'FUN_004058e0', 'FUN_00405f90', 'FUN_00405850'}
     for t in range(int(os.environ.get("FN_FROM", "0")), trials):
         r = random.Random(orig * 1000 + t)
@@ -447,6 +458,8 @@ for cname, mine in sorted(names.items()):
                 v = struct.pack('<f', r.choice([r.uniform(-1000, 1000), r.uniform(0, 5), r.uniform(1e4, 3e4)]))
                 mu.mem_write(ga, v[:gn])
         args = [('i', r.choice([0, 1])) if k in pidx.get(gname, ()) else arg(r, p) for k, p in enumerate(ps)]
+        if gname == 'FUN_0043a150' and r.random() < float(os.environ.get('FN_REALTAB', '0.85')):  # the game's own choice tables (stage 14 b2)
+            args[0] = ('i', r.choice(CHOICE_TABLES))
         assets(r)
         if gname in CAMERA_FNS and r.random() < 0.8:
             # stage 14 b2: a real camera path state, as the game has it: the original path start

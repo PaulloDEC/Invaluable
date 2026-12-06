@@ -12095,7 +12095,7 @@ void __cdecl fn_0043a150(short *param_1)
   MOV4(sVar2, psVar6[3]);
   MOV4(*(float *)(DAT_01bb6e44 + 0x168), (*(undefined4 *)(frame_104 + 0)));
   *(int *)(DAT_01bb6e44 + 0x174) = (int)sVar2;
-  switch(F2U((*(undefined4 *)(frame_104 + 0)))) {
+  switch((*(undefined4 *)(frame_104 + 0))) {
   case 0x0:
     *(undefined4 *)(DAT_01bb6e44 + 0x15c) = 0;
     *(undefined4 *)(DAT_01bb6e44 + 0x104) = 0xffffffff;
@@ -12235,7 +12235,7 @@ void __cdecl fn_0043a150(short *param_1)
       MOV4(DAT_01bc02f0, *DAT_01b89154);
       MOV4(_DAT_01bc02f4, DAT_01b89154[1]);
       MOV4(DAT_01bc02f8, DAT_01b89154[2]);
-      vec_MoveByAngles(&DAT_01bc02f0,((ushort *)(frame_104 + 12)),(*(undefined4 *)(frame_104 + 0)));
+      vec_MoveByAngles(&DAT_01bc02f0,((ushort *)(frame_104 + 12)),U2F((*(undefined4 *)(frame_104 + 0))));
       if ((((*(float *)(DAT_01bb6e44 + 0x48) <= DAT_01bc02f0) &&
            (DAT_01bc02f0 <= *(float *)(DAT_01bb6e44 + 0x54))) &&
           (*(float *)(DAT_01bb6e44 + 0x50) <= DAT_01bc02f8)) &&
