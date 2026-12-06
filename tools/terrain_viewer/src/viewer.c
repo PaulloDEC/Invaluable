@@ -116,6 +116,33 @@ static GLuint compile_shader(GLenum type, const char* source) {
     return s;
 }
 
+/* (Re)builds the terrain mesh and uploads it to the vertex buffer. */
+static void load_mesh_to_gpu(const char *folder, const char *prefix, int y_flip, Vertex **vertices_,
+                             size_t *vertex_count_, uint8_t terrain_map[256][256], GLuint vao, GLuint vbo)
+{
+#define vertices (*vertices_)
+#define vertex_count (*vertex_count_)
+        if (vertices) free(vertices);
+    if (!load_terrain_mesh(folder, prefix, y_flip, &vertices, &vertex_count, terrain_map)) {
+        printf("Failed to load level files.\n");
+        exit(1);
+    }
+    glBindVertexArray(vao);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBufferData(GL_ARRAY_BUFFER, vertex_count * sizeof(Vertex), vertices, GL_STATIC_DRAW);
+    
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, pos));
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
+    glEnableVertexAttribArray(2);
+    glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, page));
+    glEnableVertexAttribArray(3);
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));
+#undef vertices
+#undef vertex_count
+}
+
 int main(int argc, char** argv) {
     if (argc < 3) {
         printf("Usage: terrain_viewer <level folder> <prefix>\n");
@@ -142,7 +169,7 @@ int main(int argc, char** argv) {
     }
 
     SDL_GLContext gl_context = SDL_GL_CreateContext(window);
-    if (!load_gl_functions(SDL_GL_GetProcAddress)) {
+    if (!load_gl_functions((void *(*)(const char *))SDL_GL_GetProcAddress)) {
         printf("Failed to load OpenGL functions.\n");
         return 1;
     }
@@ -236,26 +263,7 @@ int main(int argc, char** argv) {
     glGenVertexArrays(1, &vao);
     glGenBuffers(1, &vbo);
     
-    auto load_mesh_to_gpu = [&]() {
-        if (vertices) free(vertices);
-        if (!load_terrain_mesh(folder, prefix, y_flip, &vertices, &vertex_count, terrain_map)) {
-            printf("Failed to load level files.\n");
-            exit(1);
-        }
-        glBindVertexArray(vao);
-        glBindBuffer(GL_ARRAY_BUFFER, vbo);
-        glBufferData(GL_ARRAY_BUFFER, vertex_count * sizeof(Vertex), vertices, GL_STATIC_DRAW);
-        
-        glEnableVertexAttribArray(0);
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, pos));
-        glEnableVertexAttribArray(1);
-        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
-        glEnableVertexAttribArray(2);
-        glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, page));
-        glEnableVertexAttribArray(3);
-        glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));
-    };
-    load_mesh_to_gpu();
+    load_mesh_to_gpu(folder, prefix, y_flip, &vertices, &vertex_count, terrain_map, vao, vbo);
 
     /* State */
     glEnable(GL_DEPTH_TEST);
@@ -290,7 +298,7 @@ int main(int argc, char** argv) {
                     case SDL_SCANCODE_Y:
                         y_flip = !y_flip;
                         printf("Y-axis flip: %s\n", y_flip ? "ON" : "OFF");
-                        load_mesh_to_gpu();
+                        load_mesh_to_gpu(folder, prefix, y_flip, &vertices, &vertex_count, terrain_map, vao, vbo);
                         break;
                     case SDL_SCANCODE_RIGHTBRACKET:
                         brightness += 0.25f;

@@ -14,6 +14,15 @@ typedef char GLchar;
 typedef ptrdiff_t GLsizeiptr;
 typedef ptrdiff_t GLintptr;
 typedef unsigned char GLboolean;
+typedef unsigned int GLbitfield;
+typedef unsigned char GLubyte;
+
+/* OpenGL entry points use __stdcall on 32-bit Windows */
+#if defined(_WIN32) && !defined(_WIN64)
+#define GLAPIENTRY __stdcall
+#else
+#define GLAPIENTRY
+#endif
 
 #define GL_FALSE 0
 #define GL_TRUE 1
@@ -28,6 +37,7 @@ typedef unsigned char GLboolean;
 #define GL_RGBA8 0x8058
 #define GL_TEXTURE_2D_ARRAY 0x8C1A
 #define GL_TEXTURE_MAG_FILTER 0x2800
+#define GL_LINEAR_MIPMAP_NEAREST 0x2701
 #define GL_TEXTURE_MIN_FILTER 0x2801
 #define GL_TEXTURE_MAX_ANISOTROPY_EXT 0x84FE
 #define GL_NEAREST 0x2600
@@ -49,45 +59,46 @@ typedef unsigned char GLboolean;
 #define GL_NUM_EXTENSIONS 0x821D
 
 /* Function pointers */
-typedef void (*PFNGLGENVERTEXARRAYSPROC)(GLsizei n, GLuint *arrays);
-typedef void (*PFNGLBINDVERTEXARRAYPROC)(GLuint array);
-typedef void (*PFNGLGENBUFFERSPROC)(GLsizei n, GLuint *buffers);
-typedef void (*PFNGLBINDBUFFERPROC)(GLenum target, GLuint buffer);
-typedef void (*PFNGLBUFFERDATAPROC)(GLenum target, GLsizeiptr size, const void *data, GLenum usage);
-typedef void (*PFNGLENABLEVERTEXATTRIBARRAYPROC)(GLuint index);
-typedef void (*PFNGLVERTEXATTRIBPOINTERPROC)(GLuint index, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const void *pointer);
-typedef GLuint (*PFNGLCREATESHADERPROC)(GLenum type);
-typedef void (*PFNGLSHADERSOURCEPROC)(GLuint shader, GLsizei count, const GLchar *const*string, const GLint *length);
-typedef void (*PFNGLCOMPILESHADERPROC)(GLuint shader);
-typedef void (*PFNGLGETSHADERIVPROC)(GLuint shader, GLenum pname, GLint *params);
-typedef void (*PFNGLGETSHADERINFOLOGPROC)(GLuint shader, GLsizei bufSize, GLsizei *length, GLchar *infoLog);
-typedef GLuint (*PFNGLCREATEPROGRAMPROC)(void);
-typedef void (*PFNGLATTACHSHADERPROC)(GLuint program, GLuint shader);
-typedef void (*PFNGLLINKPROGRAMPROC)(GLuint program);
-typedef void (*PFNGLGETPROGRAMIVPROC)(GLuint program, GLenum pname, GLint *params);
-typedef void (*PFNGLGETPROGRAMINFOLOGPROC)(GLuint program, GLsizei bufSize, GLsizei *length, GLchar *infoLog);
-typedef void (*PFNGLUSEPROGRAMPROC)(GLuint program);
-typedef GLint (*PFNGLGETUNIFORMLOCATIONPROC)(GLuint program, const GLchar *name);
-typedef void (*PFNGLUNIFORMMATRIX4FVPROC)(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value);
-typedef void (*PFNGLUNIFORM1IPROC)(GLint location, GLint v0);
-typedef void (*PFNGLUNIFORM1FPROC)(GLint location, GLfloat v0);
-typedef void (*PFNGLUNIFORM3FPROC)(GLint location, GLfloat v0, GLfloat v1, GLfloat v2);
-typedef void (*PFNGLGENTEXTURESPROC)(GLsizei n, GLuint *textures);
-typedef void (*PFNGLBINDTEXTUREPROC)(GLenum target, GLuint texture);
-typedef void (*PFNGLTEXIMAGE3DPROC)(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLsizei depth, GLint border, GLenum format, GLenum type, const void *pixels);
-typedef void (*PFNGLTEXPARAMETERIPROC)(GLenum target, GLenum pname, GLint param);
-typedef void (*PFNGLTEXPARAMETERFPROC)(GLenum target, GLenum pname, GLfloat param);
-typedef void (*PFNGLGENERATEMIPMAPPROC)(GLenum target);
-typedef void (*PFNGLDRAWARRAYSPROC)(GLenum mode, GLint first, GLsizei count);
-typedef void (*PFNGLENABLEPROC)(GLenum cap);
-typedef void (*PFNGLDISABLEPROC)(GLenum cap);
-typedef void (*PFNGLCLEARPROC)(GLbitfield mask);
-typedef void (*PFNGLCLEARCOLORPROC)(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha);
-typedef void (*PFNGLVIEWPORTPROC)(GLint x, GLint y, GLsizei width, GLsizei height);
-typedef void (*PFNGLPOLYGONMODEPROC)(GLenum face, GLenum mode);
-typedef void (*PFNGLACTIVETEXTUREPROC)(GLenum texture);
-typedef const GLubyte* (*PFNGLGETSTRINGIPROC)(GLenum name, GLuint index);
-typedef void (*PFNGLGETINTEGERVPROC)(GLenum pname, GLint *data);
+typedef void (GLAPIENTRY *PFNGLGENVERTEXARRAYSPROC)(GLsizei n, GLuint *arrays);
+typedef void (GLAPIENTRY *PFNGLBINDVERTEXARRAYPROC)(GLuint array);
+typedef void (GLAPIENTRY *PFNGLGENBUFFERSPROC)(GLsizei n, GLuint *buffers);
+typedef void (GLAPIENTRY *PFNGLBINDBUFFERPROC)(GLenum target, GLuint buffer);
+typedef void (GLAPIENTRY *PFNGLBUFFERDATAPROC)(GLenum target, GLsizeiptr size, const void *data, GLenum usage);
+typedef void (GLAPIENTRY *PFNGLENABLEVERTEXATTRIBARRAYPROC)(GLuint index);
+typedef void (GLAPIENTRY *PFNGLVERTEXATTRIBPOINTERPROC)(GLuint index, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const void *pointer);
+typedef GLuint (GLAPIENTRY *PFNGLCREATESHADERPROC)(GLenum type);
+typedef void (GLAPIENTRY *PFNGLSHADERSOURCEPROC)(GLuint shader, GLsizei count, const GLchar *const*string, const GLint *length);
+typedef void (GLAPIENTRY *PFNGLCOMPILESHADERPROC)(GLuint shader);
+typedef void (GLAPIENTRY *PFNGLGETSHADERIVPROC)(GLuint shader, GLenum pname, GLint *params);
+typedef void (GLAPIENTRY *PFNGLGETSHADERINFOLOGPROC)(GLuint shader, GLsizei bufSize, GLsizei *length, GLchar *infoLog);
+typedef GLuint (GLAPIENTRY *PFNGLCREATEPROGRAMPROC)(void);
+typedef void (GLAPIENTRY *PFNGLATTACHSHADERPROC)(GLuint program, GLuint shader);
+typedef void (GLAPIENTRY *PFNGLLINKPROGRAMPROC)(GLuint program);
+typedef void (GLAPIENTRY *PFNGLGETPROGRAMIVPROC)(GLuint program, GLenum pname, GLint *params);
+typedef void (GLAPIENTRY *PFNGLGETPROGRAMINFOLOGPROC)(GLuint program, GLsizei bufSize, GLsizei *length, GLchar *infoLog);
+typedef void (GLAPIENTRY *PFNGLUSEPROGRAMPROC)(GLuint program);
+typedef GLint (GLAPIENTRY *PFNGLGETUNIFORMLOCATIONPROC)(GLuint program, const GLchar *name);
+typedef void (GLAPIENTRY *PFNGLUNIFORMMATRIX4FVPROC)(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value);
+typedef void (GLAPIENTRY *PFNGLUNIFORM1IPROC)(GLint location, GLint v0);
+typedef void (GLAPIENTRY *PFNGLUNIFORM1FPROC)(GLint location, GLfloat v0);
+typedef void (GLAPIENTRY *PFNGLUNIFORM3FPROC)(GLint location, GLfloat v0, GLfloat v1, GLfloat v2);
+typedef void (GLAPIENTRY *PFNGLGENTEXTURESPROC)(GLsizei n, GLuint *textures);
+typedef void (GLAPIENTRY *PFNGLBINDTEXTUREPROC)(GLenum target, GLuint texture);
+typedef void (GLAPIENTRY *PFNGLTEXIMAGE3DPROC)(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLsizei depth, GLint border, GLenum format, GLenum type, const void *pixels);
+typedef void (GLAPIENTRY *PFNGLTEXSUBIMAGE3DPROC)(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint zoffset, GLsizei width, GLsizei height, GLsizei depth, GLenum format, GLenum type, const void *pixels);
+typedef void (GLAPIENTRY *PFNGLTEXPARAMETERIPROC)(GLenum target, GLenum pname, GLint param);
+typedef void (GLAPIENTRY *PFNGLTEXPARAMETERFPROC)(GLenum target, GLenum pname, GLfloat param);
+typedef void (GLAPIENTRY *PFNGLGENERATEMIPMAPPROC)(GLenum target);
+typedef void (GLAPIENTRY *PFNGLDRAWARRAYSPROC)(GLenum mode, GLint first, GLsizei count);
+typedef void (GLAPIENTRY *PFNGLENABLEPROC)(GLenum cap);
+typedef void (GLAPIENTRY *PFNGLDISABLEPROC)(GLenum cap);
+typedef void (GLAPIENTRY *PFNGLCLEARPROC)(GLbitfield mask);
+typedef void (GLAPIENTRY *PFNGLCLEARCOLORPROC)(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha);
+typedef void (GLAPIENTRY *PFNGLVIEWPORTPROC)(GLint x, GLint y, GLsizei width, GLsizei height);
+typedef void (GLAPIENTRY *PFNGLPOLYGONMODEPROC)(GLenum face, GLenum mode);
+typedef void (GLAPIENTRY *PFNGLACTIVETEXTUREPROC)(GLenum texture);
+typedef const GLubyte* (GLAPIENTRY *PFNGLGETSTRINGIPROC)(GLenum name, GLuint index);
+typedef void (GLAPIENTRY *PFNGLGETINTEGERVPROC)(GLenum pname, GLint *data);
 
 /* Global function pointers */
 extern PFNGLGENVERTEXARRAYSPROC glGenVertexArrays;
@@ -116,6 +127,7 @@ extern PFNGLUNIFORM3FPROC glUniform3f;
 extern PFNGLGENTEXTURESPROC glGenTextures;
 extern PFNGLBINDTEXTUREPROC glBindTexture;
 extern PFNGLTEXIMAGE3DPROC glTexImage3D;
+extern PFNGLTEXSUBIMAGE3DPROC glTexSubImage3D;
 extern PFNGLTEXPARAMETERIPROC glTexParameteri;
 extern PFNGLTEXPARAMETERFPROC glTexParameterf;
 extern PFNGLGENERATEMIPMAPPROC glGenerateMipmap;
