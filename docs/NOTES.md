@@ -569,3 +569,14 @@ Paul recorded **demo 16 with two players** (record_demo.py; player 2 joins durin
 - `--bisect hs_Load..fn_0043cc10` first claimed it differed with all hooks off: the DLL read INVALUABLE_HOOKS_OFF into a 2 KB buffer and ignored longer lists, so nothing was switched off. Fixed (any length); demo_check now warns when the log shows fewer hooks off than asked. The bisect then found **game_UpdatePlayers** (stage 13).
 - **New tool: `demo_check.py --diff <hook>`** (src/hook/diff.c). On each call from `--diff-from` on, the DLL saves the game's writable image (0x48B000-0x216D000), runs the original, keeps its result, restores, runs the C version and compares; the first difference is logged with every differing address and both values. eax is compared only with `--diff-eax` (void functions leave junk in it). Heap memory is not compared. Up to 8 stack arguments; not for register-argument functions.
 - It found the difference at once: player 1's +0x40 (0x1C6EAC2) at demo tick 121. The two co-op resets near 0x4203C1 (each player clears the other's +0x40/+0xC8 when the other's +0xE8 is set) test the player index, but the stage 13 C tested the "controls frozen" flag (bVar11) there. Fixed in fixes_b13.py. The emulator never ran this respawn path with player 2's flag set. **Verified (e53b9db): all 15 demos match**, demo 16 included.
+
+## Stage 15: the rest of the gameplay code
+
+Sorting what is left outside the renderer: the core module's remaining functions are DirectDraw/DirectInput/texture/CPU set-up (rewritten at the port stage); the fx module (0x460320-0x4640B0) is particles, sprites and 2D drawing (visual). Gameplay: fx_Spawn and the shot/impact code.
+
+### Batch 1 (7 functions hooked; emulator-checked, demo check pending)
+
+- **fx_Spawn (0x465BE0)** is the shot spawner, not a visual effect: 256 records of 0x118 bytes at 0x1186BC0, filled from the per-type table at 0x4C6BC8 (0x87 bytes per type; type 0x87 spawns 15 of type 0x85 in a ring), damage scaled by the difficulty (0x4A2D70) for shots of objects (owner >= 0x10). Called from 175 places.
+- **0x466070** (11 KB, left over from stage 13): the impact of a shot, by impact type 0-0x27 (called from the shot update 0x468DD0 and a script opcode): secondary shots through fx_Spawn, sounds, debris and particles. Ghidra decompiles it cleanly now (cdecl, stage 13). Its local_30/local_2c slot is used both as angle words and as a position: statements doing float arithmetic on it are float there (24 of them, fixes_b15.py), and the random scatter of the position is fild/fadd (g2c2 had made it an integer sum).
+- Debris spawners 0x46EF00, 0x46EFB0, 0x46F0A0 (model vertices to sprites) and two effects converted in stage 14 (0x46A9D0, 0x46E970).
+- check_fn gives them real arguments (object/shot records, impact types 0-0x27, shot types, model indices, angle words). 3000 trials at 0x07F and 750 at 0x27F with the particle pool ignored as before (particles are fed uninitialised stack); all match.

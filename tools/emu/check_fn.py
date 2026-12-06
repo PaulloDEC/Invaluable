@@ -487,6 +487,18 @@ for cname, mine in sorted(names.items()):
         _sta = lambda: 0x1B48940 + r.randrange(1, 60) * 0x204
         if gname == 'FUN_0042fa00':  # (object, state block, level type): the area an object starts in
             args = [('i', _obj()), ('i', _sta()), ('i', r.choice([8, 0x15, 0x1C, 0x2A, 0x2C, 0x2D, 0x2E, r.randrange(0, 0x40)]))]
+        if gname == 'FUN_00466070':  # (shot/object record, owner, impact type 0-0x27, position)
+            args = [('i', _obj()), ('i', r.choice([0, 1, r.randrange(0, 0x40)])), ('i', r.randrange(0, 0x28)), ('i', SCR + 0x900)]
+            mu.mem_write(SCR + 0x900, struct.pack('<fff', r.uniform(2000, 128000), r.uniform(-2000, 2000), r.uniform(2000, 128000)))
+        if gname == 'fx_Spawn':  # (position, angles, shot type, owner, angle offset)
+            mu.mem_write(SCR + 0x900, struct.pack('<fff', r.uniform(2000, 128000), r.uniform(-2000, 2000), r.uniform(2000, 128000)))
+            mu.mem_write(SCR + 0x910, struct.pack('<3h', *[r.randrange(-32768, 32768) for _ in range(3)]))
+            args = [('i', SCR + 0x900), ('i', SCR + 0x910), ('i', r.choice([0x85, 0x87, r.randrange(0, 0xA0)])),
+                    ('i', r.choice([0, 1, r.randrange(0, 0x40)])), ('i', r.randrange(0, 0x30))]
+        if gname in ('FUN_0046ef00', 'FUN_0046efb0', 'FUN_0046f0a0'):  # debris: (model index, position, angles)
+            mu.mem_write(SCR + 0x900, struct.pack('<fff', r.uniform(2000, 128000), r.uniform(-2000, 2000), r.uniform(2000, 128000)))
+            mu.mem_write(SCR + 0x910, struct.pack('<3h', *[r.randrange(-32768, 32768) for _ in range(3)]))
+            args = [('i', r.randrange(0, 0x800)), ('i', SCR + 0x900), ('i', SCR + 0x910)]
         if gname == 'FUN_00432c30':  # (object)
             args = [('i', _obj())]
         _cob = struct.unpack('<I', bytes(mu.mem_read(0x1B89154, 4)))[0]

@@ -34,6 +34,7 @@ add_library(invaluable SHARED
     src/game/game_b14_hand.c
     src/game/game_b14b.c
     src/game/game_b14c.c
+    src/game/game_b15.c
 )
 
 target_include_directories(invaluable PRIVATE src src/game)
