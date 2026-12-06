@@ -26,4 +26,10 @@ in_func('0x41E9F0', 'MOV4(fVar31, *(float *)((int)&DAT_01c6ea88 + iVar20));\n   
 a = '#define FUN_00405540 ((void (__cdecl *)(float *, float))0x405540)'
 assert a in s
 s = s.replace(a, '#define FUN_00405540 ((void (__cdecl *)(float *, int))0x405540)')
+# game_UpdatePlayers: the two co-op resets test the player index ([esp+0x20] at 0x4203C1: player 1
+# clears player 2's +0x40/+0xC8 when player 2's +0xE8 is set, and player 2 does the same to
+# player 1), not the "controls frozen" flag
+# (found with demo_check --diff on a 2-player demo, stage 14)
+in_func('0x41E9F0', '          if ((!bVar11) && (DAT_01c6ed76 != 0)) {', '          if ((puVar30 == (undefined4 *)0x0) && (DAT_01c6ed76 != 0)) {')
+in_func('0x41E9F0', '          if ((bVar11) && (DAT_01c6eb68 != 0)) {', '          if ((puVar30 == (undefined4 *)0x1) && (DAT_01c6eb68 != 0)) {')
 open(p, 'w').write(s)

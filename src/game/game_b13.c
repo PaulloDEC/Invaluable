@@ -1337,11 +1337,11 @@ LAB_0041ef5c:
           *(undefined4 *)((int)&DAT_01c6ebbc + iVar20) = 0;
           DAT_00532130 = 0;
           snd_PlayAt(9,pfVar1);
-          if ((!bVar11) && (DAT_01c6ed76 != 0)) {
+          if ((puVar30 == (undefined4 *)0x0) && (DAT_01c6ed76 != 0)) {
             DAT_01c6ecce = 0;
             DAT_01c6ed56 = 0;
           }
-          if ((bVar11) && (DAT_01c6eb68 != 0)) {
+          if ((puVar30 == (undefined4 *)0x1) && (DAT_01c6eb68 != 0)) {
             DAT_01c6eac0 = 0;
             DAT_01c6eb48 = 0;
           }
