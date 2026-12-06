@@ -13,6 +13,7 @@
 #include "log.h"
 #include "test.h"
 #include "crash.h"
+#include "diff.h"
 
 #ifndef INV_BUILD_ID
 #define INV_BUILD_ID "local"
@@ -193,6 +194,14 @@ static void startup(HMODULE self)
                        hook_off_by_env(h->name) ? "INVALUABLE_HOOKS_OFF" : "invaluable.ini");
             disabled++;
             continue;
+        }
+        {
+            char want[64];
+            if (GetEnvironmentVariableA("INVALUABLE_DIFF", want, sizeof want) && _stricmp(want, h->name) == 0
+                && diff_install(h)) {
+                installed++;
+                continue;
+            }
         }
         installed += hook_install(h);
     }

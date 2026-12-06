@@ -43,8 +43,10 @@ def extra_demos(folder):
     return sorted(found)
 
 
-def run_game(folder, demo, hooks, out_path, break_tick=None, timeout=1800, off=""):
+def run_game(folder, demo, hooks, out_path, break_tick=None, timeout=1800, off="", extra_env=None):
     env = dict(os.environ)
+    env.pop("INVALUABLE_DIFF", None)
+    env.update(extra_env or {})
     env["INVALUABLE_HOOKS_OFF"] = off
     env["INVALUABLE_DEMO"] = str(demo)
     env["INVALUABLE_HOOKS"] = "1" if hooks else "0"
@@ -300,6 +302,10 @@ def main():
                     help="hook names (or first..last from invaluable.ini) to search for the cause of a difference")
     ap.add_argument("--any-dll", action="store_true",
                     help="run even if the DLL's commit cannot be confirmed or differs from the tools'")
+    ap.add_argument("--diff", default="",
+                    help="one hook name: run the original and the C version side by side in the game on each call "
+                         "and report the first call where they leave different memory (see src/hook/diff.c)")
+    ap.add_argument("--diff-from", type=int, default=0, help="with --diff: start checking at this demo tick")
     ap.add_argument("--selftest", action="store_true",
                     help="check the checker: hooks off twice must match, and a deliberate fault must be caught")
     args = ap.parse_args()
@@ -319,6 +325,20 @@ def main():
     demos = DEMOS + extra_demos(folder) if args.all else [int(d) for d in args.demos.split(",")]
 
     ok = True
+    if args.diff:
+        for demo in demos:
+            print("demo %d: checking %s against the original on every call from tick %d..." % (demo, args.diff, args.diff_from))
+            lines, msg = run_game(folder, demo, True, os.path.join(outdir, "diff_on.txt"),
+                                  extra_env={"INVALUABLE_DIFF": args.diff, "INVALUABLE_DIFF_FROM": str(args.diff_from)})
+            print("  " + msg)
+            found = [l.rstrip() for l in open(os.path.join(folder, "invaluable.log"), errors="replace") if "diff:" in l]
+            if not found:
+                print("  invaluable.log has no diff lines (is the hook name right, and the DLL new enough?)")
+            for l in found:
+                print("  " + l[l.index("diff:"):])
+        print()
+        print("Please send the lines above (or invaluable.log).")
+        return
     if args.bisect:
         cands = expand_hooks(folder, args.bisect)
         base_off = [x for x in args.off.split(",") if x]
