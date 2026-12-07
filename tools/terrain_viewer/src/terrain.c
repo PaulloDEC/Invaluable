@@ -62,6 +62,11 @@ int load_terrain_mesh(const char* folder, const char* prefix, int y_flip,
         return 0;
     }
 
+    /* Cell draw handler (efx.raw): handlers 1-15 add the screen-space envmap pass (wet surfaces). */
+    uint8_t *efx = (uint8_t *)calloc(65536, 1);
+    if (efx && !read_raw_file(folder, prefix, "efx.raw", efx))
+        memset(efx, 0, 65536);
+
     memcpy(map_out, map, 65536);
     
     size_t max_vertices = 255 * 255 * 6;
@@ -108,7 +113,7 @@ int load_terrain_mesh(const char* folder, const char* prefix, int y_flip,
                 corners[k].color[2] = blu[idxs[k]] / 255.0f;
                 corners[k].uv[0] = uvs[k][0];
                 corners[k].uv[1] = uvs[k][1];
-                corners[k].flags = 0.0f;
+                corners[k].flags = (efx && efx[idx] >= 1 && efx[idx] <= 15) ? 2.0f : 0.0f; /* 2: envmap overlay */
             }
 
             (*vertices)[v_idx++] = corners[0];
@@ -122,6 +127,7 @@ int load_terrain_mesh(const char* folder, const char* prefix, int y_flip,
 
     *vertex_count = v_idx;
 
+    free(efx);
     free(map); free(til); free(flg); free(red); free(grn); free(blu);
     return 1;
 }

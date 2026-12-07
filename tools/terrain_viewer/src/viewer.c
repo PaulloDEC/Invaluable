@@ -49,11 +49,25 @@ static const char* FRAGMENT_SHADER =
     "uniform int uColorKey;\n"
     "uniform int uShowChrome;\n"
     "uniform vec4 uSolid;\n"
+    "uniform int uOverlay;\n"
+    "uniform vec2 uViewport;\n"
+    "uniform vec2 uScroll;\n"
     "void main() {\n"
     "    if (uSolid.a > 0.0) { FragColor = uSolid; return; }\n"
     "    vec4 texel = vec4(1.0);\n"
+    "    if (uOverlay == 1) {\n"
+    "        /* objb_001-015: envmap (slot 15) at screen position x 0.002 per 640x480 pixel, scrolling */\n"
+    "        if (vFlags < 1.5) discard;\n"
+    "        vec2 s = vec2(gl_FragCoord.x / uViewport.x * 1.28, (uViewport.y - gl_FragCoord.y) / uViewport.y * 0.96) + uScroll;\n"
+    "        texel = texture(uTex, vec3(s, 15.0));\n"
+    "        if (uColorKey == 1 && texel.a < 0.5) discard;\n"
+    "        vec3 oc = texel.rgb * vColor * uBrightness;\n"
+    "        if (uFogEnabled == 1) oc *= clamp((8192.0 - vViewZ) / (8192.0 - 6656.0), 0.0, 1.0);\n"
+    "        FragColor = vec4(oc, 1.0);\n"
+    "        return;\n"
+    "    }\n"
     "    if (vPage < 254.5) {\n"
-    "        if (vFlags > 0.5 && uShowChrome == 0) {\n"
+    "        if (vFlags > 0.5 && vFlags < 1.5 && uShowChrome == 0) {\n"
     "            texel = vec4(0.8, 0.8, 0.8, 1.0);\n"
     "        } else {\n"
     "            texel = texture(uTex, vec3(vUV, vPage));\n"
@@ -292,6 +306,7 @@ int main(int argc, char** argv) {
     printf("  B             : Toggle Placement Crosses (green drawn, yellow not drawn by the game, red missing)\n");
     printf("  V             : Show objects the game doesn't draw as models\n");
     printf("  L             : Toggle model lights/glows (SPR sprites)\n");
+    printf("  K             : Toggle the wet-surface envmap pass on the terrain\n");
     printf("  P             : Info on the model under the crosshair (outlined in yellow)\n");
     printf("  P             : Print Debug Info\n");
     printf("  Esc           : Quit\n\n");
@@ -342,6 +357,11 @@ int main(int argc, char** argv) {
     GLint uColorKey = glGetUniformLocation(program, "uColorKey");
     GLint uShowChrome = glGetUniformLocation(program, "uShowChrome");
     GLint uSolid = glGetUniformLocation(program, "uSolid");
+    GLint uOverlay = glGetUniformLocation(program, "uOverlay");
+    GLint uViewport = glGetUniformLocation(program, "uViewport");
+    GLint uScroll = glGetUniformLocation(program, "uScroll");
+    int show_overlay = 1;
+    float scroll_u = 0.0f, scroll_v = 0.0f;
     long selected = -1;
     glUniform1i(uTex, 0);
 
@@ -419,13 +439,14 @@ int main(int argc, char** argv) {
     cross_count = build_crosses(places, p_count, y_flip, vaos[2], vbos[2]);
 
     glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LEQUAL); /* the game's z-func (and lets second passes land on the same surface) */
     glDisable(GL_CULL_FACE);
     
     float cam_pos[3] = {128.0f * 512.0f, 6000.0f, -128.0f * 512.0f};
     float cam_yaw = 0.0f;
     float cam_pitch = -45.0f * (SDL_PI_F / 180.0f);
     
-    float brightness = 2.0f;
+    float brightness = 1.0f; /* the game modulates texture x vertex colour (D3D MODULATE, not 2X) */
     int fog_enabled = 1;
     int wireframe = 0;
     int show_models = 1;
@@ -450,6 +471,7 @@ int main(int argc, char** argv) {
                     case SDL_SCANCODE_T: color_key = !color_key; break;
                     case SDL_SCANCODE_C: show_chrome = !show_chrome; break;
                     case SDL_SCANCODE_B: show_crosses = !show_crosses; break;
+                    case SDL_SCANCODE_K: show_overlay = !show_overlay; printf("Wet-surface envmap pass: %s\n", show_overlay ? "on" : "off"); break;
                     case SDL_SCANCODE_L: show_glows = !show_glows; printf("Model lights/glows: %s\n", show_glows ? "on" : "off"); break;
                     case SDL_SCANCODE_V:
                         g_show_hidden = !g_show_hidden;
@@ -600,6 +622,25 @@ int main(int argc, char** argv) {
         glBindVertexArray(vaos[0]);
         glDrawArrays(GL_TRIANGLES, 0, (GLsizei)t_count);
 
+        /* Wet-surface pass of cells with handlers 1-15: additive, no depth writes (bucket 0x6F). */
+        if (show_overlay) {
+            /* the game moves the envmap by -0.00022, -0.00015 per 15 ms logic step (0x40F0C5) */
+            scroll_u -= 0.00022f * dt / 0.015f;
+            scroll_v -= 0.00015f * dt / 0.015f;
+            if (scroll_u < -1.0f) scroll_u += 1.0f;
+            if (scroll_v < -1.0f) scroll_v += 1.0f;
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_ONE, GL_ONE);
+            glDepthMask(GL_FALSE);
+            glUniform1i(uOverlay, 1);
+            glUniform2f(uViewport, (float)w, (float)h);
+            glUniform2f(uScroll, scroll_u, scroll_v);
+            glDrawArrays(GL_TRIANGLES, 0, (GLsizei)t_count);
+            glUniform1i(uOverlay, 0);
+            glDepthMask(GL_TRUE);
+            glDisable(GL_BLEND);
+        }
+
         if (show_models && m_count > 0) {
             glBindVertexArray(vaos[1]);
             glDrawArrays(GL_TRIANGLES, 0, (GLsizei)m_count);
@@ -668,6 +709,18 @@ int main(int argc, char** argv) {
                 glEnableVertexAttribArray(3); glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));
                 glEnableVertexAttribArray(4); glVertexAttribPointer(4, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, flags));
                 glDrawArrays(GL_TRIANGLES, 0, (GLsizei)n);
+            }
+            if (g_cone_vert_count > 0) {
+                glBlendFunc(GL_ONE, GL_ONE);
+                glBindVertexArray(vaos[4]);
+                glBindBuffer(GL_ARRAY_BUFFER, vbos[4]);
+                glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(g_cone_vert_count * sizeof(Vertex)), g_cone_verts, GL_STATIC_DRAW);
+                glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, pos));
+                glEnableVertexAttribArray(1); glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
+                glEnableVertexAttribArray(2); glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, page));
+                glEnableVertexAttribArray(3); glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));
+                glEnableVertexAttribArray(4); glVertexAttribPointer(4, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, flags));
+                glDrawArrays(GL_TRIANGLES, 0, (GLsizei)g_cone_vert_count);
             }
             glUniform1i(uFogToBlack, 0);
             glDepthMask(GL_TRUE);

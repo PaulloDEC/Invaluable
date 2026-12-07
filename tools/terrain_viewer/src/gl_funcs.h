@@ -29,6 +29,7 @@ typedef unsigned char GLubyte;
 #define GL_TRIANGLES 0x0004
 #define GL_LINES 0x0001
 #define GL_BLEND 0x0BE2
+#define GL_LEQUAL 0x0203
 #define GL_ZERO 0
 #define GL_ONE 1
 #define GL_SRC_COLOR 0x0300
@@ -97,6 +98,8 @@ typedef void (GLAPIENTRY *PFNGLTEXPARAMETERFPROC)(GLenum target, GLenum pname, G
 typedef void (GLAPIENTRY *PFNGLGENERATEMIPMAPPROC)(GLenum target);
 typedef void (GLAPIENTRY *PFNGLDRAWARRAYSPROC)(GLenum mode, GLint first, GLsizei count);
 typedef void (GLAPIENTRY *PFNGLENABLEPROC)(GLenum cap);
+typedef void (GLAPIENTRY *PFNGLUNIFORM2FPROC)(GLint location, GLfloat v0, GLfloat v1);
+typedef void (GLAPIENTRY *PFNGLDEPTHFUNCPROC)(GLenum func);
 typedef void (GLAPIENTRY *PFNGLBLENDFUNCPROC)(GLenum sfactor, GLenum dfactor);
 typedef void (GLAPIENTRY *PFNGLDEPTHMASKPROC)(GLboolean flag);
 typedef void (GLAPIENTRY *PFNGLDISABLEPROC)(GLenum cap);
@@ -143,6 +146,8 @@ extern PFNGLGENERATEMIPMAPPROC glGenerateMipmap;
 extern PFNGLDRAWARRAYSPROC glDrawArrays;
 extern PFNGLENABLEPROC glEnable;
 extern PFNGLBLENDFUNCPROC glBlendFunc;
+extern PFNGLUNIFORM2FPROC glUniform2f;
+extern PFNGLDEPTHFUNCPROC glDepthFunc;
 extern PFNGLDEPTHMASKPROC glDepthMask;
 extern PFNGLDISABLEPROC glDisable;
 extern PFNGLCLEARPROC glClear;

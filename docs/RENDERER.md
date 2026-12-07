@@ -106,7 +106,7 @@ The mode (0/1/2) is probably how transparency is made (none / colour key / addit
 - The flush draws the buckets in the order of the table at 0x4AFD50 (345 entries), changing Direct3D states (SetRenderState = vtable +0x58, SetTextureStageState +0xA0) at certain buckets:
   - start: z-func LESSEQUAL, alpha blending off, fog on, z-write on, texture stage 0 modulate (texture x diffuse);
   - order: opaque 0-15 (terrain), untextured 0x143, 0xB2-0xF1, then additive SRCALPHA/ONE 0xF2-0x131 (glows), 2x modulate DESTCOLOR/SRCCOLOR 0x132-0x141 (detail), opaque 16-31 (models), 0x147-0x158 (second stage), additive ONE/ONE 0x20-0x3F (vertex alpha), 0x145/0x146 (stencil), multiplicative ZERO/SRCCOLOR (or SRCALPHA/INVSRCALPHA) 0x80-0x9F with z-write off (shadows), z-write off 0x40-0x7F, untextured 0x144, shadow 0xB0 (ZERO/SRCALPHA), 0xB1 (back to opaque), 0xA0-0xAF.
-- Colour key: every texture surface gets SetColorKey(source, 0), and COLORKEYENABLE is on (0x45CEDC): pixels that are black once converted to the 16-bit texture format are transparent, everywhere.
+- Colour key: every texture surface gets SetColorKey(source, 0), and COLORKEYENABLE is on (0x45CEDC). The surfaces are 8-bit paletted, so it is palette index 0 that is transparent.
 - The mode argument of the texture loader (0/1/2) is not read yet (smokey, expl and envmap use 2: probably alpha from brightness).
 
 ## Fog
@@ -121,6 +121,15 @@ The mode (0/1/2) is probably how transparency is made (none / colour key / addit
 - 0x453460 (called by the object drawer for every drawn object, before the model and also for types that aren't drawn as models) rotates each position like the model (Z, then X, then Y) and adds the object's position. Kind 0 draws sprite `id`; kind 1 draws the sprite in the table at 0x4A418C (8-byte records, short at +2), skipping 0; kind 2 entries are particle emitters, spawned by 0x4535D0 (fx_SpawnParticle with the table 0x4A66F2).
 - The sprite drawer 0x460FB0 (position, rotation, intensity, sprite): skipped beyond 14,000 units on any axis; past depth 0x1B59 the intensity is reduced by the fog table; a camera-facing quad of half size width x scale x 0.5 by height x scale x 0.5 (world units), UVs u0..u0 + width/256, v0..v0 + height/256, page from the sprite table, colour = min(R, intensity), min(G, intensity), min(B, intensity). Polygon flags from the table | 0x41A1: most are 0x10800 (additive ONE/ONE, no z-write), 0x20000 multiplies, 0x1000 / 0x40000 add the sprite to the lens-flare lists (0x11B8B20, 0x11BB9A0).
 - The sprite table: 0x4B71D0, 28-byte records: u0, v0 (floats), width, height (texels, floats; negative flips), scale (float), polygon flags, page. Pages 12 (smokey), 13 (expl), 14 (tpage14), 29 (fire), 30 (fxbase), 31 (polyfont). tools/terrain_viewer/src/sprite_table.h is a copy of it.
+
+## Terrain second passes, light cones
+
+- Cell handlers 1-15 (efx.raw 1..15, all the same code, e.g. 0x4105A0) draw the base quad (0x40FB60) and then the same quad again with the envmap (slot 15) mapped in screen space: u = screen x x (640 / width) x 0.002 + scroll, v = screen y x (480 / height) x 0.002 + scroll (scales 0x1E37968/0x1E37964, set by 0x416650), colour = the corner's lit colour (baked + dynamic light) faded by fog, flags 0x948A1 (additive ONE/ONE, no z-write; bucket 0x6F). The scroll (0x531FDC/0x531FE0) moves by -0.00022/-0.00015 per logic step. This is the "wet street" sheen: bright only where the ground is lit, so it shows as pools of moving light under lamps.
+- Handler 0 (0x410040) is the base quad only; the others (16+) are still to read.
+- Draw mode 3 objects are light cones (0x462F20): two rings of 4, 8 or 16 points (placement +0x38: 0, 1, more) of radius +0x3A/2 at the object and +0x3C/2 at y = +0x36, turned by the object's angles; quads coloured from placement bytes +0x2E/+0x30/+0x32 at the top and +0x3E/+0x40/+0x42 at the bottom, page 30 (u 1/512..0.119, v 0.881..1.0), additive, no z-write, colours faded by fog past depth 1000; plus sprite 0x110 (white) at the object.
+- Draw mode 5 (0x4636B0) is an electric arc: random jittered segments between two points, which also light the terrain (0x40E5A0).
+- The dynamic light grid (0x1DBCE0C, 3 bytes per terrain point): 0x40E5A0(x, z, rgb bits) adds 0x20 per channel (to 0x60), 0x40E670 adds 0x40 (to 0xC0); called by shots, explosions, pick-ups, weapons, arcs and particles; it fades every frame.
+- Textures are 8-bit paletted surfaces (CreatePalette / SetPalette in 0x408480) with colour key 0, so palette index 0 is the transparent colour (not black in general).
 
 ## Frame
 

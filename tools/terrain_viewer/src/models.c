@@ -32,6 +32,8 @@ typedef struct {
 static const char k_reasonTypeFlag[] = "type flag 1 (not a model; its lights still show)";
 Glow *g_glows = NULL;
 size_t g_glow_count = 0;
+Vertex *g_cone_verts = NULL;
+size_t g_cone_vert_count = 0;
 int g_emitter_count = 0;
 
 static void load_models_dta(const char *path, ModelMesh *models) {
@@ -281,6 +283,7 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
         else if (places[i].active == 0) places[i].hidden = "type +4 is 0 (not in the draw list)";
         else if (!(places[i].recFlags & 2)) places[i].hidden = "placement flag 2 clear (invisible)";
         else if (places[i].typeId == 101) places[i].hidden = "type 101 (special drawer)";
+        else if (places[i].drawMode == 3) places[i].hidden = "draw mode 3: light cone (drawn by the viewer with the glows)";
         else if (places[i].drawMode != 0) places[i].hidden = "draw mode not 0 (sprite or effect)";
         else if (places[i].typeFlags & 1) places[i].hidden = k_reasonTypeFlag;
         if (places[i].typeIndex >= 0 && places[i].typeIndex < numTypes) {
@@ -427,6 +430,89 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
     
     if (objTypes) free(objTypes);
     if (objData) free(objData);
+
+    /* Light cones: objects with draw mode 3 (0x462F20), e.g. the beams under street lamps.
+       Two rings of n points (4, 8 or 16) in the XZ plane: radius r1/2 at the object, radius r2/2
+       at y = length; turned by the object's angles (Z, X, Y) and moved to its position. Each side
+       is a quad (A_i, B_i, B_i+1, A_i+1), colours (c1, c2, c2, c1), on page 30 with
+       u 1/512..0.119, v 0.881..1.0, drawn additively without depth writes; plus sprite 0x110 at
+       the object in white. */
+    free(g_cone_verts);
+    g_cone_verts = NULL;
+    g_cone_vert_count = 0;
+    for (size_t i = 0; i < numPlacements; i++) {
+        const uint8_t *rec = oblData + i * 0x48;
+        float len, r1, r2, c1[3], c2[3], pa[16][3], pb[16][3];
+        int n, sidesCode, k, q;
+        float ax, ay, az, cx, sx, cy, sy, cz, sz, y_sign = y_flip ? 1.0f : -1.0f;
+        if (places[i].drawMode != 3 || places[i].hidden == NULL || strncmp(places[i].hidden, "draw mode 3", 11) != 0)
+            continue;
+        len = (float)*(const int16_t *)(rec + 0x36);
+        r1 = (float)*(const int16_t *)(rec + 0x3A);
+        r2 = (float)*(const int16_t *)(rec + 0x3C);
+        sidesCode = *(const int16_t *)(rec + 0x38);
+        n = sidesCode == 0 ? 4 : (sidesCode == 1 ? 8 : 16);
+        c1[0] = rec[0x2E] / 255.0f; c1[1] = rec[0x30] / 255.0f; c1[2] = rec[0x32] / 255.0f;
+        c2[0] = rec[0x3E] / 255.0f; c2[1] = rec[0x40] / 255.0f; c2[2] = rec[0x42] / 255.0f;
+        ax = places[i].angles[0] * (2.0f * PI / 65536.0f);
+        ay = places[i].angles[1] * (2.0f * PI / 65536.0f);
+        az = places[i].angles[2] * (2.0f * PI / 65536.0f);
+        cx = cosf(ax); sx = sinf(ax); cy = cosf(ay); sy = sinf(ay); cz = cosf(az); sz = sinf(az);
+        for (k = 0; k < n; k++) {
+            float t = (float)k * (2.0f * PI / (float)n);
+            float ct = cosf(t), st = sinf(t);
+            float ring[2][3];
+            int r;
+            /* (0, y, -r/2) turned about Y by t (vec_RotateY: x' = c x + s z, z' = c z - s x) */
+            ring[0][0] = st * (-r1 * 0.5f); ring[0][1] = 0.0f; ring[0][2] = ct * (-r1 * 0.5f);
+            ring[1][0] = st * (-r2 * 0.5f); ring[1][1] = len;  ring[1][2] = ct * (-r2 * 0.5f);
+            for (r = 0; r < 2; r++) {
+                float *p = ring[r], x, y, z;
+                /* Z, then X, then Y (vec_RotateZ/X/Y), then the position */
+                x = cz * p[0] - sz * p[1]; y = sz * p[0] + cz * p[1]; z = p[2];
+                p[0] = x; p[1] = cx * y - sx * z; p[2] = sx * y + cx * z;
+                x = cy * p[0] + sy * p[2]; z = cy * p[2] - sy * p[0];
+                p[0] = x; p[2] = z;
+                p[0] += places[i].pos[0]; p[1] += places[i].pos[1]; p[2] += places[i].pos[2];
+                /* viewer space */
+                p[1] *= y_sign; p[2] = -p[2];
+            }
+            memcpy(pa[k], ring[0], sizeof(pa[k]));
+            memcpy(pb[k], ring[1], sizeof(pb[k]));
+        }
+        g_cone_verts = (Vertex *)realloc(g_cone_verts, (g_cone_vert_count + (size_t)n * 6) * sizeof(Vertex));
+        for (k = 0; k < n; k++) {
+            int k2 = (k + 1) % n;
+            const float *qp[4] = { pa[k], pb[k], pb[k2], pa[k2] };
+            const float *qc[4] = { c1, c2, c2, c1 };
+            float qu[4] = { 1.0f / 512.0f, 1.0f / 512.0f, 0.119140625f, 0.119140625f };
+            float qv[4] = { 0.880859375f, 1.0f, 1.0f, 0.880859375f };
+            int order[6] = { 0, 1, 2, 0, 2, 3 };
+            for (q = 0; q < 6; q++) {
+                Vertex *o = &g_cone_verts[g_cone_vert_count++];
+                int c = order[q];
+                memcpy(o->pos, qp[c], sizeof(o->pos));
+                o->uv[0] = qu[c]; o->uv[1] = qv[c];
+                o->page = 30.0f;
+                memcpy(o->color, qc[c], sizeof(o->color));
+                o->flags = 0.0f;
+            }
+        }
+        /* the white glow at the lamp */
+        if (g_glow_count % 256 == 0)
+            g_glows = (Glow *)realloc(g_glows, (g_glow_count + 256) * sizeof(Glow));
+        {
+            Glow *gw = &g_glows[g_glow_count++];
+            gw->pos[0] = places[i].pos[0];
+            gw->pos[1] = places[i].pos[1] * y_sign;
+            gw->pos[2] = -places[i].pos[2];
+            gw->sprite = 0x110;
+            gw->rgb[0] = gw->rgb[1] = gw->rgb[2] = 255.0f;
+            gw->intensity = 255.0f;
+            gw->placement = (int)i;
+        }
+    }
+    printf("Light cones: %d triangles\n", (int)(g_cone_vert_count / 3));
     free(oblData);
     for (int i=0; i<1024; i++) { if(models[i].verts) free(models[i].verts); if (models[i].spr) free(models[i].spr); }
     printf("Model lights/glows: %d drawn, %d particle emitters not drawn\n", (int)g_glow_count, g_emitter_count);

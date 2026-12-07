@@ -70,7 +70,7 @@ uint32_t* load_pcx_rgba_mem(const uint8_t *data, size_t size, int *width, int *h
         uint8_t g = palette[index * 3 + 1];
         uint8_t b = palette[index * 3 + 2];
         uint8_t a = 255;
-        if (is_key && r < 8 && g < 4 && b < 8) a = 0; /* black once converted to the game's 16-bit (565) texture */
+        if (is_key && index == 0) a = 0; /* the game's textures are 8-bit paletted surfaces with colour key 0: palette index 0 is transparent */
         rgba[i] = r | (g << 8) | (b << 16) | (a << 24);
     }
 

@@ -33,6 +33,9 @@ typedef struct {
 } Glow;
 extern Glow *g_glows;
 extern size_t g_glow_count;
+/* Light cones (draw mode 3), additive triangles in viewer space. */
+extern Vertex *g_cone_verts;
+extern size_t g_cone_vert_count;
 
 /* Loads the models from TMD files and their placements from the level files.
    Transforms all placed models into world-space vertices mapped to the viewer space.
