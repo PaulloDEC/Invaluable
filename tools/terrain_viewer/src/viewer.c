@@ -18,6 +18,8 @@ static const char* VERTEX_SHADER =
     "layout(location = 3) in vec3 aColor;\n"
     "layout(location = 4) in float aFlags;\n"
     "layout(location = 5) in vec2 aCellUV;\n"
+    "layout(location = 6) in vec3 aSpec;\n"
+    "out vec3 vSpec;\n"
     "out vec2 vCellUV;\n"
     "uniform mat4 uVP;\n"
     "out vec2 vUV;\n"
@@ -36,6 +38,7 @@ static const char* VERTEX_SHADER =
     "    vViewZ = viewPos.w;\n"
     "    vWorld = aPos;\n"
     "    vCellUV = aCellUV;\n"
+    "    vSpec = aSpec;\n"
     "}\n";
 
 static const char* FRAGMENT_SHADER =
@@ -47,6 +50,7 @@ static const char* FRAGMENT_SHADER =
     "in float vViewZ;\n"
     "in vec3 vWorld;\n"
     "in vec2 vCellUV;\n"
+    "in vec3 vSpec;\n"
     "uniform int uBump;\n"
     "out vec4 FragColor;\n"
     "uniform sampler2DArray uTex;\n"
@@ -97,7 +101,7 @@ static const char* FRAGMENT_SHADER =
     "            if (uColorKey == 1 && texel.a < 0.5 && vPage >= -0.5) discard;\n"
     "        }\n"
     "    }\n"
-    "    vec3 color = texel.rgb * vColor * uBrightness;\n"
+    "    vec3 color = (texel.rgb * vColor + vSpec) * uBrightness;\n"
     "    if (uBump == 1 && vFlags > 9.5 && vViewZ < 4320.0) {\n"
     "        /* handlers 32-95 (0x4121D0): bump_n at 0.5, plus lite_n at 0.25 additively, then the\n"
     "           cell's texture x lit colour modulated 2x over that (DESTCOLOR/SRCCOLOR).\n"
@@ -221,6 +225,7 @@ static void load_mesh_to_gpu(const char *folder, const char *prefix, int y_flip,
         glEnableVertexAttribArray(2); glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, page));
         glEnableVertexAttribArray(3); glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));
         glEnableVertexAttribArray(4); glVertexAttribPointer(4, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, flags));
+        glEnableVertexAttribArray(6); glVertexAttribPointer(6, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, spec));
     }
 }
 
@@ -388,6 +393,23 @@ int main(int argc, char** argv) {
                 g_levelAmbient[1] = *(int32_t *)(ext + 0x50);
                 g_levelAmbient[2] = *(int32_t *)(ext + 0x54);
                 printf("Model ambient (ext.dta): %d %d %d\n", g_levelAmbient[0], g_levelAmbient[1], g_levelAmbient[2]);
+            }
+            if (esz >= 0xA8) {
+                /* the two directional lights (0x423710): colours +0x58.. and +0x64.., angles
+                   (x, y words) +0x9C and +0xA4; direction = (0, 0, 1) turned by X then Y */
+                int li, c;
+                for (li = 0; li < 2; li++) {
+                    float ax = *(uint16_t *)(ext + (li ? 0xA4 : 0x9C)) * (2.0f * 3.14159265f / 65536.0f);
+                    float ay = *(uint16_t *)(ext + (li ? 0xA6 : 0x9E)) * (2.0f * 3.14159265f / 65536.0f);
+                    for (c = 0; c < 3; c++)
+                        g_dirLight[li].col[c] = (float)*(int32_t *)(ext + (li ? 0x64 : 0x58) + c * 4);
+                    g_dirLight[li].dir[0] = sinf(ay) * cosf(ax);
+                    g_dirLight[li].dir[1] = -sinf(ax);
+                    g_dirLight[li].dir[2] = cosf(ay) * cosf(ax);
+                    printf("Level light %d (ext.dta): colour %.0f %.0f %.0f, angles %d %d\n", li + 1,
+                           g_dirLight[li].col[0], g_dirLight[li].col[1], g_dirLight[li].col[2],
+                           *(uint16_t *)(ext + (li ? 0xA4 : 0x9C)), *(uint16_t *)(ext + (li ? 0xA6 : 0x9E)));
+                }
             }
         } else {
             printf("No ext.dta: default fog colour\n");
@@ -761,6 +783,25 @@ int main(int argc, char** argv) {
         if (show_models && m_count > 0) {
             glBindVertexArray(vaos[1]);
             glDrawArrays(GL_TRIANGLES, 0, (GLsizei)m_count);
+        }
+        /* chrome: the envmap over the chrome triangles, additive */
+        if (show_models && g_chrome_count > 0 && show_chrome) {
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_ONE, GL_ONE);
+            glDepthMask(GL_FALSE);
+            glBindVertexArray(vaos[4]);
+            glBindBuffer(GL_ARRAY_BUFFER, vbos[4]);
+            glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(g_chrome_count * sizeof(Vertex)), g_chrome_verts, GL_STATIC_DRAW);
+            glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, pos));
+            glEnableVertexAttribArray(1); glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
+            glEnableVertexAttribArray(2); glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, page));
+            glEnableVertexAttribArray(3); glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));
+            glEnableVertexAttribArray(4); glVertexAttribPointer(4, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, flags));
+            glUniform1i(uFogToBlack, 1);
+            glDrawArrays(GL_TRIANGLES, 0, (GLsizei)g_chrome_count);
+            glUniform1i(uFogToBlack, 0);
+            glDepthMask(GL_TRUE);
+            glDisable(GL_BLEND);
         }
         /* Lamp glows and lights from the models' SPR files: camera-facing sprites drawn like the
            game's 0x460FB0 (additive, no depth writes; flag 0x20000 multiplies instead). */

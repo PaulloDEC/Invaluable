@@ -32,6 +32,9 @@ typedef struct {
 static const char k_reasonTypeFlag[] = "type flag 1 (not a model; its lights still show)";
 Glow *g_glows = NULL;
 size_t g_glow_count = 0;
+Vertex *g_chrome_verts = NULL;
+size_t g_chrome_count = 0;
+DirLight g_dirLight[2];
 int g_levelAmbient[3] = { 128, 128, 128 };
 const uint8_t *g_bakedR = NULL, *g_bakedG = NULL, *g_bakedB = NULL;
 Vertex *g_cone_verts = NULL;
@@ -217,6 +220,9 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
                      Vertex **vertices, size_t *vertex_count,
                      Placement **placements_out, size_t *placement_count) {
     ModelMesh models[1024] = {0};
+    free(g_chrome_verts);
+    g_chrome_verts = NULL;
+    g_chrome_count = 0;
     free(g_glows);
     g_glows = NULL;
     g_glow_count = 0;
@@ -331,7 +337,8 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
         if (!mesh && places[i].hidden != k_reasonTypeFlag) continue;
         int mid = places[i].modelId;
         ModelMesh *m = &models[mid];
-        float amb[3];
+        float amb[3], ambRaw[3];
+        int lightMode;
         {
             /* 0x42EE60: light mode from the object's [0x18] (type +0x1E for draw mode 0):
                below 1 -> 3 (unlit, white). Ambient: flag 0x80 -> the terrain's baked colour / 2 +
@@ -360,7 +367,10 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
             for (k = 0; k < 3; k++) {
                 if (lmode == 3) amb[k] = 1.0f;
                 else amb[k] = (a[k] < 0 ? 0 : (a[k] > 255 ? 255 : a[k])) / 255.0f;
+                ambRaw[k] = (float)a[k];
             }
+            lightMode = lmode;
+            (void)amb;
         }
         places[i].vfirst = out_idx;
         places[i].vcount = mesh ? m->count : 0;
@@ -401,6 +411,7 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
             float wz = lz + pz;
             
             Vertex fv;
+            float litColour[3] = { 1.0f, 1.0f, 1.0f };
             fv.pos[0] = wx;
             fv.pos[1] = wy * y_sign;
             fv.pos[2] = -wz;
@@ -414,15 +425,62 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
             (void)dot;
             /* The game's model lighting (0x444FD8 / 0x444470): ambient plus nearby point lights
                (only shots, explosions and the like), clamped to 255; light mode 3 is unlit white. */
-            fv.color[0] = tv->color[0] * amb[0];
-            fv.color[1] = tv->color[1] * amb[1];
-            fv.color[2] = tv->color[2] * amb[2];
+            fv.spec[0] = fv.spec[1] = fv.spec[2] = 0.0f;
+            if (lightMode == 3) {
+                fv.color[0] = tv->color[0];
+                fv.color[1] = tv->color[1];
+                fv.color[2] = tv->color[2];
+            } else {
+                /* ambient + the level's two directional lights (ext.dta; added each frame by the
+                   frame render, 0x423710): contribution = -dot(normal, direction) x colour when
+                   positive; the normal is turned by the object's angles (Z, X, Y), in game space. */
+                float L3[3];
+                int c, li;
+                for (c = 0; c < 3; c++) L3[c] = ambRaw[c];
+                for (li = 0; li < 2; li++) {
+                    float dd = -(nx * g_dirLight[li].dir[0] + ny * g_dirLight[li].dir[1] + nz * g_dirLight[li].dir[2]);
+                    if (dd > 0.0f)
+                        for (c = 0; c < 3; c++) L3[c] += dd * g_dirLight[li].col[c];
+                }
+                for (c = 0; c < 3; c++) {
+                    float lv = L3[c] < 0.0f ? 0.0f : L3[c];
+                    float diff = lv > 255.0f ? 255.0f : lv;
+                    float sp = 0.0f;
+                    /* 0x444470: mode 0 clamps; mode 1 puts the excess (to 255) into the specular
+                       colour; mode 2 only when the excess's low byte is 0xC0 or more (x4) */
+                    if (lv >= 256.0f) {
+                        int e = (int)lv - 256;
+                        if (lv >= 512.0f) sp = 255.0f;
+                        else if (lightMode == 1) sp = lv;
+                        else if (lightMode == 2) sp = ((e & 0xFF) < 0xC0) ? 0.0f : (float)((e * 4) & 0xFF);
+                        if (lightMode == 1 && lv < 512.0f) sp = lv - 256.0f;
+                    }
+                    if (lightMode == 0) sp = 0.0f;
+                    fv.color[c] = tv->color[c] * diff / 255.0f;
+                    fv.spec[c] = sp / 255.0f;
+                    litColour[c] = diff / 255.0f;
+                }
+            }
             fv.uv[0] = tv->uv[0];
             fv.uv[1] = tv->uv[1];
             fv.page = tv->page;
             fv.flags = (m->is_chrome && tv->page != 255.0f) ? 1.0f : 0.0f;
             
             out_v[out_idx++] = fv;
+            /* Chrome (0x445B10/0x445D80): the same triangle again with the envmap (slot 15),
+               u = the turned normal's x, v = its z (game space), the lit colour, additive. */
+            if (mesh && m->is_chrome && tv->page != 255.0f) {
+                Vertex cv = fv;
+                if (g_chrome_count % 1024 == 0)
+                    g_chrome_verts = (Vertex *)realloc(g_chrome_verts, (g_chrome_count + 1024) * sizeof(Vertex));
+                cv.uv[0] = nx;
+                cv.uv[1] = nz;
+                cv.page = 15.0f;
+                cv.color[0] = litColour[0]; cv.color[1] = litColour[1]; cv.color[2] = litColour[2];
+                cv.spec[0] = cv.spec[1] = cv.spec[2] = 0.0f;
+                cv.flags = 0.0f;
+                g_chrome_verts[g_chrome_count++] = cv;
+            }
         }
 
         /* Its SPR entries (0x453460): position rotated like the model, then the sprite drawer

@@ -11,6 +11,7 @@ typedef struct {
     float color[3];
     float flags; /* 0.0 = normal, 1.0 = chrome */
     float uv2[2]; /* terrain: position within the cell, 0..1 per corner (second passes) */
+    float spec[3]; /* models: specular colour added after the texture */
 } Vertex;
 
 /* Builds the complete level mesh using res_load. y_flip=1 to invert the y-axis, 0 for normal.

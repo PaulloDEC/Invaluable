@@ -33,6 +33,12 @@ typedef struct {
 } Glow;
 extern Glow *g_glows;
 extern size_t g_glow_count;
+/* Chrome second pass (envmap, additive), viewer space. */
+extern Vertex *g_chrome_verts;
+extern size_t g_chrome_count;
+/* The level's two directional lights (ext.dta): colour 0..255 and direction, game space. */
+typedef struct { float col[3]; float dir[3]; } DirLight;
+extern DirLight g_dirLight[2];
 /* Set by the caller before loading: the level ambient (ext.dta) and the baked terrain light. */
 extern int g_levelAmbient[3];
 extern const uint8_t *g_bakedR, *g_bakedG, *g_bakedB;
