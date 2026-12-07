@@ -117,6 +117,12 @@ int load_terrain_mesh(const char* folder, const char* prefix, int y_flip,
                 corners[k].flags = (efx && efx[idx] >= 1 && efx[idx] <= 15) ? 2.0f : ((efx && efx[idx] == 16) ? 3.0f : 0.0f);
                 /* 10 + n: bump-mapped cell with bump map n (handlers 32-95) */
                 if (efx && efx[idx] >= 32 && efx[idx] <= 95) corners[k].flags = 10.0f + (float)(efx[idx] - 32);
+                /* 4 + 0.5 x weight: glow overlay (handlers 97-111). Handler 96 + m (m = 1..14) drops
+                   the corners whose bit is set in m (bit 0 = c0 ... bit 3 = c3); 111 keeps all four. */
+                if (efx && efx[idx] >= 97 && efx[idx] <= 111) {
+                    int mbits = efx[idx] == 111 ? 0 : efx[idx] - 96;
+                    corners[k].flags = (mbits & (1 << k)) ? 4.0f : 4.5f;
+                }
             }
 
             (*vertices)[v_idx++] = corners[0];
