@@ -43,6 +43,7 @@ static const char* FRAGMENT_SHADER =
     "uniform sampler2DArray uTex;\n"
     "uniform float uBrightness;\n"
     "uniform int uFogEnabled;\n"
+    "uniform vec3 uFogColor;\n"
     "uniform int uColorKey;\n"
     "uniform int uShowChrome;\n"
     "uniform vec4 uSolid;\n"
@@ -54,14 +55,14 @@ static const char* FRAGMENT_SHADER =
     "            texel = vec4(0.8, 0.8, 0.8, 1.0);\n"
     "        } else {\n"
     "            texel = texture(uTex, vec3(vUV, vPage));\n"
-    "            if (uColorKey == 1 && texel.a < 0.5 && vPage >= 11.5) discard;\n"
+    "            if (uColorKey == 1 && texel.a < 0.5 && vPage >= -0.5) discard;\n"
     "        }\n"
     "    }\n"
     "    vec3 color = texel.rgb * vColor * uBrightness;\n"
     "    if (uFogEnabled == 1) {\n"
-    "        float fogFactor = clamp((8192.0 - vViewZ) / (8192.0 - 6000.0), 0.0, 1.0);\n"
-    "        vec3 fogColor = vec3(0.18, 0.22, 0.18);\n"
-    "        color = mix(fogColor, color, fogFactor);\n"
+    "        /* the game's fog table (0x40E930): clear to depth 0x1A00, then linear to full fog at 0x2000 */\n"
+    "        float fogFactor = clamp((8192.0 - vViewZ) / (8192.0 - 6656.0), 0.0, 1.0);\n"
+    "        color = mix(uFogColor, color, fogFactor);\n"
     "    }\n"
     "    FragColor = vec4(color, texel.a);\n"
     "}\n";
@@ -312,6 +313,27 @@ int main(int argc, char** argv) {
     GLint uTex = glGetUniformLocation(program, "uTex");
     GLint uBrightness = glGetUniformLocation(program, "uBrightness");
     GLint uFogEnabled = glGetUniformLocation(program, "uFogEnabled");
+    GLint uFogColor = glGetUniformLocation(program, "uFogColor");
+    /* Fog colour: the level's ext.dta, ints at +0x34/+0x38/+0x3C (0x1C0A608.., used by the frame render). */
+    float fog_rgb[3] = { 0.18f, 0.22f, 0.18f };
+    {
+        char ext_path[256];
+        size_t esz = 0;
+        uint8_t *ext;
+        snprintf(ext_path, sizeof(ext_path), "%s\\%sext.dta", level_name, prefix);
+        ext = res_load(ext_path, &esz);
+        if (ext && esz >= 0x40) {
+            int k;
+            for (k = 0; k < 3; k++) {
+                int c = *(int32_t *)(ext + 0x34 + k * 4);
+                fog_rgb[k] = (float)(c < 0 ? 0 : (c > 255 ? 255 : c)) / 255.0f;
+            }
+            printf("Fog colour (ext.dta): %d %d %d\n", *(int32_t *)(ext + 0x34), *(int32_t *)(ext + 0x38), *(int32_t *)(ext + 0x3C));
+        } else {
+            printf("No ext.dta: default fog colour\n");
+        }
+        free(ext);
+    }
     GLint uColorKey = glGetUniformLocation(program, "uColorKey");
     GLint uShowChrome = glGetUniformLocation(program, "uShowChrome");
     GLint uSolid = glGetUniformLocation(program, "uSolid");
@@ -345,7 +367,7 @@ int main(int argc, char** argv) {
         int tw, th;
         uint32_t *rgba = NULL;
         
-        int is_key = (i == 12 || i == 13 || (i >= 16 && i <= 29) || (i >= 31 && i <= 63));
+        int is_key = 1; /* the game colour-keys every texture (SetColorKey 0, COLORKEYENABLE) */
         
         if (data) {
             rgba = load_pcx_rgba_mem(data, sz, &tw, &th, is_key);
@@ -554,7 +576,7 @@ int main(int argc, char** argv) {
         int w, h;
         SDL_GetWindowSize(window, &w, &h);
         glViewport(0, 0, w, h);
-        glClearColor(0.18f, 0.22f, 0.18f, 1.0f);
+        glClearColor(fog_rgb[0], fog_rgb[1], fog_rgb[2], 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         Mat4 proj = mat4_perspective(60.0f, (float)w / (float)h, 16.0f, 65536.0f);
@@ -565,6 +587,7 @@ int main(int argc, char** argv) {
         glUniformMatrix4fv(uVP, 1, GL_FALSE, &vp.m[0][0]);
         glUniform1f(uBrightness, brightness);
         glUniform1i(uFogEnabled, fog_enabled);
+        glUniform3f(uFogColor, fog_rgb[0], fog_rgb[1], fog_rgb[2]);
         glUniform1i(uColorKey, color_key);
         glUniform1i(uShowChrome, show_chrome);
 

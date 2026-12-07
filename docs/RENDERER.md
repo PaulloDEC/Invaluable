@@ -96,6 +96,25 @@ The mode (0/1/2) is probably how transparency is made (none / colour key / addit
 - 0x458E70 queues polygons by render state; 0x459050 (end of frame) sets the Direct3D states for each bucket and draws them.
 - Other draw lists: shots (0x44C870 over 64 records at 0x11EC040), debris polygons (0x443350, 512 records at 0x125DDA0), the players and their weapons (0x41B7C0), pick-ups (0x455CC0).
 
+## The polygon queue and render states (0x458E70 / 0x457C60 / 0x459050)
+
+- Every polygon arrives in screen space as a 0x88-byte record: x[0..3], y[4..7], z (view depth, used for clipping and 1/z)[8..11], u[0xC..], v[0x10..], flags [0x14], diffuse colours [0x15..0x17], specular/fog colours [0x19..0x1B] (alpha = fog factor), alpha [0x1D], texture page (byte at +0x84). 0x458E70 takes quads, 0x458870 triangles; polygons crossing the near plane are clipped (table 0x4B0B18 -> 0x458260/0x458420), then 0x457C60 stores the triangle (rhw = constant / (z + bias)) in one of 0x159 buckets (up to 7,000 triangles each; 18,000 in all, flushed early when full).
+- Bucket = page (0..31: the page & 0x1F unless one of the high flags is set) plus:
+  - flag 0x10000 (vertex alpha from [0x1D]) +0x20; flag 0x800 +0x40; flag 0x20000 -> 0x80+page (alpha 0);
+  - flag 0x200000 -> 0xB0 (shadow, untextured) or 0x145 (stencil variant); 0x800000 -> 0xB2 + (page & 0x3F); 0x1000000 -> 0xF2 + (page & 0x3F); 0x2000000 -> 0x132 + (page & 0xF); 0x4000000 (no texture) -> 0x143 (0x144 with alpha); 0x10000000 with page 16..28 -> 0x148 + (page & 0xF) (a second texture stage).
+- Texture of a bucket: the texture objects at 0x551028 + n x 0x20. Ordinary buckets use slot (bucket & 0x1F); slot 0x1E (fxbase) is replaced by an animated page, 0x551428 + ((0x7C10B8 >> 2) & 0x1F) x 0x20 = slots 32..63 (px0000-px0031: 32 frames, a new one every 4 ticks), when 0x1185DA8 is set. Buckets 0xB2.. use texture objects 0x80.. (another set: effects/sprites, not loaded by game_RunLevel).
+- The flush draws the buckets in the order of the table at 0x4AFD50 (345 entries), changing Direct3D states (SetRenderState = vtable +0x58, SetTextureStageState +0xA0) at certain buckets:
+  - start: z-func LESSEQUAL, alpha blending off, fog on, z-write on, texture stage 0 modulate (texture x diffuse);
+  - order: opaque 0-15 (terrain), untextured 0x143, 0xB2-0xF1, then additive SRCALPHA/ONE 0xF2-0x131 (glows), 2x modulate DESTCOLOR/SRCCOLOR 0x132-0x141 (detail), opaque 16-31 (models), 0x147-0x158 (second stage), additive ONE/ONE 0x20-0x3F (vertex alpha), 0x145/0x146 (stencil), multiplicative ZERO/SRCCOLOR (or SRCALPHA/INVSRCALPHA) 0x80-0x9F with z-write off (shadows), z-write off 0x40-0x7F, untextured 0x144, shadow 0xB0 (ZERO/SRCALPHA), 0xB1 (back to opaque), 0xA0-0xAF.
+- Colour key: every texture surface gets SetColorKey(source, 0), and COLORKEYENABLE is on (0x45CEDC): pixels that are black once converted to the 16-bit texture format are transparent, everywhere.
+- The mode argument of the texture loader (0/1/2) is not read yet (smokey, expl and envmap use 2: probably alpha from brightness).
+
+## Fog
+
+- Vertex fog through the specular alpha: the per-depth table 0x1DBCEC0 (indexed by depth + 0xFFFF; 0x1DFCEBC is depth 0) is 0xFF000000 (no fog) up to depth 0x1A00, then the alpha falls linearly to 0 at 0x2000 (0x40E930). The terrain reads the same table at +0x200 entries (0x1DFD6BC).
+- Fog colour (render state 0x22, set by 0x456D60 each frame): the level's ext.dta ints at +0x34/+0x38/+0x3C (0x1C0A608/60C/610), red, green, blue. A random flicker replaces it when 0x532168 is set (lightning?).
+- Ambient light for models: ext.dta +0x4C/+0x50/+0x54 (0x1C0A620..).
+
 ## Frame
 
 0x4219A0 (the frame render, now C): camera set-up (cam_SetView), Direct3D begin/clear, fog colour (0x456D60), sky, the terrain (0x42EE60 lights, 0x40F960, ...), objects, effects (0x46A9D0 and others), shots, particles and sprites, HUD (0x41A000, 0x41B4C0, 0x41B7C0, 0x463C10...), debug text, end. Projection is done in software (cam_WorldToView, 0x401F20; tables from 0x401980) and vertices go to DrawPrimitive already transformed.
@@ -104,5 +123,6 @@ The mode (0/1/2) is probably how transparency is made (none / colour key / addit
 
 - terrain: done
 - objects: done (models, placement, lighting); still to read: the 0x458870 polygon record, the transparency modes, morph blending details
-- the light cones and lamp glows; fog/distance fade; water
+- the light cones and lamp glows (the SPR files, the point lights at 0x125CAC0); water (the objb_ second passes)
+- texture loader modes 0/1/2; the second texture set (0x80..) and the 0x10000000 second stage
 - particles, sprites, shots; the HUD layout
