@@ -73,7 +73,7 @@ static void load_models_dta(const char *path, ModelMesh *models) {
                         if (pkind == 0x34000609 || pkind == 0x24000507 || 
                             pkind == 0x30000406 || pkind == 0x20000304) {
                             
-                            int is_tex = (pkind >> 24) & 0x10;
+                            int is_tex = (pkind == 0x34000609 || pkind == 0x24000507); /* textured kinds (bit 0x10 of the mode byte is NOT the texture bit) */
                             
                             uint8_t r = 255, g = 255, b = 255;
                             float page = 255.0f; /* 0xFF default */
