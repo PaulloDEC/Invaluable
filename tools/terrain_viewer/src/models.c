@@ -1,0 +1,342 @@
+#include "models.h"
+#include "bdf.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+
+#define PI 3.14159265358979323846f
+
+typedef struct {
+    int16_t x, y, z, pad;
+} TmdVec;
+
+typedef struct {
+    float pos[3];
+    float uv[2];
+    float page;
+    float color[3];
+    float normal[3];
+    int chrome;
+} TempVertex;
+
+typedef struct {
+    TempVertex *verts;
+    size_t count;
+    int is_chrome;
+} ModelMesh;
+
+static void load_models_dta(const char *path, ModelMesh *models) {
+    size_t sz = 0;
+    uint8_t *data = res_load(path, &sz);
+    if (!data) return;
+    
+    size_t count = sz / 18;
+    for (size_t i = 0; i < count; i++) {
+        uint8_t *rec = data + i * 18;
+        char name[14];
+        memcpy(name, rec, 13);
+        name[13] = '\0';
+        uint8_t kind = rec[13];
+        int16_t id = (rec[14]) | (rec[15] << 8);
+        int16_t texBase = (rec[16]) | (rec[17] << 8);
+        
+        if (id < 0 || id >= 1024) continue;
+        
+        if (kind == 0) {
+            char tmdPath[256];
+            snprintf(tmdPath, sizeof(tmdPath), "TMD\\%s", name);
+            size_t tmdSz;
+            uint8_t *tmdData = res_load(tmdPath, &tmdSz);
+            if (tmdData) {
+                /* Parse TMD */
+                if (tmdSz > 12 && *(uint32_t*)tmdData == 0x41) {
+                    uint32_t vertTop = *(uint32_t*)(tmdData + 0x0C);
+                    uint32_t nVerts = *(uint32_t*)(tmdData + 0x10);
+                    uint32_t normTop = *(uint32_t*)(tmdData + 0x14);
+                    uint32_t nNorms = *(uint32_t*)(tmdData + 0x18);
+                    uint32_t primTop = *(uint32_t*)(tmdData + 0x1C);
+                    uint32_t nPrims = *(uint32_t*)(tmdData + 0x20);
+                    
+                    TmdVec *vtable = (TmdVec*)(tmdData + 0x0C + vertTop);
+                    TmdVec *ntable = (TmdVec*)(tmdData + 0x0C + normTop);
+                    
+                    size_t max_verts = nPrims * 3;
+                    TempVertex *tverts = (TempVertex*)malloc(max_verts * sizeof(TempVertex));
+                    size_t v_idx = 0;
+                    
+                    uint8_t *ptr = tmdData + 0x0C + primTop;
+                    for (uint32_t p = 0; p < nPrims; p++) {
+                        if (ptr >= tmdData + tmdSz) break;
+                        uint32_t pkind = *(uint32_t*)ptr;
+                        
+                        if (pkind == 0x34000609 || pkind == 0x24000507 || 
+                            pkind == 0x30000406 || pkind == 0x20000304) {
+                            
+                            int is_tex = (pkind >> 24) & 0x10;
+                            
+                            uint8_t r = 255, g = 255, b = 255;
+                            float page = 255.0f; /* 0xFF default */
+                            float u[3] = {0}, v[3] = {0};
+                            
+                            if (is_tex) {
+                                u[0] = ptr[4]; v[0] = ptr[5];
+                                u[1] = ptr[8]; v[1] = ptr[9];
+                                u[2] = ptr[12]; v[2] = ptr[13];
+                                
+                                uint16_t tsb = *(uint16_t*)(ptr + 10);
+                                if (tsb & 1) {
+                                    u[0] = ((int)u[0] + 0x80) & 0xFF;
+                                    u[1] = ((int)u[1] + 0x80) & 0xFF;
+                                    u[2] = ((int)u[2] + 0x80) & 0xFF;
+                                }
+                                
+                                int page_idx = tsb & 0x1F;
+                                int raw_page = -1;
+                                if (page_idx == 6 || page_idx == 7) raw_page = 0;
+                                else if (page_idx == 8 || page_idx == 9) raw_page = 1;
+                                else if (page_idx == 0xA || page_idx == 0xB) raw_page = 2;
+                                else if (page_idx == 0xC || page_idx == 0xD) raw_page = 3;
+                                else if (page_idx == 0xE || page_idx == 0xF) raw_page = 4;
+                                else if (page_idx == 0x16 || page_idx == 0x17) raw_page = 5;
+                                else if (page_idx == 0x18 || page_idx == 0x19) raw_page = 6;
+                                else if (page_idx == 0x1A || page_idx == 0x1B) raw_page = 7;
+                                
+                                if (page_idx == 0x1C || page_idx == 0x1D) page = 255.0f;
+                                else if (page_idx == 0x1E || page_idx == 0x1F) page = 30.0f;
+                                else if (raw_page != -1) page = (float)(raw_page + texBase);
+                                else page = (float)(texBase - 1);
+                                
+                                if (page != 15.0f) { /* the game nudges every page except 0xF */
+                                    float cu = (u[0] + u[1] + u[2]) / 3.0f;
+                                    float cv = (v[0] + v[1] + v[2]) / 3.0f;
+                                    for(int k=0; k<3; k++) {
+                                        if (u[k] < cu) u[k] += (1.0f/2.0f); else if (u[k] > cu) u[k] -= (1.0f/2.0f);
+                                        if (v[k] < cv) v[k] += (1.0f/2.0f); else if (v[k] > cv) v[k] -= (1.0f/2.0f);
+                                    }
+                                }
+                                for(int k=0; k<3; k++) { u[k]/=256.0f; v[k]/=256.0f; }
+                            } else {
+                                r = ptr[4]; g = ptr[5]; b = ptr[6];
+                            }
+                            
+                            int n0, n1, n2, v0, v1, v2;
+                            if (pkind == 0x34000609) { /* Smooth tex */
+                                n0 = *(int16_t*)(ptr + 0x10); v0 = *(int16_t*)(ptr + 0x12);
+                                n1 = *(int16_t*)(ptr + 0x14); v1 = *(int16_t*)(ptr + 0x16);
+                                n2 = *(int16_t*)(ptr + 0x18); v2 = *(int16_t*)(ptr + 0x1A);
+                                ptr += 0x1C;
+                            } else if (pkind == 0x24000507) { /* Flat tex */
+                                n0 = n1 = n2 = *(int16_t*)(ptr + 0x10);
+                                v0 = *(int16_t*)(ptr + 0x12);
+                                v1 = *(int16_t*)(ptr + 0x14);
+                                v2 = *(int16_t*)(ptr + 0x16);
+                                ptr += 0x18;
+                            } else if (pkind == 0x30000406) { /* Smooth col */
+                                n0 = *(int16_t*)(ptr + 0x08); v0 = *(int16_t*)(ptr + 0x0A);
+                                n1 = *(int16_t*)(ptr + 0x0C); v1 = *(int16_t*)(ptr + 0x0E);
+                                n2 = *(int16_t*)(ptr + 0x10); v2 = *(int16_t*)(ptr + 0x12);
+                                ptr += 0x14;
+                            } else { /* Flat col */
+                                n0 = n1 = n2 = *(int16_t*)(ptr + 0x08);
+                                v0 = *(int16_t*)(ptr + 0x0A);
+                                v1 = *(int16_t*)(ptr + 0x0C);
+                                v2 = *(int16_t*)(ptr + 0x0E);
+                                ptr += 0x10;
+                            }
+                            
+                            int vidx[3] = {v0, v1, v2};
+                            int nidx[3] = {n0, n1, n2};
+                            
+                            int ok = 1;
+                            for (int k = 0; k < 3; k++)
+                                if (vidx[k] < 0 || vidx[k] >= (int)nVerts || nidx[k] < 0 || nidx[k] >= (int)nNorms) ok = 0;
+                            if (page != 255.0f && (page < 0.0f || page > 63.0f)) {
+                                page = 255.0f; r = 255; g = 0; b = 255; /* bad page: magenta, so we notice */
+                            }
+                            for (int k = 0; k < 3 && ok; k++) {
+                                {
+                                    TempVertex tv = {0};
+                                    tv.pos[0] = vtable[vidx[k]].x * (4.0f/9.0f);
+                                    tv.pos[1] = vtable[vidx[k]].y * (4.0f/9.0f);
+                                    tv.pos[2] = vtable[vidx[k]].z * (4.0f/9.0f);
+                                    tv.normal[0] = ntable[nidx[k]].x / 4096.0f;
+                                    tv.normal[1] = ntable[nidx[k]].y / 4096.0f;
+                                    tv.normal[2] = ntable[nidx[k]].z / 4096.0f;
+                                    tv.uv[0] = u[k]; tv.uv[1] = v[k];
+                                    tv.color[0] = r/255.0f; tv.color[1] = g/255.0f; tv.color[2] = b/255.0f;
+                                    tv.page = page;
+                                    tverts[v_idx++] = tv;
+                                }
+                            }
+                        } else {
+                            break; /* Unknown packet */
+                        }
+                    }
+                    
+                    if (models[id].verts) free(models[id].verts);
+                    models[id].verts = tverts;
+                    models[id].count = v_idx;
+                    models[id].is_chrome = 0;
+                }
+                free(tmdData);
+            }
+        } else if (kind == 1) {
+            models[id].is_chrome = 1;
+        }
+    }
+    free(data);
+}
+
+int load_models_mesh(const char *level_folder, const char *prefix, int y_flip,
+                     Vertex **vertices, size_t *vertex_count,
+                     Placement **placements_out, size_t *placement_count) {
+    ModelMesh models[1024] = {0};
+    
+    char dta_path[256];
+    load_models_dta("TMD\\models.dta", models);
+    snprintf(dta_path, sizeof(dta_path), "%s\\models.dta", level_folder);
+    load_models_dta(dta_path, models);
+    
+    char obj_path[256];
+    snprintf(obj_path, sizeof(obj_path), "%s\\%sobj.dta", level_folder, prefix);
+    size_t objSz;
+    uint8_t *objData = res_load(obj_path, &objSz);
+    int16_t *objTypes = NULL;
+    int numTypes = 0;
+    if (objData) {
+        numTypes = objSz / 0x44;
+        objTypes = (int16_t*)malloc(numTypes * sizeof(int16_t));
+        for (int i = 0; i < numTypes; i++) objTypes[i] = *(int16_t*)(objData + i * 0x44 + 2);
+        free(objData);
+    }
+    
+    char obl_path[256];
+    snprintf(obl_path, sizeof(obl_path), "%s\\%sobl.dta", level_folder, prefix);
+    size_t oblSz;
+    uint8_t *oblData = res_load(obl_path, &oblSz);
+    if (!oblData) {
+        if(objTypes) free(objTypes);
+        return 0;
+    }
+    
+    size_t numPlacements = oblSz / 0x48;
+    Placement *places = (Placement*)malloc(numPlacements * sizeof(Placement));
+    
+    size_t max_v = 0;
+    int drawn = 0;
+    int missing[1024] = {0};
+    
+    for (size_t i = 0; i < numPlacements; i++) {
+        uint8_t *rec = oblData + i * 0x48;
+        places[i].pos[0] = *(float*)(rec + 0);
+        places[i].pos[1] = *(float*)(rec + 4);
+        places[i].pos[2] = *(float*)(rec + 8);
+        places[i].angles[0] = *(uint16_t*)(rec + 0x1C);
+        places[i].angles[1] = *(uint16_t*)(rec + 0x1E);
+        places[i].angles[2] = *(uint16_t*)(rec + 0x20);
+        places[i].typeIndex = *(int16_t*)(rec + 0x24);
+        places[i].modelId = -1;
+        places[i].isMissing = 1;
+        
+        if (places[i].typeIndex >= 0 && places[i].typeIndex < numTypes) {
+            places[i].modelId = objTypes[places[i].typeIndex];
+            int mid = places[i].modelId;
+            if (mid >= 0 && mid < 1024 && models[mid].verts) {
+                max_v += models[mid].count;
+                places[i].isMissing = 0;
+                drawn++;
+            } else if (mid >= 0 && mid < 1024) {
+                missing[mid] = 1;
+            }
+        }
+    }
+    
+    printf("Models loaded: %d placements, %d drawn.\nMissing model IDs: ", (int)numPlacements, drawn);
+    for (int i=0; i<1024; i++) if (missing[i]) printf("%d ", i);
+    printf("\n");
+    
+    Vertex *out_v = (Vertex*)malloc(max_v * sizeof(Vertex));
+    size_t out_idx = 0;
+    
+    float L[3] = {0.3f, 1.0f, 0.5f};
+    float lenL = sqrtf(L[0]*L[0] + L[1]*L[1] + L[2]*L[2]);
+    L[0]/=lenL; L[1]/=lenL; L[2]/=lenL;
+    
+    for (size_t i = 0; i < numPlacements; i++) {
+        if (places[i].isMissing) continue;
+        int mid = places[i].modelId;
+        ModelMesh *m = &models[mid];
+        
+        float ax = places[i].angles[0] * (2.0f * PI / 65536.0f);
+        float ay = places[i].angles[1] * (2.0f * PI / 65536.0f);
+        float az = places[i].angles[2] * (2.0f * PI / 65536.0f);
+        
+        float cx=cosf(ax), sx=sinf(ax);
+        float cy=cosf(ay), sy=sinf(ay);
+        float cz=cosf(az), sz=sinf(az);
+        
+        float Rx[3][3] = {{1,0,0}, {0,cx,sx}, {0,-sx,cx}};
+        float Ry[3][3] = {{cy,0,-sy}, {0,1,0}, {sy,0,cy}};
+        float Rz[3][3] = {{cz,sz,0}, {-sz,cz,0}, {0,0,1}};
+        
+        float tmp[3][3] = {0};
+        for(int a=0;a<3;a++) for(int b=0;b<3;b++) for(int c=0;c<3;c++) tmp[a][b] += Rz[a][c]*Rx[c][b];
+        float M[3][3] = {0};
+        for(int a=0;a<3;a++) for(int b=0;b<3;b++) for(int c=0;c<3;c++) M[a][b] += tmp[a][c]*Ry[c][b];
+        
+        float px = places[i].pos[0], py = places[i].pos[1], pz = places[i].pos[2];
+        float y_sign = y_flip ? 1.0f : -1.0f;
+        
+        for (size_t v = 0; v < m->count; v++) {
+            TempVertex *tv = &m->verts[v];
+            
+            float lx = tv->pos[0]*M[0][0] + tv->pos[1]*M[1][0] + tv->pos[2]*M[2][0];
+            float ly = tv->pos[0]*M[0][1] + tv->pos[1]*M[1][1] + tv->pos[2]*M[2][1];
+            float lz = tv->pos[0]*M[0][2] + tv->pos[1]*M[1][2] + tv->pos[2]*M[2][2];
+            
+            float nx = tv->normal[0]*M[0][0] + tv->normal[1]*M[1][0] + tv->normal[2]*M[2][0];
+            float ny = tv->normal[0]*M[0][1] + tv->normal[1]*M[1][1] + tv->normal[2]*M[2][1];
+            float nz = tv->normal[0]*M[0][2] + tv->normal[1]*M[1][2] + tv->normal[2]*M[2][2];
+            
+            float wx = lx + px;
+            float wy = ly + py;
+            float wz = lz + pz;
+            
+            Vertex fv;
+            fv.pos[0] = wx;
+            fv.pos[1] = wy * y_sign;
+            fv.pos[2] = -wz;
+            
+            float view_nx = nx;
+            float view_ny = ny * y_sign;
+            float view_nz = -nz;
+            
+            float dot = view_nx*L[0] + view_ny*L[1] + view_nz*L[2];
+            if(dot < 0.0f) dot = 0.0f;
+            float light = 0.45f + 0.65f * dot;
+            if(light > 1.0f) light = 1.0f;
+            
+            fv.color[0] = tv->color[0] * light;
+            fv.color[1] = tv->color[1] * light;
+            fv.color[2] = tv->color[2] * light;
+            fv.uv[0] = tv->uv[0];
+            fv.uv[1] = tv->uv[1];
+            fv.page = tv->page;
+            fv.flags = (m->is_chrome && tv->page != 255.0f) ? 1.0f : 0.0f;
+            
+            out_v[out_idx++] = fv;
+        }
+    }
+    
+    *vertices = out_v;
+    *vertex_count = out_idx;
+    *placements_out = places;
+    *placement_count = numPlacements;
+    
+    if (objTypes) free(objTypes);
+    free(oblData);
+    for (int i=0; i<1024; i++) if(models[i].verts) free(models[i].verts);
+    
+    return 1;
+}

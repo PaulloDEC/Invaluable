@@ -14,8 +14,10 @@ FetchContent_MakeAvailable(SDL3)
 
 add_executable(terrain_viewer 
     src/gl_funcs.c 
+    src/bdf.c
     src/pcx.c 
     src/terrain.c 
+    src/models.c
     src/viewer.c
 )
 

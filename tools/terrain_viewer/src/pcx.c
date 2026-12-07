@@ -3,29 +3,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-uint32_t* load_pcx_rgba(const char* filepath, int* width, int* height) {
-    FILE* f = fopen(filepath, "rb");
-    if (!f) return NULL;
+uint32_t* load_pcx_rgba_mem(const uint8_t *data, size_t size, int *width, int *height, int is_key) {
+    if (size < 128 + 769) return NULL;
 
-    fseek(f, 0, SEEK_END);
-    long file_size = ftell(f);
-    fseek(f, 0, SEEK_SET);
-
-    if (file_size < 128 + 769) {
-        fclose(f);
-        return NULL;
-    }
-
-    uint8_t header[128];
-    if (fread(header, 1, 128, f) != 128) {
-        fclose(f);
-        return NULL;
-    }
+    const uint8_t *header = data;
 
     /* Validate PCX header */
     if (header[0] != 0x0A || header[1] != 5 || header[2] != 1 || 
         header[3] != 8 || header[65] != 1) {
-        fclose(f);
         return NULL;
     }
 
@@ -39,21 +24,19 @@ uint32_t* load_pcx_rgba(const char* filepath, int* width, int* height) {
     int h = ymax - ymin + 1;
 
     uint8_t* raw_pixels = (uint8_t*)malloc(w * h);
-    if (!raw_pixels) {
-        fclose(f);
-        return NULL;
-    }
+    if (!raw_pixels) return NULL;
 
     int total_bytes = bpl * h;
     int current_byte = 0;
+    size_t ptr = 128;
 
     /* RLE Decode */
-    while (current_byte < total_bytes && ftell(f) < file_size - 769) {
-        uint8_t byte = fgetc(f);
+    while (current_byte < total_bytes && ptr < size - 769) {
+        uint8_t byte = data[ptr++];
         int count = 1;
         if ((byte & 0xC0) == 0xC0) {
             count = byte & 0x3F;
-            byte = fgetc(f);
+            if (ptr < size - 769) byte = data[ptr++];
         }
 
         for (int i = 0; i < count; i++) {
@@ -67,20 +50,12 @@ uint32_t* load_pcx_rgba(const char* filepath, int* width, int* height) {
     }
 
     /* Read Palette */
-    fseek(f, -769, SEEK_END);
-    if (fgetc(f) != 0x0C) {
+    if (data[size - 769] != 0x0C) {
         free(raw_pixels);
-        fclose(f);
         return NULL;
     }
 
-    uint8_t palette[768];
-    if (fread(palette, 1, 768, f) != 768) {
-        free(raw_pixels);
-        fclose(f);
-        return NULL;
-    }
-    fclose(f);
+    const uint8_t *palette = data + size - 768;
 
     /* Convert to RGBA */
     uint32_t* rgba = (uint32_t*)malloc(w * h * sizeof(uint32_t));
@@ -94,7 +69,9 @@ uint32_t* load_pcx_rgba(const char* filepath, int* width, int* height) {
         uint8_t r = palette[index * 3 + 0];
         uint8_t g = palette[index * 3 + 1];
         uint8_t b = palette[index * 3 + 2];
-        rgba[i] = r | (g << 8) | (b << 16) | (255 << 24);
+        uint8_t a = 255;
+        if (is_key && r == 0 && g == 0 && b == 0) a = 0;
+        rgba[i] = r | (g << 8) | (b << 16) | (a << 24);
     }
 
     free(raw_pixels);
