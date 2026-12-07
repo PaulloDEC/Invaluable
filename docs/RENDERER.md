@@ -39,9 +39,52 @@ The map is 256x256 cells of 512 world units (the logic shifts positions right by
 - Height: the game's y points down: y = map x 32 means a bigger value is lower (confirmed in the viewer).
 - Vertex colour: record +0x30 (lit RGB) as the diffuse colour, record +0x44 as the second colour (alpha = the depth fade).
 
-## Models
+## Texture slots (game_RunLevel, 0x421E80)
 
-TMD (PlayStation) files converted at load to the "D3DM" format (NOTES, stage 10): counts, float vertices and normals, then one record per triangle with type (1 smooth textured, 2 flat textured, 5/6 coloured, 3/4 chrome), UVs and texture page. Pointers in g_modelData (0x1B2F620) and g_modelDataS (0x1B31660, vertices and normals only).
+The texture loader 0x457330 (path, slot, mode) fills 64 slots; a polygon's "page" is the slot number.
+
+| Slot | File | Mode |
+| --- | --- | --- |
+| 0-11 | `<lv>\<lv>g00-g11.pcx` (terrain) | 0 |
+| 12 | `pcx\smokey.pcx` | 2 |
+| 13 | `pcx\expl.pcx` | 2 |
+| 14 | `pcx\tpage14.pcx` (or tpage14b.pcx, mode 1, depending on 0x45D0E0) | 0 |
+| 15 | `<lv>\envmap.pcx` (chrome) | 2 |
+| 16-22 | `pcx\game_00-06.pcx` | 1 |
+| 23-28 | `<lv>\page_00-05.pcx` (the level's model textures) | 1 |
+| 29 | `pcx\fire.pcx` | 1 |
+| 30 | `pcx\fxbase.pcx` | 0 |
+| 31 | `pcx\polyfont.pcx` | 1 |
+| 32-63 | `pcx\px0000-px0031.pcx` (shared model textures) | 0 |
+
+The mode (0/1/2) is probably how transparency is made (none / colour key / additive?); not read yet. Files come from master.bdf when listed in bdf\master.dta, otherwise from disk (res_LoadFile).
+
+## Models (loading: rnd_models.c, verified against all 3,383 TMD files)
+
+- `tmd\models.dta` (shared) + `<lv>\models.dta` (the level's): 18-byte records: name (`12345678.TMD`, 13 bytes), kind (byte +0x0D: 0 normal, 1 chrome, 2 morph frame), model id (short +0x0E), texture base (short +0x10). Each model is `TMD\<name>`, a PlayStation TMD with one object.
+- Kind 0: converted to "D3DM" in g_modelData[id] (0x1B2F620): vertex count, normal count, triangle count, vertices (TMD shorts x 4/9), normals (shorts / 4096), then one record per triangle, then "ENDM". Only four TMD primitive kinds exist in the game:
+  - 0x34000609 smooth textured triangle -> type 1: 3 vertex, 3 normal indices, page, 6 UVs
+  - 0x24000507 flat textured -> type 2: 3 vertex, 1 normal, page, 6 UVs
+  - 0x30000406 smooth coloured -> type 6: 3 vertex, 3 normal, RGB
+  - 0x20000304 flat coloured -> type 5: 3 vertex, 1 normal, RGB
+  - Page = (TMD tsb & 0x1F mapped 6/7->0, 8/9->1, A/B->2, C/D->3, E/F->4, 16/17->5, 18/19->6, 1A/1B->7) + texture base; tsb pair 1C/1D -> 0xFF (no texture), 1E/1F -> slot 0x1E (fxbase). UV = byte / 256; tsb bit 0 adds 128 to u (right half of the page); then each UV is moved 1/512 towards the triangle's centre (except page 0xF).
+  - Also loaded: `CLD\<name>.CLD` collision shapes (32 bytes each) and `SPR\<name>.SPR` sprites/lights attached to the model (20 bytes each).
+- Kind 1 (chrome): marks the textured triangles of an already-loaded model as types 3/4 (same layout as 2/1): environment mapped with slot 15.
+- Kind 2: vertices and normals only ("D3DS", g_modelDataS 0x1B31660): the frames of morph animations (see 0x448900).
+
+## Drawing a model (0x44D400; entry 0x44D3F0: eax = position, edx = angles, ecx = model id, st0 = scale)
+
+- Matrix (row vectors, v' = v M): M = Scale x Rz x Rx x Ry x Camera, angles as 16-bit words (65536 = full turn), Rz = [c s 0; -s c 0; 0 0 1], Rx = [1 0 0; 0 c s; 0 -s c], Ry = [c 0 -s; 0 1 0; s 0 c] (mat3_FromAngles; mat3_TransformVec multiplies a row vector). Translation = (position - camera position) x Camera. Then per vertex: projection by the per-depth table 0x1FE9C3C and the depth colour/fog 0x1DFCEBC.
+- Lighting per normal (0x444FD8): each normal rotated by the object's angles (Z, then X, then Y), colour = ambient (the object's light colour, or the level default) + for each of up to 4 nearest point lights (records 0x4A bytes at 0x125CAC0, sorted by distance): max(0, -dot(normal, light direction)) x light colour. Mode 3 (flags & 7 == 3): full white, no lighting. A white flash (0x546510) when hit.
+- Triangles: the opcode in each record indexes a 7-entry table: 0x4A3C04 normally (1: 0x445600 smooth textured, 2: 0x445900 flat textured, 3/4: chrome, 5: 0x447DB0 flat coloured, 6: 0x447700 smooth coloured); other tables for the hit flash (0x4A3C58), translucent (0x4A3C3C) and a third mode (0x4A3C20). Each culls back faces (2D cross product of the projected corners), builds a polygon with per-vertex lit colour (by normal) and fog colour (by vertex) and queues it (0x458870 -> the render-state buckets).
+- Morph models (0x448900): positions blended between two D3DS frames (type [0x38]/[0x39], factor from the object), triangles from a D3DM model.
+
+## Level objects (where models are placed)
+
+- `<lv>\<lv>obj.dta`: object types, 0x44 bytes each (to 0x1BB7A60): +0 type id, +2 model id (short), more fields (see lvl_setup.c).
+- `<lv>\<lv>obl.dta`: placements, 0x48 bytes each (to 0x1B358E0): +0 position (3 floats, same world units as the terrain), +0x1C/+0x1E/+0x20 angles x/y/z (words), +0x24 type index (short) into obj.dta, more fields (lvl_setup.c).
+- Also `cam.dta` (0x24 each), `scc.dta`, `pic.dta` (pick-ups, 0x1C each), `ext.dta` (level settings: start positions, ambient light ...).
+- An object's model id = its type's +2; drawn at its position with its angles (lvl_Setup copies them into the object).
 
 ## Objects (0x42EE60: "level lights" in the tracker, actually the object drawer)
 
@@ -58,7 +101,7 @@ TMD (PlayStation) files converted at load to the "D3DM" format (NOTES, stage 10)
 
 ## To do
 
-- terrain: how til/flg/map become polygons (tile shapes, which g-page, UVs), and how red/grn/blu light them
-- objects: model, animation frame, position/angles, lighting per object
+- terrain: done
+- objects: done (models, placement, lighting); still to read: the 0x458870 polygon record, the transparency modes, morph blending details
 - the light cones and lamp glows; fog/distance fade; water
 - particles, sprites, shots; the HUD layout
