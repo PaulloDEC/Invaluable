@@ -113,7 +113,8 @@ int load_terrain_mesh(const char* folder, const char* prefix, int y_flip,
                 corners[k].color[2] = blu[idxs[k]] / 255.0f;
                 corners[k].uv[0] = uvs[k][0];
                 corners[k].uv[1] = uvs[k][1];
-                corners[k].flags = (efx && efx[idx] >= 1 && efx[idx] <= 15) ? 2.0f : 0.0f; /* 2: envmap overlay */
+                /* 2: envmap overlay (handlers 1-15), 3: envmap instead of the texture (handler 16) */
+                corners[k].flags = (efx && efx[idx] >= 1 && efx[idx] <= 15) ? 2.0f : ((efx && efx[idx] == 16) ? 3.0f : 0.0f);
             }
 
             (*vertices)[v_idx++] = corners[0];
@@ -127,6 +128,16 @@ int load_terrain_mesh(const char* folder, const char* prefix, int y_flip,
 
     *vertex_count = v_idx;
 
+    if (efx) {
+        /* which cell handlers this level uses, for working out the rest of them */
+        int hist[256] = {0}, k2;
+        for (k2 = 0; k2 < 65536; k2++)
+            if (til[k2] < 0xC0 && !(flg[k2] & 8)) hist[efx[k2]]++;
+        printf("Cell handlers used (efx: cells):");
+        for (k2 = 0; k2 < 256; k2++)
+            if (hist[k2]) printf(" %d:%d", k2, hist[k2]);
+        printf("\n");
+    }
     free(efx);
     free(map); free(til); free(flg); free(red); free(grn); free(blu);
     return 1;

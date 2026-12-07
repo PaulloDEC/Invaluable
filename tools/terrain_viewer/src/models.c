@@ -32,6 +32,8 @@ typedef struct {
 static const char k_reasonTypeFlag[] = "type flag 1 (not a model; its lights still show)";
 Glow *g_glows = NULL;
 size_t g_glow_count = 0;
+int g_levelAmbient[3] = { 128, 128, 128 };
+const uint8_t *g_bakedR = NULL, *g_bakedG = NULL, *g_bakedB = NULL;
 Vertex *g_cone_verts = NULL;
 size_t g_cone_vert_count = 0;
 int g_emitter_count = 0;
@@ -329,6 +331,37 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
         if (!mesh && places[i].hidden != k_reasonTypeFlag) continue;
         int mid = places[i].modelId;
         ModelMesh *m = &models[mid];
+        float amb[3];
+        {
+            /* 0x42EE60: light mode from the object's [0x18] (type +0x1E for draw mode 0):
+               below 1 -> 3 (unlit, white). Ambient: flag 0x80 -> the terrain's baked colour / 2 +
+               level ambient / 4 at its cell (0x40E3D0); flag 0x200 -> the placement's own colour
+               (+0x2E/+0x30/+0x32); otherwise the level ambient (ext.dta +0x4C/+0x50/+0x54). */
+            const uint8_t *rec = oblData + i * 0x48;
+            const uint8_t *ty = objData + places[i].typeIndex * 0x44;
+            int lmode = *(const int16_t *)(ty + 0x1E);
+            unsigned fl = places[i].recFlags & 0xFFF7u;
+            int a[3], k;
+            lmode = lmode < 1 ? 3 : (lmode == 1 ? 0 : (lmode == 2 ? 1 : (lmode == 3 ? 2 : 3)));
+            a[0] = g_levelAmbient[0]; a[1] = g_levelAmbient[1]; a[2] = g_levelAmbient[2];
+            if (fl & 0x80) {
+                float px0 = places[i].pos[0], pz0 = places[i].pos[2];
+                if (px0 >= 0.0f && px0 < 131072.0f && pz0 >= 0.0f && pz0 < 131072.0f && g_bakedR) {
+                    int cell = (((int)(pz0 + 0.5f) + 0x100) >> 9) * 256 + (((int)(px0 + 0.5f) + 0x100) >> 9);
+                    if (cell >= 0 && cell < 65536) {
+                        a[0] = (g_bakedR[cell] >> 1) + (g_levelAmbient[0] >> 2);
+                        a[1] = (g_bakedG[cell] >> 1) + (g_levelAmbient[1] >> 2);
+                        a[2] = (g_bakedB[cell] >> 1) + (g_levelAmbient[2] >> 2);
+                    }
+                }
+            } else if (fl & 0x200) {
+                a[0] = rec[0x2E]; a[1] = rec[0x30]; a[2] = rec[0x32];
+            }
+            for (k = 0; k < 3; k++) {
+                if (lmode == 3) amb[k] = 1.0f;
+                else amb[k] = (a[k] < 0 ? 0 : (a[k] > 255 ? 255 : a[k])) / 255.0f;
+            }
+        }
         places[i].vfirst = out_idx;
         places[i].vcount = mesh ? m->count : 0;
         
@@ -378,12 +411,12 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
             
             float dot = view_nx*L[0] + view_ny*L[1] + view_nz*L[2];
             if(dot < 0.0f) dot = 0.0f;
-            float light = 0.45f + 0.65f * dot;
-            if(light > 1.0f) light = 1.0f;
-            
-            fv.color[0] = tv->color[0] * light;
-            fv.color[1] = tv->color[1] * light;
-            fv.color[2] = tv->color[2] * light;
+            (void)dot;
+            /* The game's model lighting (0x444FD8 / 0x444470): ambient plus nearby point lights
+               (only shots, explosions and the like), clamped to 255; light mode 3 is unlit white. */
+            fv.color[0] = tv->color[0] * amb[0];
+            fv.color[1] = tv->color[1] * amb[1];
+            fv.color[2] = tv->color[2] * amb[2];
             fv.uv[0] = tv->uv[0];
             fv.uv[1] = tv->uv[1];
             fv.page = tv->page;

@@ -57,8 +57,8 @@ static const char* FRAGMENT_SHADER =
     "    vec4 texel = vec4(1.0);\n"
     "    if (uOverlay == 1) {\n"
     "        /* objb_001-015: envmap (slot 15) at screen position x 0.002 per 640x480 pixel, scrolling */\n"
-    "        if (vFlags < 1.5) discard;\n"
-    "        vec2 s = vec2(gl_FragCoord.x / uViewport.x * 1.28, (uViewport.y - gl_FragCoord.y) / uViewport.y * 0.96) + uScroll;\n"
+    "        if (vFlags < 1.5 || vFlags > 2.5) discard;\n"
+    "        vec2 s = vec2(gl_FragCoord.x / uViewport.x * 1.28 + uScroll.x, (uViewport.y - gl_FragCoord.y) / uViewport.y * 0.96);\n"
     "        texel = texture(uTex, vec3(s, 15.0));\n"
     "        if (uColorKey == 1 && texel.a < 0.5) discard;\n"
     "        vec3 oc = texel.rgb * vColor * uBrightness;\n"
@@ -66,7 +66,12 @@ static const char* FRAGMENT_SHADER =
     "        FragColor = vec4(oc, 1.0);\n"
     "        return;\n"
     "    }\n"
-    "    if (vPage < 254.5) {\n"
+    "    if (vFlags > 2.5 && uOverlay == 0) {\n"
+    "        /* handler 16: the envmap in screen space instead of the cell's texture, scrolling both ways */\n"
+    "        vec2 s = vec2(gl_FragCoord.x / uViewport.x * 1.28, (uViewport.y - gl_FragCoord.y) / uViewport.y * 0.96) + uScroll;\n"
+    "        texel = texture(uTex, vec3(s, 15.0));\n"
+    "    } else\n"
+"    if (vPage < 254.5) {\n"
     "        if (vFlags > 0.5 && vFlags < 1.5 && uShowChrome == 0) {\n"
     "            texel = vec4(0.8, 0.8, 0.8, 1.0);\n"
     "        } else {\n"
@@ -349,6 +354,12 @@ int main(int argc, char** argv) {
                 fog_rgb[k] = (float)(c < 0 ? 0 : (c > 255 ? 255 : c)) / 255.0f;
             }
             printf("Fog colour (ext.dta): %d %d %d\n", *(int32_t *)(ext + 0x34), *(int32_t *)(ext + 0x38), *(int32_t *)(ext + 0x3C));
+            if (esz >= 0x58) {
+                g_levelAmbient[0] = *(int32_t *)(ext + 0x4C);
+                g_levelAmbient[1] = *(int32_t *)(ext + 0x50);
+                g_levelAmbient[2] = *(int32_t *)(ext + 0x54);
+                printf("Model ambient (ext.dta): %d %d %d\n", g_levelAmbient[0], g_levelAmbient[1], g_levelAmbient[2]);
+            }
         } else {
             printf("No ext.dta: default fog colour\n");
         }
@@ -392,7 +403,10 @@ int main(int argc, char** argv) {
         int tw, th;
         uint32_t *rgba = NULL;
         
-        int is_key = 1; /* the game colour-keys every texture (SetColorKey 0, COLORKEYENABLE) */
+        /* colour key (palette index 0) only for slots loaded with mode bit 0 set (0x457330):
+           game_00-06, page_00-05, fire, polyfont; mode 2 (smokey, expl, envmap) only on some
+           hardware paths; terrain pages, tpage14, fxbase and the px pages are opaque. */
+        int is_key = ((i >= 16 && i <= 29) || i == 31);
         
         if (data) {
             rgba = load_pcx_rgba_mem(data, sz, &tw, &th, is_key);
@@ -434,6 +448,19 @@ int main(int argc, char** argv) {
     glGenVertexArrays(5, vaos);
     glGenBuffers(5, vbos);
     
+    {
+        static const char *sfx[3] = { "red.raw", "grn.raw", "blu.raw" };
+        const uint8_t **dst[3] = { &g_bakedR, &g_bakedG, &g_bakedB };
+        int k;
+        for (k = 0; k < 3; k++) {
+            char pth[256];
+            size_t bsz = 0;
+            uint8_t *b;
+            snprintf(pth, sizeof(pth), "%s/%s%s", level_name, prefix, sfx[k]);
+            b = res_load(pth, &bsz);
+            *dst[k] = (b && bsz >= 65536) ? b : NULL;
+        }
+    }
     load_mesh_to_gpu(level_name, prefix, y_flip, &t_verts, &t_count, terrain_map,
                      &m_verts, &m_count, &places, &p_count, vaos[0], vbos[0], vaos[1], vbos[1]);
     cross_count = build_crosses(places, p_count, y_flip, vaos[2], vbos[2]);
@@ -619,6 +646,8 @@ int main(int argc, char** argv) {
         glUniform1i(uColorKey, color_key);
         glUniform1i(uShowChrome, show_chrome);
 
+        glUniform2f(uViewport, (float)w, (float)h);
+        glUniform2f(uScroll, scroll_u, scroll_v);
         glBindVertexArray(vaos[0]);
         glDrawArrays(GL_TRIANGLES, 0, (GLsizei)t_count);
 

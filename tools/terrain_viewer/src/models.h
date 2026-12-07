@@ -33,6 +33,9 @@ typedef struct {
 } Glow;
 extern Glow *g_glows;
 extern size_t g_glow_count;
+/* Set by the caller before loading: the level ambient (ext.dta) and the baked terrain light. */
+extern int g_levelAmbient[3];
+extern const uint8_t *g_bakedR, *g_bakedG, *g_bakedB;
 /* Light cones (draw mode 3), additive triangles in viewer space. */
 extern Vertex *g_cone_verts;
 extern size_t g_cone_vert_count;
