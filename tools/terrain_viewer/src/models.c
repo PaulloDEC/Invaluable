@@ -242,6 +242,8 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
         places[i].typeId = 0; places[i].active = 0; places[i].typeFlags = 0; places[i].drawMode = 0;
         places[i].hidden = NULL;
         places[i].pages[0] = 0;
+        places[i].vfirst = 0;
+        places[i].vcount = 0;
         if (places[i].typeIndex >= 0 && places[i].typeIndex < numTypes) {
             const uint8_t *ty = objData + places[i].typeIndex * 0x44;
             places[i].typeId = *(int16_t*)(ty + 0x00);
@@ -297,6 +299,8 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
         if (places[i].hidden && !show_hidden) continue;
         int mid = places[i].modelId;
         ModelMesh *m = &models[mid];
+        places[i].vfirst = out_idx;
+        places[i].vcount = m->count;
         
         float ax = places[i].angles[0] * (2.0f * PI / 65536.0f);
         float ay = places[i].angles[1] * (2.0f * PI / 65536.0f);

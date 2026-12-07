@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <string.h>
 #include "gl_funcs.h"
 #include "bdf.h"
 #include "pcx.h"
@@ -41,7 +42,9 @@ static const char* FRAGMENT_SHADER =
     "uniform int uFogEnabled;\n"
     "uniform int uColorKey;\n"
     "uniform int uShowChrome;\n"
+    "uniform vec4 uSolid;\n"
     "void main() {\n"
+    "    if (uSolid.a > 0.0) { FragColor = uSolid; return; }\n"
     "    vec4 texel = vec4(1.0);\n"
     "    if (vUV.z != 255.0) {\n"
     "        if (vFlags > 0.5 && uShowChrome == 0) {\n"
@@ -206,6 +209,34 @@ static size_t build_crosses(const Placement *places, size_t n, int y_flip, GLuin
     return k;
 }
 
+/* Ray (origin o, direction d) against triangle a, b, c (Moller-Trumbore). Returns the distance
+   or -1, and the barycentric u, v of the hit. */
+static float ray_tri(const float *o, const float *d, const float *a, const float *b, const float *c,
+                     float *bu, float *bv)
+{
+    float e1[3], e2[3], p[3], t[3], q[3], det, inv, u, v, dist;
+    int k;
+    for (k = 0; k < 3; k++) { e1[k] = b[k] - a[k]; e2[k] = c[k] - a[k]; }
+    p[0] = d[1] * e2[2] - d[2] * e2[1];
+    p[1] = d[2] * e2[0] - d[0] * e2[2];
+    p[2] = d[0] * e2[1] - d[1] * e2[0];
+    det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+    if (fabsf(det) < 1e-8f) return -1.0f;
+    inv = 1.0f / det;
+    for (k = 0; k < 3; k++) t[k] = o[k] - a[k];
+    u = (t[0] * p[0] + t[1] * p[1] + t[2] * p[2]) * inv;
+    if (u < 0.0f || u > 1.0f) return -1.0f;
+    q[0] = t[1] * e1[2] - t[2] * e1[1];
+    q[1] = t[2] * e1[0] - t[0] * e1[2];
+    q[2] = t[0] * e1[1] - t[1] * e1[0];
+    v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) * inv;
+    if (v < 0.0f || u + v > 1.0f) return -1.0f;
+    dist = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) * inv;
+    if (dist <= 0.0f) return -1.0f;
+    *bu = u; *bv = v;
+    return dist;
+}
+
 int main(int argc, char** argv) {
     if (argc < 4) {
         printf("Usage: terrain_viewer <game folder> <level folder name> <prefix>\n");
@@ -254,6 +285,7 @@ int main(int argc, char** argv) {
     printf("  C             : Toggle Chrome mode\n");
     printf("  B             : Toggle Placement Crosses (green drawn, yellow not drawn by the game, red missing)\n");
     printf("  V             : Show objects the game doesn't draw as models\n");
+    printf("  P             : Info on the model under the crosshair (outlined in yellow)\n");
     printf("  P             : Print Debug Info\n");
     printf("  Esc           : Quit\n\n");
 
@@ -279,6 +311,8 @@ int main(int argc, char** argv) {
     GLint uFogEnabled = glGetUniformLocation(program, "uFogEnabled");
     GLint uColorKey = glGetUniformLocation(program, "uColorKey");
     GLint uShowChrome = glGetUniformLocation(program, "uShowChrome");
+    GLint uSolid = glGetUniformLocation(program, "uSolid");
+    long selected = -1;
     glUniform1i(uTex, 0);
 
     /* Textures (64 slots) */
@@ -345,10 +379,10 @@ int main(int argc, char** argv) {
     Placement* places = NULL; size_t p_count = 0;
     uint8_t terrain_map[256][256];
     
-    GLuint vaos[3], vbos[3];
+    GLuint vaos[4], vbos[4];
     size_t cross_count = 0;
-    glGenVertexArrays(3, vaos);
-    glGenBuffers(3, vbos);
+    glGenVertexArrays(4, vaos);
+    glGenBuffers(4, vbos);
     
     load_mesh_to_gpu(level_name, prefix, y_flip, &t_verts, &t_count, terrain_map,
                      &m_verts, &m_count, &places, &p_count, vaos[0], vbos[0], vaos[1], vbos[1]);
@@ -391,12 +425,14 @@ int main(int argc, char** argv) {
                         printf("Objects the game doesn't draw as models: %s\n", g_show_hidden ? "shown" : "hidden");
                         load_mesh_to_gpu(level_name, prefix, y_flip, &t_verts, &t_count, terrain_map, &m_verts, &m_count, &places, &p_count, vaos[0], vbos[0], vaos[1], vbos[1]);
                         cross_count = build_crosses(places, p_count, y_flip, vaos[2], vbos[2]);
+                        selected = -1;
                         break;
                     case SDL_SCANCODE_Y:
                         y_flip = !y_flip;
                         printf("Y-axis flip: %s\n", y_flip ? "ON" : "OFF");
                         load_mesh_to_gpu(level_name, prefix, y_flip, &t_verts, &t_count, terrain_map, &m_verts, &m_count, &places, &p_count, vaos[0], vbos[0], vaos[1], vbos[1]);
                         cross_count = build_crosses(places, p_count, y_flip, vaos[2], vbos[2]);
+                        selected = -1;
                         break;
                     case SDL_SCANCODE_RIGHTBRACKET: brightness += 0.25f; break;
                     case SDL_SCANCODE_LEFTBRACKET: brightness = fmaxf(0.0f, brightness - 0.25f); break;
@@ -422,6 +458,45 @@ int main(int argc, char** argv) {
                         }
                         break;
                     case SDL_SCANCODE_P: {
+                        /* What's under the crosshair: the nearest model triangle along the view ray. */
+                        {
+                            float o[3] = { cam_pos[0], cam_pos[1], cam_pos[2] };
+                            float d[3] = { sinf(cam_yaw) * cosf(cam_pitch), sinf(cam_pitch), cosf(cam_yaw) * cosf(cam_pitch) };
+                            float best_t = 1e30f, hu = 0, hv = 0;
+                            long hit_tri = -1;
+                            size_t t3;
+                            for (t3 = 0; m_verts && t3 + 2 < m_count; t3 += 3) {
+                                float bu, bv;
+                                float dist = ray_tri(o, d, m_verts[t3].pos, m_verts[t3 + 1].pos, m_verts[t3 + 2].pos, &bu, &bv);
+                                if (dist > 0.0f && dist < best_t) { best_t = dist; hit_tri = (long)t3; hu = bu; hv = bv; }
+                            }
+                            selected = -1;
+                            if (hit_tri >= 0) {
+                                size_t pi;
+                                const Vertex *tv = &m_verts[hit_tri];
+                                int pg = (int)tv->page;
+                                for (pi = 0; pi < p_count; pi++)
+                                    if (places[pi].vcount && (size_t)hit_tri >= places[pi].vfirst && (size_t)hit_tri < places[pi].vfirst + places[pi].vcount)
+                                        selected = (long)pi;
+                                printf("Crosshair: triangle %ld, page %d (%s), uv (%.3f,%.3f) (%.3f,%.3f) (%.3f,%.3f), hit uv (%.3f,%.3f), distance %.0f\n",
+                                       (hit_tri - (selected >= 0 ? (long)places[selected].vfirst : 0)) / 3, pg,
+                                       (pg >= 0 && pg < 64) ? slot_files[pg] : (pg == 255 ? "untextured" : "?"),
+                                       tv[0].uv[0], tv[0].uv[1], tv[1].uv[0], tv[1].uv[1], tv[2].uv[0], tv[2].uv[1],
+                                       tv[0].uv[0] + hu * (tv[1].uv[0] - tv[0].uv[0]) + hv * (tv[2].uv[0] - tv[0].uv[0]),
+                                       tv[0].uv[1] + hu * (tv[1].uv[1] - tv[0].uv[1]) + hv * (tv[2].uv[1] - tv[0].uv[1]),
+                                       best_t);
+                                if (selected >= 0) {
+                                    const Placement *s = &places[selected];
+                                    printf("         object idx %ld (outlined in yellow), type %d, typeId %d, model %d, pos %.1f %.1f %.1f, ang %d %d %d\n",
+                                           selected, s->typeIndex, s->typeId, s->modelId, s->pos[0], s->pos[1], s->pos[2],
+                                           s->angles[0], s->angles[1], s->angles[2]);
+                                    printf("         active %d, flags 0x%04X, type flags 0x%04X, draw mode %d, pages %s\n",
+                                           s->active, s->recFlags, s->typeFlags, s->drawMode, s->pages[0] ? s->pages : "-");
+                                }
+                                break;
+                            }
+                            printf("Crosshair: no model under it; nearest placement:\n");
+                        }
                         float min_d = 999999999.0f; int best = -1;
                         for (size_t i = 0; i < p_count; i++) {
                             float y_sign = y_flip ? 1.0f : -1.0f;
@@ -499,6 +574,39 @@ int main(int argc, char** argv) {
         if (show_crosses && cross_count > 0) {
             glBindVertexArray(vaos[2]);
             glDrawArrays(GL_LINES, 0, (GLsizei)cross_count);
+        }
+        /* the picked object, outlined in yellow through everything */
+        if (show_models && selected >= 0 && (size_t)selected < p_count && places[selected].vcount) {
+            glDisable(GL_DEPTH_TEST);
+            glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+            glUniform4f(uSolid, 1.0f, 1.0f, 0.0f, 1.0f);
+            glBindVertexArray(vaos[1]);
+            glDrawArrays(GL_TRIANGLES, (GLint)places[selected].vfirst, (GLsizei)places[selected].vcount);
+            glPolygonMode(GL_FRONT_AND_BACK, wireframe ? GL_LINE : GL_FILL);
+            glEnable(GL_DEPTH_TEST);
+        }
+        /* crosshair: a small square at the centre of the screen */
+        {
+            Mat4 ident = mat4_identity();
+            glUniformMatrix4fv(uVP, 1, GL_FALSE, &ident.m[0][0]);
+            glUniform4f(uSolid, 1.0f, 1.0f, 1.0f, 1.0f);
+            glDisable(GL_DEPTH_TEST);
+            glBindVertexArray(vaos[3]);
+            {
+                float sx = 6.0f / (float)w, sy = 6.0f / (float)h;
+                Vertex ch[8];
+                int k;
+                float px[8] = { -sx, sx, sx, sx, sx, -sx, -sx, -sx };
+                float py[8] = { -sy, -sy, -sy, sy, sy, sy, sy, -sy };
+                memset(ch, 0, sizeof(ch));
+                for (k = 0; k < 8; k++) { ch[k].pos[0] = px[k]; ch[k].pos[1] = py[k]; ch[k].pos[2] = 0.0f; ch[k].page = 255.0f; }
+                glBindBuffer(GL_ARRAY_BUFFER, vbos[3]);
+                glBufferData(GL_ARRAY_BUFFER, sizeof(ch), ch, GL_STATIC_DRAW);
+                glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, pos));
+                glDrawArrays(GL_LINES, 0, 8);
+            }
+            glEnable(GL_DEPTH_TEST);
+            glUniform4f(uSolid, 0.0f, 0.0f, 0.0f, 0.0f);
         }
 
         SDL_GL_SwapWindow(window);

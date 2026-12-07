@@ -20,6 +20,7 @@ typedef struct {
     int16_t drawMode;    /* obj +0x26: 0 = model, 1/2 = sprite, 3/5 = effects */
     const char *hidden;  /* NULL if the game draws it as a model, else the reason */
     char pages[48];      /* texture pages its model uses */
+    size_t vfirst, vcount; /* its vertices in the model mesh (vcount 0 if not drawn) */
 } Placement;
 
 /* Loads the models from TMD files and their placements from the level files.
