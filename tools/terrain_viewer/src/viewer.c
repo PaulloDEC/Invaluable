@@ -17,14 +17,16 @@ static const char* VERTEX_SHADER =
     "layout(location = 3) in vec3 aColor;\n"
     "layout(location = 4) in float aFlags;\n"
     "uniform mat4 uVP;\n"
-    "out vec3 vUV;\n"
+    "out vec2 vUV;\n"
+    "flat out float vPage;\n"
     "out vec3 vColor;\n"
     "out float vFlags;\n"
     "out float vViewZ;\n"
     "void main() {\n"
     "    vec4 viewPos = uVP * vec4(aPos, 1.0);\n"
     "    gl_Position = viewPos;\n"
-    "    vUV = vec3(aUV, aPage);\n"
+    "    vUV = aUV;\n"
+    "    vPage = aPage;\n"
     "    vColor = aColor;\n"
     "    vFlags = aFlags;\n"
     "    vViewZ = viewPos.w;\n"
@@ -32,7 +34,8 @@ static const char* VERTEX_SHADER =
 
 static const char* FRAGMENT_SHADER =
     "#version 330 core\n"
-    "in vec3 vUV;\n"
+    "in vec2 vUV;\n"
+    "flat in float vPage;\n"
     "in vec3 vColor;\n"
     "in float vFlags;\n"
     "in float vViewZ;\n"
@@ -46,12 +49,12 @@ static const char* FRAGMENT_SHADER =
     "void main() {\n"
     "    if (uSolid.a > 0.0) { FragColor = uSolid; return; }\n"
     "    vec4 texel = vec4(1.0);\n"
-    "    if (vUV.z != 255.0) {\n"
+    "    if (vPage < 254.5) {\n"
     "        if (vFlags > 0.5 && uShowChrome == 0) {\n"
     "            texel = vec4(0.8, 0.8, 0.8, 1.0);\n"
     "        } else {\n"
-    "            texel = texture(uTex, vUV);\n"
-    "            if (uColorKey == 1 && texel.a < 0.5 && vUV.z >= 12.0) discard;\n"
+    "            texel = texture(uTex, vec3(vUV, vPage));\n"
+    "            if (uColorKey == 1 && texel.a < 0.5 && vPage >= 11.5) discard;\n"
     "        }\n"
     "    }\n"
     "    vec3 color = texel.rgb * vColor * uBrightness;\n"
@@ -480,11 +483,12 @@ int main(int argc, char** argv) {
                                         selected = (long)pi;
                                 printf("Crosshair: triangle %ld, page %d (%s), uv (%.3f,%.3f) (%.3f,%.3f) (%.3f,%.3f), hit uv (%.3f,%.3f), distance %.0f\n",
                                        (hit_tri - (selected >= 0 ? (long)places[selected].vfirst : 0)) / 3, pg,
-                                       (pg >= 0 && pg < 64) ? slot_files[pg] : (pg == 255 ? "untextured" : "?"),
+                                       (pg >= 0 && pg < 64) ? slot_files[pg] : (pg == 255 ? "untextured: plain colour" : "?"),
                                        tv[0].uv[0], tv[0].uv[1], tv[1].uv[0], tv[1].uv[1], tv[2].uv[0], tv[2].uv[1],
                                        tv[0].uv[0] + hu * (tv[1].uv[0] - tv[0].uv[0]) + hv * (tv[2].uv[0] - tv[0].uv[0]),
                                        tv[0].uv[1] + hu * (tv[1].uv[1] - tv[0].uv[1]) + hv * (tv[2].uv[1] - tv[0].uv[1]),
                                        best_t);
+                                printf("         lit vertex colour %.2f %.2f %.2f\n", tv[0].color[0], tv[0].color[1], tv[0].color[2]);
                                 if (selected >= 0) {
                                     const Placement *s = &places[selected];
                                     printf("         object idx %ld (outlined in yellow), type %d, typeId %d, model %d, pos %.1f %.1f %.1f, ang %d %d %d\n",
