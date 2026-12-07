@@ -17,6 +17,8 @@ static const char* VERTEX_SHADER =
     "layout(location = 2) in float aPage;\n"
     "layout(location = 3) in vec3 aColor;\n"
     "layout(location = 4) in float aFlags;\n"
+    "layout(location = 5) in vec2 aCellUV;\n"
+    "out vec2 vCellUV;\n"
     "uniform mat4 uVP;\n"
     "out vec2 vUV;\n"
     "flat out float vPage;\n"
@@ -33,6 +35,7 @@ static const char* VERTEX_SHADER =
     "    vFlags = aFlags;\n"
     "    vViewZ = viewPos.w;\n"
     "    vWorld = aPos;\n"
+    "    vCellUV = aCellUV;\n"
     "}\n";
 
 static const char* FRAGMENT_SHADER =
@@ -43,6 +46,7 @@ static const char* FRAGMENT_SHADER =
     "in float vFlags;\n"
     "in float vViewZ;\n"
     "in vec3 vWorld;\n"
+    "in vec2 vCellUV;\n"
     "uniform int uBump;\n"
     "out vec4 FragColor;\n"
     "uniform sampler2DArray uTex;\n"
@@ -64,7 +68,7 @@ static const char* FRAGMENT_SHADER =
     "        if (vFlags > 3.9 && vFlags < 4.6) {\n"
     "            /* handlers 97-111: fxbase u, v 1/256..0.496 across the cell, half the lit colour,\n"
     "               some corners black (soft light pools), additive */\n"
-    "            vec2 cuv = vec2(fract(vWorld.x / 512.0), fract(vWorld.z / 512.0));\n"
+    "            vec2 cuv = vCellUV;\n"
     "            texel = texture(uTex, vec3(mix(vec2(1.0 / 256.0), vec2(0.496), cuv), 30.0));\n"
     "            vec3 gc = texel.rgb * vColor * (vFlags - 4.0) * uBrightness;\n"
     "            if (uFogEnabled == 1) gc *= clamp((8192.0 - vViewZ) / (8192.0 - 6656.0), 0.0, 1.0);\n"
@@ -99,7 +103,7 @@ static const char* FRAGMENT_SHADER =
     "           cell's texture x lit colour modulated 2x over that (DESTCOLOR/SRCCOLOR).\n"
     "           UV 0..1 across the cell; the game shifts lite_n by the light gradient (not done here). */\n"
     "        float n = vFlags - 10.0;\n"
-    "        vec2 cuv = vec2(fract(vWorld.x / 512.0), fract(vWorld.z / 512.0));\n"
+    "        vec2 cuv = vCellUV;\n"
     "        vec3 bump = texture(uTex, vec3(cuv, 64.0 + n)).rgb * 0.5 + texture(uTex, vec3(cuv, 128.0 + n)).rgb * 0.25;\n"
     "        color = min(color * 2.0 * bump, vec3(1.0));\n"
     "    }\n"
@@ -201,6 +205,7 @@ static void load_mesh_to_gpu(const char *folder, const char *prefix, int y_flip,
     glEnableVertexAttribArray(2); glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, page));
     glEnableVertexAttribArray(3); glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));
     glEnableVertexAttribArray(4); glVertexAttribPointer(4, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, flags));
+    glEnableVertexAttribArray(5); glVertexAttribPointer(5, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv2));
     
     if (*m_verts) free(*m_verts);
     if (*placements) free(*placements);

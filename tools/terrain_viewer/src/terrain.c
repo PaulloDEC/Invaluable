@@ -113,6 +113,9 @@ int load_terrain_mesh(const char* folder, const char* prefix, int y_flip,
                 corners[k].color[2] = blu[idxs[k]] / 255.0f;
                 corners[k].uv[0] = uvs[k][0];
                 corners[k].uv[1] = uvs[k][1];
+                /* c0 (0,0), c1 (1,0), c2 (1,1), c3 (0,1), as the game's second passes use them */
+                corners[k].uv2[0] = (k == 1 || k == 2) ? 1.0f : 0.0f;
+                corners[k].uv2[1] = (k >= 2) ? 1.0f : 0.0f;
                 /* 2: envmap overlay (handlers 1-15), 3: envmap instead of the texture (handler 16) */
                 corners[k].flags = (efx && efx[idx] >= 1 && efx[idx] <= 15) ? 2.0f : ((efx && efx[idx] == 16) ? 3.0f : 0.0f);
                 /* 10 + n: bump-mapped cell with bump map n (handlers 32-95) */
