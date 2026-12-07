@@ -23,6 +23,7 @@ static const char* VERTEX_SHADER =
     "out vec3 vColor;\n"
     "out float vFlags;\n"
     "out float vViewZ;\n"
+    "out vec3 vWorld;\n"
     "void main() {\n"
     "    vec4 viewPos = uVP * vec4(aPos, 1.0);\n"
     "    gl_Position = viewPos;\n"
@@ -31,6 +32,7 @@ static const char* VERTEX_SHADER =
     "    vColor = aColor;\n"
     "    vFlags = aFlags;\n"
     "    vViewZ = viewPos.w;\n"
+    "    vWorld = aPos;\n"
     "}\n";
 
 static const char* FRAGMENT_SHADER =
@@ -40,6 +42,8 @@ static const char* FRAGMENT_SHADER =
     "in vec3 vColor;\n"
     "in float vFlags;\n"
     "in float vViewZ;\n"
+    "in vec3 vWorld;\n"
+    "uniform int uBump;\n"
     "out vec4 FragColor;\n"
     "uniform sampler2DArray uTex;\n"
     "uniform float uBrightness;\n"
@@ -66,7 +70,7 @@ static const char* FRAGMENT_SHADER =
     "        FragColor = vec4(oc, 1.0);\n"
     "        return;\n"
     "    }\n"
-    "    if (vFlags > 2.5 && uOverlay == 0) {\n"
+    "    if (vFlags > 2.5 && vFlags < 3.5 && uOverlay == 0) {\n"
     "        /* handler 16: the envmap in screen space instead of the cell's texture, scrolling both ways */\n"
     "        vec2 s = vec2(gl_FragCoord.x / uViewport.x * 1.28, (uViewport.y - gl_FragCoord.y) / uViewport.y * 0.96) + uScroll;\n"
     "        texel = texture(uTex, vec3(s, 15.0));\n"
@@ -80,6 +84,15 @@ static const char* FRAGMENT_SHADER =
     "        }\n"
     "    }\n"
     "    vec3 color = texel.rgb * vColor * uBrightness;\n"
+    "    if (uBump == 1 && vFlags > 9.5 && vViewZ < 4320.0) {\n"
+    "        /* handlers 32-95 (0x4121D0): bump_n at 0.5, plus lite_n at 0.25 additively, then the\n"
+    "           cell's texture x lit colour modulated 2x over that (DESTCOLOR/SRCCOLOR).\n"
+    "           UV 0..1 across the cell; the game shifts lite_n by the light gradient (not done here). */\n"
+    "        float n = vFlags - 10.0;\n"
+    "        vec2 cuv = vec2(fract(vWorld.x / 512.0), fract(vWorld.z / 512.0));\n"
+    "        vec3 bump = texture(uTex, vec3(cuv, 64.0 + n)).rgb * 0.5 + texture(uTex, vec3(cuv, 128.0 + n)).rgb * 0.25;\n"
+    "        color = min(color * 2.0 * bump, vec3(1.0));\n"
+    "    }\n"
     "    if (uFogEnabled == 1) {\n"
     "        /* the game's fog table (0x40E930): clear to depth 0x1A00, then linear to full fog at 0x2000 */\n"
     "        float fogFactor = clamp((8192.0 - vViewZ) / (8192.0 - 6656.0), 0.0, 1.0);\n"
@@ -312,6 +325,7 @@ int main(int argc, char** argv) {
     printf("  V             : Show objects the game doesn't draw as models\n");
     printf("  L             : Toggle model lights/glows (SPR sprites)\n");
     printf("  K             : Toggle the wet-surface envmap pass on the terrain\n");
+    printf("  N             : Toggle the bump-mapped terrain cells\n");
     printf("  P             : Info on the model under the crosshair (outlined in yellow)\n");
     printf("  P             : Print Debug Info\n");
     printf("  Esc           : Quit\n\n");
@@ -369,6 +383,8 @@ int main(int argc, char** argv) {
     GLint uShowChrome = glGetUniformLocation(program, "uShowChrome");
     GLint uSolid = glGetUniformLocation(program, "uSolid");
     GLint uOverlay = glGetUniformLocation(program, "uOverlay");
+    GLint uBump = glGetUniformLocation(program, "uBump");
+    int show_bump = 1;
     GLint uViewport = glGetUniformLocation(program, "uViewport");
     GLint uScroll = glGetUniformLocation(program, "uScroll");
     int show_overlay = 1;
@@ -381,7 +397,9 @@ int main(int argc, char** argv) {
     glGenTextures(1, &texArray);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D_ARRAY, texArray);
-    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 256, 256, 64, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    /* 0-63: the game's texture slots; 64-127: bumpmaps\\bump_000-063 (the game's texture objects 0x80+);
+       128-191: bumpmaps\\lite_000-063 (0xC0+) */
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 256, 256, 192, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
     
     const char *slot_files[64] = {0};
     char buf[64][128];
@@ -422,6 +440,32 @@ int main(int argc, char** argv) {
             free(chk);
             if (rgba) free(rgba);
         }
+    }
+    {
+        /* Bump maps (d3d_LoadBumpMaps 0x457890), loaded only when the game's bump mapping is on.
+           Smaller images are repeated up to 256x256 (each one covers one cell, UV 0..1). */
+        int b, found = 0;
+        for (b = 0; b < 128; b++) {
+            char bp[64];
+            size_t bsz = 0;
+            uint8_t *bd;
+            int tw = 0, th = 0, x, y;
+            uint32_t *src, *dst;
+            snprintf(bp, sizeof(bp), "bumpmaps\\%s_%03d.pcx", b < 64 ? "bump" : "lite", b & 63);
+            bd = res_load(bp, &bsz);
+            src = bd ? load_pcx_rgba_mem(bd, bsz, &tw, &th, 0) : NULL;
+            free(bd);
+            if (!src || tw <= 0 || th <= 0 || tw > 256 || th > 256) { free(src); continue; }
+            dst = (uint32_t *)malloc(256 * 256 * 4);
+            for (y = 0; y < 256; y++)
+                for (x = 0; x < 256; x++)
+                    dst[y * 256 + x] = src[(y * th / 256) * tw + (x * tw / 256)];
+            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 64 + b, 256, 256, 1, GL_RGBA, GL_UNSIGNED_BYTE, dst);
+            free(dst);
+            free(src);
+            found++;
+        }
+        printf("Bump maps loaded: %d of 128\n", found);
     }
     glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
 
@@ -498,6 +542,7 @@ int main(int argc, char** argv) {
                     case SDL_SCANCODE_T: color_key = !color_key; break;
                     case SDL_SCANCODE_C: show_chrome = !show_chrome; break;
                     case SDL_SCANCODE_B: show_crosses = !show_crosses; break;
+                    case SDL_SCANCODE_N: show_bump = !show_bump; printf("Bump-mapped cells: %s\n", show_bump ? "on" : "off"); break;
                     case SDL_SCANCODE_K: show_overlay = !show_overlay; printf("Wet-surface envmap pass: %s\n", show_overlay ? "on" : "off"); break;
                     case SDL_SCANCODE_L: show_glows = !show_glows; printf("Model lights/glows: %s\n", show_glows ? "on" : "off"); break;
                     case SDL_SCANCODE_V:
@@ -648,6 +693,7 @@ int main(int argc, char** argv) {
 
         glUniform2f(uViewport, (float)w, (float)h);
         glUniform2f(uScroll, scroll_u, scroll_v);
+        glUniform1i(uBump, show_bump);
         glBindVertexArray(vaos[0]);
         glDrawArrays(GL_TRIANGLES, 0, (GLsizei)t_count);
 
