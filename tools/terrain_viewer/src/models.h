@@ -12,13 +12,21 @@ typedef struct {
     int16_t typeIndex;
     int16_t modelId; /* resolved from obj.dta */
     int isMissing;
+    /* What decides whether the game draws it as a model (0x432010 / 0x42EE60): */
+    int16_t typeId;      /* obj +0x00 (101: drawn by a special routine) */
+    int16_t active;      /* obj +0x04: 0 = never in the draw list */
+    uint16_t recFlags;   /* obl +0x2C: bit 1 (2) = visible */
+    uint16_t typeFlags;  /* obj +0x12: bit 0 = not drawn as a model */
+    int16_t drawMode;    /* obj +0x26: 0 = model, 1/2 = sprite, 3/5 = effects */
+    const char *hidden;  /* NULL if the game draws it as a model, else the reason */
+    char pages[48];      /* texture pages its model uses */
 } Placement;
 
 /* Loads the models from TMD files and their placements from the level files.
    Transforms all placed models into world-space vertices mapped to the viewer space.
    Allocates arrays for *vertices and *placements (for debugging/drawing).
    Returns 1 on success, 0 on err. */
-int load_models_mesh(const char *level_folder, const char *prefix, int y_flip,
+int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, int show_hidden,
                      Vertex **vertices, size_t *vertex_count,
                      Placement **placements, size_t *placement_count);
 

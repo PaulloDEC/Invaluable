@@ -129,6 +129,8 @@ static GLuint compile_shader(GLenum type, const char* source) {
     return s;
 }
 
+static int g_show_hidden = 0;
+
 static void load_mesh_to_gpu(const char *folder, const char *prefix, int y_flip,
                              Vertex **t_verts, size_t *t_count, uint8_t terrain_map[256][256],
                              Vertex **m_verts, size_t *m_count,
@@ -154,7 +156,7 @@ static void load_mesh_to_gpu(const char *folder, const char *prefix, int y_flip,
     *m_verts = NULL; *m_count = 0;
     *placements = NULL; *p_count = 0;
     
-    if (load_models_mesh(folder, prefix, y_flip, m_verts, m_count, placements, p_count) && *m_count > 0) {
+    if (load_models_mesh(folder, prefix, y_flip, g_show_hidden, m_verts, m_count, placements, p_count) && *m_count > 0) {
         glBindVertexArray(m_vao);
         glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
         glBufferData(GL_ARRAY_BUFFER, (*m_count) * sizeof(Vertex), *m_verts, GL_STATIC_DRAW);
@@ -186,7 +188,8 @@ static size_t build_crosses(const Placement *places, size_t n, int y_flip, GLuin
                 o->pos[a] += 256.0f * (float)s;
                 o->page = 255.0f;
                 o->flags = 0.0f;
-                o->color[0] = places[i].isMissing ? 1.0f : 0.0f;
+                /* red: model missing, yellow: the game doesn't draw it as a model, green: drawn */
+                o->color[0] = (places[i].isMissing || places[i].hidden) ? 1.0f : 0.0f;
                 o->color[1] = places[i].isMissing ? 0.0f : 1.0f;
                 o->color[2] = 0.0f;
             }
@@ -249,7 +252,8 @@ int main(int argc, char** argv) {
     printf("  M             : Toggle Models\n");
     printf("  T             : Toggle Color Key (Transparency)\n");
     printf("  C             : Toggle Chrome mode\n");
-    printf("  B             : Toggle Placement Crosses\n");
+    printf("  B             : Toggle Placement Crosses (green drawn, yellow not drawn by the game, red missing)\n");
+    printf("  V             : Show objects the game doesn't draw as models\n");
     printf("  P             : Print Debug Info\n");
     printf("  Esc           : Quit\n\n");
 
@@ -382,6 +386,12 @@ int main(int argc, char** argv) {
                     case SDL_SCANCODE_T: color_key = !color_key; break;
                     case SDL_SCANCODE_C: show_chrome = !show_chrome; break;
                     case SDL_SCANCODE_B: show_crosses = !show_crosses; break;
+                    case SDL_SCANCODE_V:
+                        g_show_hidden = !g_show_hidden;
+                        printf("Objects the game doesn't draw as models: %s\n", g_show_hidden ? "shown" : "hidden");
+                        load_mesh_to_gpu(level_name, prefix, y_flip, &t_verts, &t_count, terrain_map, &m_verts, &m_count, &places, &p_count, vaos[0], vbos[0], vaos[1], vbos[1]);
+                        cross_count = build_crosses(places, p_count, y_flip, vaos[2], vbos[2]);
+                        break;
                     case SDL_SCANCODE_Y:
                         y_flip = !y_flip;
                         printf("Y-axis flip: %s\n", y_flip ? "ON" : "OFF");
@@ -426,6 +436,10 @@ int main(int argc, char** argv) {
                                    best, places[best].typeIndex, places[best].modelId,
                                    places[best].pos[0], places[best].pos[1], places[best].pos[2],
                                    places[best].angles[0], places[best].angles[1], places[best].angles[2]);
+                            printf("         typeId %d, active %d, flags 0x%04X, type flags 0x%04X, draw mode %d, pages %s\n         %s\n",
+                                   places[best].typeId, places[best].active, places[best].recFlags, places[best].typeFlags,
+                                   places[best].drawMode, places[best].pages[0] ? places[best].pages : "-",
+                                   places[best].hidden ? places[best].hidden : "drawn as a model by the game");
                         }
                         break;
                     }

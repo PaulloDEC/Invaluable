@@ -188,7 +188,7 @@ static void load_models_dta(const char *path, ModelMesh *models) {
     free(data);
 }
 
-int load_models_mesh(const char *level_folder, const char *prefix, int y_flip,
+int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, int show_hidden,
                      Vertex **vertices, size_t *vertex_count,
                      Placement **placements_out, size_t *placement_count) {
     ModelMesh models[1024] = {0};
@@ -208,7 +208,6 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip,
         numTypes = objSz / 0x44;
         objTypes = (int16_t*)malloc(numTypes * sizeof(int16_t));
         for (int i = 0; i < numTypes; i++) objTypes[i] = *(int16_t*)(objData + i * 0x44 + 2);
-        free(objData);
     }
     
     char obl_path[256];
@@ -239,9 +238,39 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip,
         places[i].modelId = -1;
         places[i].isMissing = 1;
         
+        places[i].recFlags = *(uint16_t*)(rec + 0x2C);
+        places[i].typeId = 0; places[i].active = 0; places[i].typeFlags = 0; places[i].drawMode = 0;
+        places[i].hidden = NULL;
+        places[i].pages[0] = 0;
+        if (places[i].typeIndex >= 0 && places[i].typeIndex < numTypes) {
+            const uint8_t *ty = objData + places[i].typeIndex * 0x44;
+            places[i].typeId = *(int16_t*)(ty + 0x00);
+            places[i].active = *(int16_t*)(ty + 0x04);
+            places[i].typeFlags = *(uint16_t*)(ty + 0x12);
+            places[i].drawMode = *(int16_t*)(ty + 0x26);
+        }
+        /* The game's rules (draw list 0x432010, object drawer 0x42EE60). */
+        if (i < 16) places[i].hidden = "player slot (drawn elsewhere)";
+        else if (places[i].active == 0) places[i].hidden = "type +4 is 0 (not in the draw list)";
+        else if (!(places[i].recFlags & 2)) places[i].hidden = "placement flag 2 clear (invisible)";
+        else if (places[i].typeId == 101) places[i].hidden = "type 101 (special drawer)";
+        else if (places[i].drawMode != 0) places[i].hidden = "draw mode not 0 (sprite or effect)";
+        else if (places[i].typeFlags & 1) places[i].hidden = "type flag 1 (not a model)";
         if (places[i].typeIndex >= 0 && places[i].typeIndex < numTypes) {
             places[i].modelId = objTypes[places[i].typeIndex];
             int mid = places[i].modelId;
+            if (mid >= 0 && mid < 1024 && models[mid].verts) {
+                /* the distinct texture pages of the model, for the P key */
+                int seen[256] = {0}, len = 0;
+                for (size_t v = 0; v < models[mid].count && len < 40; v += 3) {
+                    int pg = (int)models[mid].verts[v].page & 0xFF;
+                    if (!seen[pg]) { seen[pg] = 1; len += snprintf(places[i].pages + len, sizeof(places[i].pages) - len, "%d ", pg); }
+                }
+            }
+            if (places[i].hidden && !show_hidden && mid >= 0 && mid < 1024 && models[mid].verts) {
+                places[i].isMissing = 0; /* has a model, but the game doesn't draw it */
+                continue;
+            }
             if (mid >= 0 && mid < 1024 && models[mid].verts) {
                 max_v += models[mid].count;
                 places[i].isMissing = 0;
@@ -265,6 +294,7 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip,
     
     for (size_t i = 0; i < numPlacements; i++) {
         if (places[i].isMissing) continue;
+        if (places[i].hidden && !show_hidden) continue;
         int mid = places[i].modelId;
         ModelMesh *m = &models[mid];
         
@@ -335,6 +365,7 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip,
     *placement_count = numPlacements;
     
     if (objTypes) free(objTypes);
+    if (objData) free(objData);
     free(oblData);
     for (int i=0; i<1024; i++) if(models[i].verts) free(models[i].verts);
     
