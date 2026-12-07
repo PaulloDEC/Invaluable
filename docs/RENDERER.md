@@ -84,6 +84,7 @@ The mode (0/1/2) is probably how transparency is made (none / colour key / addit
 - `<lv>\<lv>obj.dta`: object types, 0x44 bytes each (to 0x1BB7A60): +0 type id, +2 model id (short), more fields (see lvl_setup.c).
 - `<lv>\<lv>obl.dta`: placements, 0x48 bytes each (to 0x1B358E0): +0 position (3 floats, same world units as the terrain), +0x1C/+0x1E/+0x20 angles x/y/z (words), +0x24 type index (short) into obj.dta, more fields (lvl_setup.c).
 - Also `cam.dta` (0x24 each), `scc.dta`, `pic.dta` (pick-ups, 0x1C each), `ext.dta` (level settings: start positions, ambient light ...).
+- Which objects are drawn as models: the draw list (0x432010) takes objects near the camera whose type +4 is non-zero; the drawer (0x42EE60) then skips objects 0-15 (players, drawn by 0x41B7C0), objects without flag 2 (placement +0x2C), type id 101 (0x464010), and those with type +0x12 bit 0; type +0x26 is the draw mode: 0 model, 1/2 sprite (0x460FB0), 3 (0x462F20) and 5 (0x4636B0) effects. Objects with a missing model are drawn as model 0x7FB.
 - An object's model id = its type's +2; drawn at its position with its angles (lvl_Setup copies them into the object).
 
 ## Objects (0x42EE60: "level lights" in the tracker, actually the object drawer)
