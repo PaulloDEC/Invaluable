@@ -35,7 +35,8 @@ The map is 256x256 cells of 512 world units (the logic shifts positions right by
 
 - The point cache index is (col - first col) x 64 + (row counter); record 0x68 bytes. For the cell at (col, row) the four corners are c3 = point (col, row), c0 = (col, row+1), c1 = (col+1, row+1), c2 = (col+1, row); the quad goes to 0x458E70 in the order c0, c1, c2, c3. The cell's own values (texture, flags) are those of c3.
 - Texture: t = 0x1E37860[til] (an identity table at level start, so t = til unless a script changes it). Page = t >> 4 (the level's g00-g11 pages, 256x256), tile = t & 15 in a 4x4 grid of 64x64 tiles: u0 = (t & 3) x 0.25, v0 = ((t >> 2) & 3) x 0.25.
-- UVs, inset by 1/512: c0 = (u0+0.248047, v0+0.001953), c1 = (u0+0.001953, v0+0.001953), c2 = (u0+0.001953, v0+0.248047), c3 = (u0+0.248047, v0+0.248047). Then the cell's flags (flg.raw at c3): bit 0 swaps the two u values, bit 1 swaps the two v values, bit 2 transposes (rotates the tile); bit 3: the cell isn't drawn.
+- UVs (corrected 2026-12-07 after the viewer showed jumbled multi-tile surfaces): with a = 1/512 and b = 0.248047, u_c3 = u0+a, u_c2 = u0+b, v_c1 = v0+a, v_c3 = v0+b; flag bit 0 swaps u_c3/u_c2, bit 1 swaps v_c1/v_c3; corners c0..c3 get (u_c3,v_c1), (u_c2,v_c1), (u_c2,v_c3), (u_c3,v_c3); bit 2 rotates them (each corner takes the next one's coordinates). Bit 3: the cell isn't drawn.
+- Height: the game's y points down: y = map x 32 means a bigger value is lower (confirmed in the viewer).
 - Vertex colour: record +0x30 (lit RGB) as the diffuse colour, record +0x44 as the second colour (alpha = the depth fade).
 
 ## Models

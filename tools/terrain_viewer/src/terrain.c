@@ -44,30 +44,27 @@ static int read_raw_file(const char* folder, const char* prefix, const char* suf
     return (read == 65536);
 }
 
-static void apply_corner_uv(Vertex* v, int corner, float u0, float v0, uint8_t f) {
-    float a = 0.001953125f;
-    float b = 0.248046875f;
-    float du, dv;
-
-    if (corner == 0)      { du = b; dv = a; }
-    else if (corner == 1) { du = a; dv = a; }
-    else if (corner == 2) { du = a; dv = b; }
-    else                  { du = b; dv = b; }
-
-    /* The prompt instructions:
-       if (f & 1): for every corner, swap u (a becomes b, b becomes a)
-       if (f & 2): for every corner, swap v (a becomes b, b becomes a)
-       if (f & 4): for every corner, swap u and v offsets */
-    if (f & 1) du = (du == a) ? b : a;
-    if (f & 2) dv = (dv == a) ? b : a;
-    if (f & 4) {
-        float temp = du;
-        du = dv;
-        dv = temp;
+/* Texture coordinates of the four corners, as 0x40FB60 sets them (docs/RENDERER.md):
+   u_c3/u_c2 and v_c1/v_c3 start at the tile's inset edges; flag 1 swaps the two u values, flag 2
+   the two v values; corners c0..c3 get (u_c3,v_c1) (u_c2,v_c1) (u_c2,v_c3) (u_c3,v_c3); flag 4
+   rotates them: each corner takes the next corner's coordinates. */
+static void cell_uvs(float u0, float v0, uint8_t f, float uv[4][2]) {
+    const float a = 0.001953125f;
+    const float b = 0.248046875f;
+    float u3 = u0 + a, u2 = u0 + b, v1 = v0 + a, v3 = v0 + b, t;
+    float c[4][2];
+    int k;
+    if (f & 1) { t = u2; u2 = u3; u3 = t; }
+    if (f & 2) { t = v1; v1 = v3; v3 = t; }
+    c[0][0] = u3; c[0][1] = v1;
+    c[1][0] = u2; c[1][1] = v1;
+    c[2][0] = u2; c[2][1] = v3;
+    c[3][0] = u3; c[3][1] = v3;
+    for (k = 0; k < 4; k++) {
+        int from = (f & 4) ? (k + 1) & 3 : k;
+        uv[k][0] = c[from][0];
+        uv[k][1] = c[from][1];
     }
-
-    v->uv[0] = u0 + du;
-    v->uv[1] = v0 + dv;
 }
 
 int load_terrain_mesh(const char* folder, const char* prefix, int y_flip,
@@ -105,7 +102,8 @@ int load_terrain_mesh(const char* folder, const char* prefix, int y_flip,
     }
 
     size_t v_idx = 0;
-    float y_sign = y_flip ? -1.0f : 1.0f;
+    /* the game's y points down: a bigger map value is lower ground (the Y key flips this) */
+    float y_sign = y_flip ? 1.0f : -1.0f;
 
     for (int row = 0; row < 255; row++) {
         for (int col = 0; col < 255; col++) {
@@ -126,6 +124,8 @@ int load_terrain_mesh(const char* folder, const char* prefix, int y_flip,
             int i2 = row * 256 + col + 1;
 
             Vertex corners[4];
+            float uvs[4][2];
+            cell_uvs(u0, v0, f, uvs);
             int idxs[4] = {i0, i1, i2, i3};
             for (int k = 0; k < 4; k++) {
                 int c_col = idxs[k] % 256;
@@ -143,7 +143,8 @@ int load_terrain_mesh(const char* folder, const char* prefix, int y_flip,
                 corners[k].color[1] = grn[idxs[k]] / 255.0f;
                 corners[k].color[2] = blu[idxs[k]] / 255.0f;
 
-                apply_corner_uv(&corners[k], k, u0, v0, f);
+                corners[k].uv[0] = uvs[k][0];
+                corners[k].uv[1] = uvs[k][1];
             }
 
             /* Triangle 1: c0, c1, c2 */
