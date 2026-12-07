@@ -1,5 +1,6 @@
 #include "models.h"
 #include "bdf.h"
+#include "sprite_table.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,7 +25,14 @@ typedef struct {
     TempVertex *verts;
     size_t count;
     int is_chrome;
+    uint8_t *spr;   /* SPR\<name>.SPR: 20-byte sprite/light entries (or NULL) */
+    int nspr;
 } ModelMesh;
+
+static const char k_reasonTypeFlag[] = "type flag 1 (not a model; its lights still show)";
+Glow *g_glows = NULL;
+size_t g_glow_count = 0;
+int g_emitter_count = 0;
 
 static void load_models_dta(const char *path, ModelMesh *models) {
     size_t sz = 0;
@@ -180,6 +188,19 @@ static void load_models_dta(const char *path, ModelMesh *models) {
                     models[id].is_chrome = 0;
                 }
                 free(tmdData);
+                /* Sprites and lights attached to the model (rnd_models.c: the name with .SPR). */
+                {
+                    char sprName[14], sprPath[256];
+                    size_t sprSz = 0;
+                    char *dot;
+                    memcpy(sprName, name, sizeof(sprName));
+                    dot = strchr(sprName, '.');
+                    if (dot && dot - sprName < 9) { dot[1] = 'S'; dot[2] = 'P'; dot[3] = 'R'; }
+                    snprintf(sprPath, sizeof(sprPath), "SPR\\%s", sprName);
+                    if (models[id].spr) free(models[id].spr);
+                    models[id].spr = res_load(sprPath, &sprSz);
+                    models[id].nspr = models[id].spr ? (int)(sprSz / 20) : 0;
+                }
             }
         } else if (kind == 1) {
             models[id].is_chrome = 1;
@@ -192,6 +213,10 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
                      Vertex **vertices, size_t *vertex_count,
                      Placement **placements_out, size_t *placement_count) {
     ModelMesh models[1024] = {0};
+    free(g_glows);
+    g_glows = NULL;
+    g_glow_count = 0;
+    g_emitter_count = 0;
     
     char dta_path[256];
     load_models_dta("TMD\\models.dta", models);
@@ -257,7 +282,7 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
         else if (!(places[i].recFlags & 2)) places[i].hidden = "placement flag 2 clear (invisible)";
         else if (places[i].typeId == 101) places[i].hidden = "type 101 (special drawer)";
         else if (places[i].drawMode != 0) places[i].hidden = "draw mode not 0 (sprite or effect)";
-        else if (places[i].typeFlags & 1) places[i].hidden = "type flag 1 (not a model)";
+        else if (places[i].typeFlags & 1) places[i].hidden = k_reasonTypeFlag;
         if (places[i].typeIndex >= 0 && places[i].typeIndex < numTypes) {
             places[i].modelId = objTypes[places[i].typeIndex];
             int mid = places[i].modelId;
@@ -296,11 +321,13 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
     
     for (size_t i = 0; i < numPlacements; i++) {
         if (places[i].isMissing) continue;
-        if (places[i].hidden && !show_hidden) continue;
+        /* the game still draws the SPR sprites of objects whose type says "not a model" */
+        int mesh = !(places[i].hidden && !show_hidden);
+        if (!mesh && places[i].hidden != k_reasonTypeFlag) continue;
         int mid = places[i].modelId;
         ModelMesh *m = &models[mid];
         places[i].vfirst = out_idx;
-        places[i].vcount = m->count;
+        places[i].vcount = mesh ? m->count : 0;
         
         float ax = places[i].angles[0] * (2.0f * PI / 65536.0f);
         float ay = places[i].angles[1] * (2.0f * PI / 65536.0f);
@@ -322,7 +349,7 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
         float px = places[i].pos[0], py = places[i].pos[1], pz = places[i].pos[2];
         float y_sign = y_flip ? 1.0f : -1.0f;
         
-        for (size_t v = 0; v < m->count; v++) {
+        for (size_t v = 0; mesh && v < m->count; v++) {
             TempVertex *tv = &m->verts[v];
             
             float lx = tv->pos[0]*M[0][0] + tv->pos[1]*M[1][0] + tv->pos[2]*M[2][0];
@@ -361,6 +388,36 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
             
             out_v[out_idx++] = fv;
         }
+
+        /* Its SPR entries (0x453460): position rotated like the model, then the sprite drawer
+           0x460FB0. Kind 0: sprite = +0xE; kind 1: through the table at 0x4A418C; kind 2: a
+           particle emitter (0x4535D0), not drawn here. */
+        for (int k = 0; k < m->nspr; k++) {
+            const uint8_t *e = m->spr + k * 20;
+            float sx = *(const float *)(e + 0), sy = *(const float *)(e + 4), sz = *(const float *)(e + 8);
+            int16_t kind = *(const int16_t *)(e + 0xC), id = *(const int16_t *)(e + 0xE);
+            int sprite = -1;
+            if (kind == 0) sprite = id;
+            else if (kind == 1 && id >= 0 && id < 256) sprite = g_spriteK1[id];
+            else if (kind == 2) { g_emitter_count++; continue; }
+            if (sprite <= 0 && kind == 1) continue; /* the game skips a zero entry */
+            if (sprite < 0) continue;
+            if (g_glow_count % 256 == 0)
+                g_glows = (Glow *)realloc(g_glows, (g_glow_count + 256) * sizeof(Glow));
+            {
+                Glow *gw = &g_glows[g_glow_count++];
+                float wx = sx*M[0][0] + sy*M[1][0] + sz*M[2][0] + px;
+                float wy = sx*M[0][1] + sy*M[1][1] + sz*M[2][1] + py;
+                float wz = sx*M[0][2] + sy*M[1][2] + sz*M[2][2] + pz;
+                gw->pos[0] = wx;
+                gw->pos[1] = wy * y_sign;
+                gw->pos[2] = -wz;
+                gw->sprite = sprite;
+                gw->rgb[0] = e[0x10]; gw->rgb[1] = e[0x11]; gw->rgb[2] = e[0x12];
+                gw->intensity = e[0x13];
+                gw->placement = (int)i;
+            }
+        }
     }
     
     *vertices = out_v;
@@ -371,7 +428,8 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
     if (objTypes) free(objTypes);
     if (objData) free(objData);
     free(oblData);
-    for (int i=0; i<1024; i++) if(models[i].verts) free(models[i].verts);
+    for (int i=0; i<1024; i++) { if(models[i].verts) free(models[i].verts); if (models[i].spr) free(models[i].spr); }
+    printf("Model lights/glows: %d drawn, %d particle emitters not drawn\n", (int)g_glow_count, g_emitter_count);
     
     return 1;
 }

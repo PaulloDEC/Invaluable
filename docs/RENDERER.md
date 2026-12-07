@@ -115,6 +115,13 @@ The mode (0/1/2) is probably how transparency is made (none / colour key / addit
 - Fog colour (render state 0x22, set by 0x456D60 each frame): the level's ext.dta ints at +0x34/+0x38/+0x3C (0x1C0A608/60C/610), red, green, blue. A random flicker replaces it when 0x532168 is set (lightning?).
 - Ambient light for models: ext.dta +0x4C/+0x50/+0x54 (0x1C0A620..).
 
+## Model lights and glows (SPR files)
+
+- `SPR\<model>.SPR`: 20-byte entries per model: position in model space (3 floats), kind (short +0xC), id (short +0xE), colour R, G, B (bytes +0x10..+0x12), intensity (byte +0x13).
+- 0x453460 (called by the object drawer for every drawn object, before the model and also for types that aren't drawn as models) rotates each position like the model (Z, then X, then Y) and adds the object's position. Kind 0 draws sprite `id`; kind 1 draws the sprite in the table at 0x4A418C (8-byte records, short at +2), skipping 0; kind 2 entries are particle emitters, spawned by 0x4535D0 (fx_SpawnParticle with the table 0x4A66F2).
+- The sprite drawer 0x460FB0 (position, rotation, intensity, sprite): skipped beyond 14,000 units on any axis; past depth 0x1B59 the intensity is reduced by the fog table; a camera-facing quad of half size width x scale x 0.5 by height x scale x 0.5 (world units), UVs u0..u0 + width/256, v0..v0 + height/256, page from the sprite table, colour = min(R, intensity), min(G, intensity), min(B, intensity). Polygon flags from the table | 0x41A1: most are 0x10800 (additive ONE/ONE, no z-write), 0x20000 multiplies, 0x1000 / 0x40000 add the sprite to the lens-flare lists (0x11B8B20, 0x11BB9A0).
+- The sprite table: 0x4B71D0, 28-byte records: u0, v0 (floats), width, height (texels, floats; negative flips), scale (float), polygon flags, page. Pages 12 (smokey), 13 (expl), 14 (tpage14), 29 (fire), 30 (fxbase), 31 (polyfont). tools/terrain_viewer/src/sprite_table.h is a copy of it.
+
 ## Frame
 
 0x4219A0 (the frame render, now C): camera set-up (cam_SetView), Direct3D begin/clear, fog colour (0x456D60), sky, the terrain (0x42EE60 lights, 0x40F960, ...), objects, effects (0x46A9D0 and others), shots, particles and sprites, HUD (0x41A000, 0x41B4C0, 0x41B7C0, 0x463C10...), debug text, end. Projection is done in software (cam_WorldToView, 0x401F20; tables from 0x401980) and vertices go to DrawPrimitive already transformed.
@@ -123,6 +130,6 @@ The mode (0/1/2) is probably how transparency is made (none / colour key / addit
 
 - terrain: done
 - objects: done (models, placement, lighting); still to read: the 0x458870 polygon record, the transparency modes, morph blending details
-- the light cones and lamp glows (the SPR files, the point lights at 0x125CAC0); water (the objb_ second passes)
+- the point lights at 0x125CAC0 (model lighting) and the light cones; water (the objb_ second passes)
 - texture loader modes 0/1/2; the second texture set (0x80..) and the 0x10000000 second stage
 - particles, sprites, shots; the HUD layout

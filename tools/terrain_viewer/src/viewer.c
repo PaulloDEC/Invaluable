@@ -8,6 +8,7 @@
 #include "pcx.h"
 #include "terrain.h"
 #include "models.h"
+#include "sprite_table.h"
 
 static const char* VERTEX_SHADER =
     "#version 330 core\n"
@@ -44,6 +45,7 @@ static const char* FRAGMENT_SHADER =
     "uniform float uBrightness;\n"
     "uniform int uFogEnabled;\n"
     "uniform vec3 uFogColor;\n"
+    "uniform int uFogToBlack;\n"
     "uniform int uColorKey;\n"
     "uniform int uShowChrome;\n"
     "uniform vec4 uSolid;\n"
@@ -62,7 +64,7 @@ static const char* FRAGMENT_SHADER =
     "    if (uFogEnabled == 1) {\n"
     "        /* the game's fog table (0x40E930): clear to depth 0x1A00, then linear to full fog at 0x2000 */\n"
     "        float fogFactor = clamp((8192.0 - vViewZ) / (8192.0 - 6656.0), 0.0, 1.0);\n"
-    "        color = mix(uFogColor, color, fogFactor);\n"
+    "        color = mix(uFogToBlack == 1 ? vec3(0.0) : uFogColor, color, fogFactor);\n"
     "    }\n"
     "    FragColor = vec4(color, texel.a);\n"
     "}\n";
@@ -289,6 +291,7 @@ int main(int argc, char** argv) {
     printf("  C             : Toggle Chrome mode\n");
     printf("  B             : Toggle Placement Crosses (green drawn, yellow not drawn by the game, red missing)\n");
     printf("  V             : Show objects the game doesn't draw as models\n");
+    printf("  L             : Toggle model lights/glows (SPR sprites)\n");
     printf("  P             : Info on the model under the crosshair (outlined in yellow)\n");
     printf("  P             : Print Debug Info\n");
     printf("  Esc           : Quit\n\n");
@@ -314,6 +317,8 @@ int main(int argc, char** argv) {
     GLint uBrightness = glGetUniformLocation(program, "uBrightness");
     GLint uFogEnabled = glGetUniformLocation(program, "uFogEnabled");
     GLint uFogColor = glGetUniformLocation(program, "uFogColor");
+    GLint uFogToBlack = glGetUniformLocation(program, "uFogToBlack");
+    int show_glows = 1;
     /* Fog colour: the level's ext.dta, ints at +0x34/+0x38/+0x3C (0x1C0A608.., used by the frame render). */
     float fog_rgb[3] = { 0.18f, 0.22f, 0.18f };
     {
@@ -404,10 +409,10 @@ int main(int argc, char** argv) {
     Placement* places = NULL; size_t p_count = 0;
     uint8_t terrain_map[256][256];
     
-    GLuint vaos[4], vbos[4];
+    GLuint vaos[5], vbos[5];
     size_t cross_count = 0;
-    glGenVertexArrays(4, vaos);
-    glGenBuffers(4, vbos);
+    glGenVertexArrays(5, vaos);
+    glGenBuffers(5, vbos);
     
     load_mesh_to_gpu(level_name, prefix, y_flip, &t_verts, &t_count, terrain_map,
                      &m_verts, &m_count, &places, &p_count, vaos[0], vbos[0], vaos[1], vbos[1]);
@@ -445,6 +450,7 @@ int main(int argc, char** argv) {
                     case SDL_SCANCODE_T: color_key = !color_key; break;
                     case SDL_SCANCODE_C: show_chrome = !show_chrome; break;
                     case SDL_SCANCODE_B: show_crosses = !show_crosses; break;
+                    case SDL_SCANCODE_L: show_glows = !show_glows; printf("Model lights/glows: %s\n", show_glows ? "on" : "off"); break;
                     case SDL_SCANCODE_V:
                         g_show_hidden = !g_show_hidden;
                         printf("Objects the game doesn't draw as models: %s\n", g_show_hidden ? "shown" : "hidden");
@@ -597,6 +603,75 @@ int main(int argc, char** argv) {
         if (show_models && m_count > 0) {
             glBindVertexArray(vaos[1]);
             glDrawArrays(GL_TRIANGLES, 0, (GLsizei)m_count);
+        }
+        /* Lamp glows and lights from the models' SPR files: camera-facing sprites drawn like the
+           game's 0x460FB0 (additive, no depth writes; flag 0x20000 multiplies instead). */
+        if (show_glows && show_models && g_glow_count > 0) {
+            static Vertex *gv = NULL;
+            static size_t gv_cap = 0;
+            float fx = sinf(cam_yaw) * cosf(cam_pitch), fy = sinf(cam_pitch), fz = cosf(cam_yaw) * cosf(cam_pitch);
+            float rx = cosf(cam_yaw), rz = -sinf(cam_yaw);
+            /* up = forward x right */
+            float ux = fy * rz - fz * 0.0f, uy = fz * rx - fx * rz, uz = fx * 0.0f - fy * rx;
+            int pass;
+            if (gv_cap < g_glow_count * 6) {
+                gv_cap = g_glow_count * 6;
+                gv = (Vertex *)realloc(gv, gv_cap * sizeof(Vertex));
+            }
+            glEnable(GL_BLEND);
+            glDepthMask(GL_FALSE);
+            glUniform1i(uFogToBlack, 1);
+            for (pass = 0; pass < 2; pass++) {
+                size_t n = 0, gi;
+                for (gi = 0; gi < g_glow_count; gi++) {
+                    const Glow *g = &g_glows[gi];
+                    const SpriteDef *sd;
+                    float hw, hh, u1, v1, col[3];
+                    int k, c;
+                    if (g->sprite < 0 || g->sprite >= SPRITE_COUNT) continue;
+                    sd = &g_sprites[g->sprite];
+                    if (((sd->flags & 0x20000) != 0) != (pass == 1)) continue;
+                    hw = sd->w * sd->scale * 0.5f;
+                    hh = sd->h * sd->scale * 0.5f;
+                    u1 = sd->u0 + sd->w / 256.0f;
+                    v1 = sd->v0 + sd->h / 256.0f;
+                    for (c = 0; c < 3; c++)
+                        col[c] = (g->rgb[c] < g->intensity ? g->rgb[c] : g->intensity) / 255.0f;
+                    {
+                        /* corners: top-left, top-right, bottom-right, bottom-left (the game's y points down) */
+                        float ox[4] = { -hw, hw, hw, -hw }, oy[4] = { hh, hh, -hh, -hh };
+                        float cu[4] = { sd->u0, u1, u1, sd->u0 }, cv[4] = { sd->v0, sd->v0, v1, v1 };
+                        int idx[6] = { 0, 1, 2, 0, 2, 3 };
+                        for (k = 0; k < 6; k++) {
+                            Vertex *o = &gv[n++];
+                            int q = idx[k];
+                            o->pos[0] = g->pos[0] + ox[q] * rx + oy[q] * ux;
+                            o->pos[1] = g->pos[1] + oy[q] * uy;
+                            o->pos[2] = g->pos[2] + ox[q] * rz + oy[q] * uz;
+                            o->uv[0] = cu[q];
+                            o->uv[1] = cv[q];
+                            o->page = (float)sd->page;
+                            o->color[0] = col[0]; o->color[1] = col[1]; o->color[2] = col[2];
+                            o->flags = 0.0f;
+                        }
+                    }
+                }
+                if (n == 0) continue;
+                if (pass == 0) glBlendFunc(GL_ONE, GL_ONE);
+                else glBlendFunc(GL_ZERO, GL_SRC_COLOR);
+                glBindVertexArray(vaos[4]);
+                glBindBuffer(GL_ARRAY_BUFFER, vbos[4]);
+                glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(n * sizeof(Vertex)), gv, GL_STATIC_DRAW);
+                glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, pos));
+                glEnableVertexAttribArray(1); glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
+                glEnableVertexAttribArray(2); glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, page));
+                glEnableVertexAttribArray(3); glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));
+                glEnableVertexAttribArray(4); glVertexAttribPointer(4, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, flags));
+                glDrawArrays(GL_TRIANGLES, 0, (GLsizei)n);
+            }
+            glUniform1i(uFogToBlack, 0);
+            glDepthMask(GL_TRUE);
+            glDisable(GL_BLEND);
         }
         if (show_crosses && cross_count > 0) {
             glBindVertexArray(vaos[2]);

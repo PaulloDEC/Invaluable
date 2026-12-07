@@ -23,6 +23,17 @@ typedef struct {
     size_t vfirst, vcount; /* its vertices in the model mesh (vcount 0 if not drawn) */
 } Placement;
 
+/* A sprite attached to a placed model through its SPR file (lamp glows, lights). */
+typedef struct {
+    float pos[3];       /* viewer space */
+    int sprite;         /* index into the game's sprite table (sprite_table.h) */
+    float rgb[3];       /* colour 0..255 */
+    float intensity;    /* 0..255: each channel is min(colour, intensity) */
+    int placement;
+} Glow;
+extern Glow *g_glows;
+extern size_t g_glow_count;
+
 /* Loads the models from TMD files and their placements from the level files.
    Transforms all placed models into world-space vertices mapped to the viewer space.
    Allocates arrays for *vertices and *placements (for debugging/drawing).
