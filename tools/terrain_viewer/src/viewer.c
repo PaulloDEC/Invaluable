@@ -611,6 +611,33 @@ int main(int argc, char** argv) {
                                 if (dist > 0.0f && dist < best_t) { best_t = dist; hit_tri = (long)t3; hu = bu; hv = bv; }
                             }
                             selected = -1;
+                            /* the terrain cell under the crosshair, if it is nearer than any model */
+                            {
+                                float tbest = 1e30f, tbu, tbv;
+                                long thit = -1;
+                                size_t q3;
+                                for (q3 = 0; t_verts && q3 + 2 < t_count; q3 += 3) {
+                                    float dd = ray_tri(o, d, t_verts[q3].pos, t_verts[q3 + 1].pos, t_verts[q3 + 2].pos, &tbu, &tbv);
+                                    if (dd > 0.0f && dd < tbest) { tbest = dd; thit = (long)q3; }
+                                }
+                                if (thit >= 0 && tbest < best_t) {
+                                    /* the cell is c3 = (col, row): the smallest x and z of the triangle's corners */
+                                    float mx = 1e30f, mz = 1e30f;
+                                    int k3, col, row, ci;
+                                    for (k3 = 0; k3 < 3; k3++) {
+                                        if (t_verts[thit + k3].pos[0] < mx) mx = t_verts[thit + k3].pos[0];
+                                        if (-t_verts[thit + k3].pos[2] < mz) mz = -t_verts[thit + k3].pos[2];
+                                    }
+                                    col = (int)(mx / 512.0f + 0.5f);
+                                    row = (int)(mz / 512.0f + 0.5f);
+                                    ci = row * 256 + col;
+                                    printf("Crosshair: terrain cell col %d row %d, distance %.0f: til 0x%02X (page %d), flg 0x%02X, efx %d",
+                                           col, row, tbest, g_cellTil[ci], g_cellTil[ci] >> 4, g_cellFlg[ci], g_cellEfx[ci]);
+                                    if (g_cellEfx[ci] >= 32 && g_cellEfx[ci] <= 95) printf(" (bump map %03d)", g_cellEfx[ci] - 32);
+                                    printf("\n");
+                                    break;
+                                }
+                            }
                             if (hit_tri >= 0) {
                                 size_t pi;
                                 const Vertex *tv = &m_verts[hit_tri];

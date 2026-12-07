@@ -18,4 +18,7 @@ typedef struct {
 int load_terrain_mesh(const char* level_folder, const char* prefix, int y_flip,
                       Vertex** vertices, size_t* vertex_count, uint8_t map_out[256][256]);
 
+/* The level's efx/til/flg layers (row * 256 + col), kept for the debug print. */
+extern uint8_t g_cellEfx[65536], g_cellTil[65536], g_cellFlg[65536];
+
 #endif

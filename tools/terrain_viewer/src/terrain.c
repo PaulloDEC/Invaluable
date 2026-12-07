@@ -1,5 +1,7 @@
 #include "terrain.h"
 #include "bdf.h"
+
+uint8_t g_cellEfx[65536], g_cellTil[65536], g_cellFlg[65536];
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -149,6 +151,10 @@ int load_terrain_mesh(const char* folder, const char* prefix, int y_flip,
             if (hist[k2]) printf(" %d:%d", k2, hist[k2]);
         printf("\n");
     }
+    /* copies for the P key */
+    if (efx) memcpy(g_cellEfx, efx, 65536);
+    memcpy(g_cellTil, til, 65536);
+    memcpy(g_cellFlg, flg, 65536);
     free(efx);
     free(map); free(til); free(flg); free(red); free(grn); free(blu);
     return 1;
