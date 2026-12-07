@@ -102,6 +102,12 @@ static const char* FRAGMENT_SHADER =
     "        }\n"
     "    }\n"
     "    vec3 color = (texel.rgb * vColor + vSpec) * uBrightness;\n"
+    "    if (vFlags > 5.5 && vFlags < 6.5 && uShowChrome == 1) {\n"
+    "        /* second stage: chrome.pcx at the turned normal's (x, z), mirrored, x2 */\n"
+    "        vec2 t = mod(vCellUV, 2.0);\n"
+    "        t = vec2(t.x > 1.0 ? 2.0 - t.x : t.x, t.y > 1.0 ? 2.0 - t.y : t.y);\n"
+    "        color = min(color * 2.0 * texture(uTex, vec3(t, 192.0)).rgb, vec3(1.0));\n"
+    "    }\n"
     "    if (uBump == 1 && vFlags > 9.5 && vViewZ < 4320.0) {\n"
     "        /* handlers 32-95 (0x4121D0): bump_n at 0.5, plus lite_n at 0.25 additively, then the\n"
     "           cell's texture x lit colour modulated 2x over that (DESTCOLOR/SRCCOLOR).\n"
@@ -226,6 +232,7 @@ static void load_mesh_to_gpu(const char *folder, const char *prefix, int y_flip,
         glEnableVertexAttribArray(3); glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));
         glEnableVertexAttribArray(4); glVertexAttribPointer(4, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, flags));
         glEnableVertexAttribArray(6); glVertexAttribPointer(6, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, spec));
+        glEnableVertexAttribArray(5); glVertexAttribPointer(5, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv2));
     }
 }
 
@@ -436,7 +443,7 @@ int main(int argc, char** argv) {
     glBindTexture(GL_TEXTURE_2D_ARRAY, texArray);
     /* 0-63: the game's texture slots; 64-127: bumpmaps\\bump_000-063 (the game's texture objects 0x80+);
        128-191: bumpmaps\\lite_000-063 (0xC0+) */
-    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 256, 256, 192, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 256, 256, 193, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL); /* 192: pcx\\chrome.pcx */
     
     const char *slot_files[64] = {0};
     char buf[64][128];
@@ -503,6 +510,17 @@ int main(int argc, char** argv) {
             found++;
         }
         printf("Bump maps loaded: %d of 128\n", found);
+        {
+            size_t csz = 0;
+            uint8_t *cd = res_load("pcx\\chrome.pcx", &csz);
+            int cw = 0, chh = 0;
+            uint32_t *cr = cd ? load_pcx_rgba_mem(cd, csz, &cw, &chh, 0) : NULL;
+            free(cd);
+            if (cr && cw == 256 && chh == 256)
+                glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 192, 256, 256, 1, GL_RGBA, GL_UNSIGNED_BYTE, cr);
+            printf("pcx\\chrome.pcx: %s\n", (cr && cw == 256 && chh == 256) ? "loaded" : "missing or not 256x256");
+            free(cr);
+        }
     }
     glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
 

@@ -465,6 +465,15 @@ int load_models_mesh(const char *level_folder, const char *prefix, int y_flip, i
             fv.uv[1] = tv->uv[1];
             fv.page = tv->page;
             fv.flags = (m->is_chrome && tv->page != 255.0f) ? 1.0f : 0.0f;
+            fv.uv2[0] = fv.uv2[1] = 0.0f;
+            /* Objects whose type has flag 0x20 (type +0x12): every textured triangle on pages
+               16..28 gets a second texture stage (bucket 0x148+, 0x456690): pcx\\chrome.pcx
+               (texture 0x7F) at u = turned normal x, v = turned normal z, mirrored, MODULATE2X. */
+            if ((places[i].typeFlags & 0x20) && tv->page >= 16.0f && tv->page <= 28.0f) {
+                fv.flags = 6.0f;
+                fv.uv2[0] = nx;
+                fv.uv2[1] = nz;
+            }
             
             out_v[out_idx++] = fv;
             /* Chrome (0x445B10/0x445D80): the same triangle again with the envmap (slot 15),
