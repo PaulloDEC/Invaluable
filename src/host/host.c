@@ -12,6 +12,7 @@
  * process releases the reservation and maps the game there. The first one waits and passes on the
  * exit code (so tools that start invaluable.exe and wait for it work as before).
  */
+#include "gfx/ddwrap.h"
 #include <stdio.h>
 #include <string.h>
 #include <wctype.h>
@@ -140,12 +141,34 @@ static HICON WINAPI host_LoadIconA(HINSTANCE inst, LPCSTR name)
 static void WINAPI host_ExitProcess(UINT code)
 {
     test_shutdown();
+    dw_shutdown();
     log_close();
     ExitProcess(code);
 }
 
+/* [gfx] ddlog=1 in invaluable.ini: log every DirectDraw/Direct3D call (src/gfx/ddwrap.c). */
+static int g_ddlog = -1;
+
+static int ddlog_on(void)
+{
+    if (g_ddlog < 0) {
+        char ini[MAX_PATH];
+        snprintf(ini, sizeof ini, "%sinvaluable.ini", g_dir);
+        g_ddlog = (int)GetPrivateProfileIntA("gfx", "ddlog", 0, ini);
+        if (g_ddlog)
+            dw_init(g_dir);
+    }
+    return g_ddlog;
+}
+
 static FARPROC shim(const char *dll, const char *fn)
 {
+    if (!_stricmp(dll, "DDRAW.dll") && ddlog_on()) {
+        if (!strcmp(fn, "DirectDrawCreate"))
+            return (FARPROC)dw_DirectDrawCreate;
+        if (!strcmp(fn, "DirectDrawEnumerateA"))
+            return (FARPROC)dw_DirectDrawEnumerateA;
+    }
     if (!_stricmp(dll, "KERNEL32.dll") && !strcmp(fn, "ExitProcess"))
         return (FARPROC)host_ExitProcess;
     if (!_stricmp(dll, "USER32.dll") && !strcmp(fn, "LoadIconA"))
