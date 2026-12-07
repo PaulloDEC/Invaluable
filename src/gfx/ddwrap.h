@@ -41,6 +41,7 @@ void dw_log_call(DW *self, const char *name, int idx, int nargs, DWORD a0, DWORD
 HRESULT WINAPI dw_DirectDrawCreate(GUID *guid, void **out, void *outer);
 HRESULT WINAPI dw_DirectDrawEnumerateA(void *cb, void *ctx);
 void dw_init(const char *game_dir);
+void dw_set_backend(void *create, void *enumerate); /* wrap ddgl.c instead of ddraw.dll */
 void dw_shutdown(void);
 
 #endif

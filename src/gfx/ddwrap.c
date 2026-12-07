@@ -219,6 +219,17 @@ void dw_log_call(DW *self, const char *name, int idx, int nargs, DWORD a0, DWORD
 typedef HRESULT (WINAPI *DDCREATE)(GUID *, void **, void *);
 typedef HRESULT (WINAPI *DDENUM)(void *, void *);
 
+/* Set when the wrapped objects come from Invaluable's own renderer (ddgl.c), not a ddraw.dll. */
+static DDCREATE g_backCreate;
+static DDENUM g_backEnum;
+
+void dw_set_backend(void *create, void *enumerate)
+{
+    g_backCreate = (DDCREATE)create;
+    g_backEnum = (DDENUM)enumerate;
+    lg("Wrapping Invaluable's OpenGL renderer instead of ddraw.dll");
+}
+
 void dw_init(const char *game_dir)
 {
     char path[MAX_PATH];
@@ -234,7 +245,8 @@ void dw_init(const char *game_dir)
 
 HRESULT WINAPI dw_DirectDrawCreate(GUID *guid, void **out, void *outer)
 {
-    DDCREATE f = g_ddraw ? (DDCREATE)GetProcAddress(g_ddraw, "DirectDrawCreate") : NULL;
+    DDCREATE f = g_backCreate ? g_backCreate
+               : g_ddraw ? (DDCREATE)GetProcAddress(g_ddraw, "DirectDrawCreate") : NULL;
     HRESULT r;
     if (!f)
         return E_FAIL;
@@ -247,7 +259,8 @@ HRESULT WINAPI dw_DirectDrawCreate(GUID *guid, void **out, void *outer)
 
 HRESULT WINAPI dw_DirectDrawEnumerateA(void *cb, void *ctx)
 {
-    DDENUM f = g_ddraw ? (DDENUM)GetProcAddress(g_ddraw, "DirectDrawEnumerateA") : NULL;
+    DDENUM f = g_backEnum ? g_backEnum
+             : g_ddraw ? (DDENUM)GetProcAddress(g_ddraw, "DirectDrawEnumerateA") : NULL;
     lg("DirectDrawEnumerateA");
     return f ? f(cb, ctx) : E_FAIL;
 }

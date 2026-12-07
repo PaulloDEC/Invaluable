@@ -13,6 +13,7 @@
  * exit code (so tools that start invaluable.exe and wait for it work as before).
  */
 #include "gfx/ddwrap.h"
+#include "gfx/ddgl.h"
 #include <stdio.h>
 #include <string.h>
 #include <wctype.h>
@@ -142,32 +143,43 @@ static void WINAPI host_ExitProcess(UINT code)
 {
     test_shutdown();
     dw_shutdown();
+    gl_shutdown();
     log_close();
     ExitProcess(code);
 }
 
-/* [gfx] ddlog=1 in invaluable.ini: log every DirectDraw/Direct3D call (src/gfx/ddwrap.c). */
-static int g_ddlog = -1;
+/* [gfx] renderer=gl in invaluable.ini: DirectDraw and Direct3D are Invaluable's own OpenGL
+ * implementation (src/gfx/ddgl.c) instead of ddraw.dll. [gfx] ddlog=1: log every DirectDraw/Direct3D
+ * call (src/gfx/ddwrap.c), whichever renderer is in use. */
+static int g_ddlog = -1, g_glrend;
 
 static int ddlog_on(void)
 {
     if (g_ddlog < 0) {
-        char ini[MAX_PATH];
+        char ini[MAX_PATH], rend[16];
         snprintf(ini, sizeof ini, "%sinvaluable.ini", g_dir);
         g_ddlog = (int)GetPrivateProfileIntA("gfx", "ddlog", 0, ini);
-        if (g_ddlog)
+        GetPrivateProfileStringA("gfx", "renderer", "ddraw", rend, sizeof rend, ini);
+        g_glrend = !_stricmp(rend, "gl") || !_stricmp(rend, "opengl");
+        if (g_glrend)
+            gl_init(g_dir);
+        if (g_ddlog) {
             dw_init(g_dir);
+            if (g_glrend)
+                dw_set_backend((void *)gl_DirectDrawCreate, (void *)gl_DirectDrawEnumerateA);
+        }
     }
     return g_ddlog;
 }
 
 static FARPROC shim(const char *dll, const char *fn)
 {
-    if (!_stricmp(dll, "DDRAW.dll") && ddlog_on()) {
+    if (!_stricmp(dll, "DDRAW.dll")) {
+        int log = ddlog_on();
         if (!strcmp(fn, "DirectDrawCreate"))
-            return (FARPROC)dw_DirectDrawCreate;
+            return log ? (FARPROC)dw_DirectDrawCreate : g_glrend ? (FARPROC)gl_DirectDrawCreate : NULL;
         if (!strcmp(fn, "DirectDrawEnumerateA"))
-            return (FARPROC)dw_DirectDrawEnumerateA;
+            return log ? (FARPROC)dw_DirectDrawEnumerateA : g_glrend ? (FARPROC)gl_DirectDrawEnumerateA : NULL;
     }
     if (!_stricmp(dll, "KERNEL32.dll") && !strcmp(fn, "ExitProcess"))
         return (FARPROC)host_ExitProcess;
