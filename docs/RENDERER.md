@@ -43,6 +43,15 @@ The map is 256x256 cells of 512 world units (the logic shifts positions right by
 
 TMD (PlayStation) files converted at load to the "D3DM" format (NOTES, stage 10): counts, float vertices and normals, then one record per triangle with type (1 smooth textured, 2 flat textured, 5/6 coloured, 3/4 chrome), UVs and texture page. Pointers in g_modelData (0x1B2F620) and g_modelDataS (0x1B31660, vertices and normals only).
 
+## Objects (0x42EE60: "level lights" in the tracker, actually the object drawer)
+
+- Walks the draw list (pointers at 0x1BC0300, count 0x1C088A0) of objects (0xB0-byte records at 0x1B8AE20): position [0..2], type pointer [3], flags [4]/[5], angles (words at +0x18/+0x1A/+0x1C), model id [8], blend mode from [0x18] (1 -> 0, 2 -> 1, 3 -> 2, otherwise 3; flag [5] bit 3 adds 0x200), light colour [0x20..0x22], second colour [0x23..0x25], hit-flash counter [0x26], shadow size [0x13] (0x41B0C0 draws a blob shadow; 1000+ means "always").
+- Lighting per object: 0x443AA0 sets the model light colour from the object ([4] bit 0x200) or the level ambient (0x1C0A620..); objects with [4] bit 0x80 take it from the terrain under them (0x40E3D0).
+- Objects attached to a parent (type flag [0x68] bit 0x40, parent index in the type's [0x40]) take the parent's position and angles, plus the parent's recoil/bob offsets.
+- Close objects (view depth < 0x487A88) are drawn as models: 0x448900 for morph-animated ones (type [0x38]/[0x39] = the two model ids blended by type [0xF]; flag [4] bit 3), otherwise 0x44D3F0 (one model, scale 1.0). Farther ones (up to 0x487A90) only as their glow colour, faded with depth. Everything is sent as polygons through 0x458E70.
+- 0x458E70 queues polygons by render state; 0x459050 (end of frame) sets the Direct3D states for each bucket and draws them.
+- Other draw lists: shots (0x44C870 over 64 records at 0x11EC040), debris polygons (0x443350, 512 records at 0x125DDA0), the players and their weapons (0x41B7C0), pick-ups (0x455CC0).
+
 ## Frame
 
 0x4219A0 (the frame render, now C): camera set-up (cam_SetView), Direct3D begin/clear, fog colour (0x456D60), sky, the terrain (0x42EE60 lights, 0x40F960, ...), objects, effects (0x46A9D0 and others), shots, particles and sprites, HUD (0x41A000, 0x41B4C0, 0x41B7C0, 0x463C10...), debug text, end. Projection is done in software (cam_WorldToView, 0x401F20; tables from 0x401980) and vertices go to DrawPrimitive already transformed.
