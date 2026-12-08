@@ -1,0 +1,80 @@
+# Options menus: original layout and plans for the port
+
+Paul's notes (December 2026): every entry in the original game's options menus, and points to consider when the menus are recreated with the port's new settings.
+
+```
+OPTIONS
+├── Video Options
+│   ├── Gore (ON/OFF)
+│   ├── Mipmapping (ON/OFF)
+│   ├── Lensflare Effects (ON/OFF)
+│   ├── Corona Effects (ON/OFF)
+│   ├── Red Gamma (% value)
+│   ├── Blue Gamma (% value)
+│   ├── Green Gamma (% value)
+│   ├── Shadows (Disk Style/Projected)
+│   ├── Frame Locking (ON/OFF)
+│   ├── Video Texturing (ON/OFF)
+│   ├── Bumpmapping (ON/OFF)
+│   ├── Detail Level (Low/Med/High)
+│   └── Back
+├── Audio Options
+│   ├── Master Volume (Gradient bar, steps unclear)
+│   ├── Music Volume (Gradient bar, steps unclear)
+│   ├── Sound Effects (ON/OFF)
+│   ├── 3D Sound Effects (ON/OFF)
+│   ├── Speaker Type (Headphones/Mono/Quad/Stereo/Surround)
+│   ├── Speaker Geometry (Increments of 5, from 5 to 180 degrees)
+│   └── Back
+├── Control Options
+│   ├── Player 1 Controls (Leads to a basic button remapping page)
+│   │   ├── Forward (Choice of button input)
+│   │   ├── Backpedal (Choice of button input)
+│   │   ├── Turn Left (Choice of button input)
+│   │   ├── Turn Right (Choice of button input)
+│   │   ├── Fire Weapon (Choice of button input)
+│   │   ├── Strafe (Choice of button input)
+│   │   ├── Fire Grenade (Choice of button input)
+│   │   ├── Switch Weapon (Choice of button input)
+│   │   ├── Sidestep Left (Choice of button input)
+│   │   └── Sidestep Right (Choice of button input)
+│   ├── Player 2 Controls (Leads to a basic button remapping page)
+│   │   ├── Forward (Choice of button input)
+│   │   ├── Backpedal (Choice of button input)
+│   │   ├── Turn Left (Choice of button input)
+│   │   ├── Turn Right (Choice of button input)
+│   │   ├── Fire Weapon (Choice of button input)
+│   │   ├── Strafe (Choice of button input)
+│   │   ├── Fire Grenade (Choice of button input)
+│   │   ├── Switch Weapon (Choice of button input)
+│   │   ├── Sidestep Left (Choice of button input)
+│   │   └── Sidestep Right (Choice of button input)
+│   ├── Setup Controllers
+│   │   ├── Joystick Sensitivity (Low/Med/High)
+│   │   ├── Force Feedback (ON/OFF)
+│   │   ├── Force Feedback Strength (Low/Med/High)
+│   │   └── Mouse Sensitivity (Low/Low-Med/Med/Med-High/High)
+│   ├── Joystick Panel (This just opens up the Windows joystick settings)
+│   └── Back
+└── Back
+```
+
+Observations:
+
+- A new area top-level area will be needed. I suggest renaming the current "Video Options" to "Graphics Options" and calling the new section "Display Options".
+- "Display Options" would be where things like resolution, aspect ratio, fullscreen/windowed, framerate cap, antialiasing, texture filtering, downsampling, internal res multiplier, etc would live.
+- I'm not sure what the existing "Frame Locking" option does, but if it's a framerate cap feature, it will be superseded by our new features and can be removed.
+- The three colour gamma options are greyed out on my system. Not sure if they are needed.
+- The "Joystick Panel" option is not really needed for modern users, who'd almost never need to look at the Windows joystick settings screen.
+- References to "Force Feedback" could be rebranded to "Rumble", which is more familiar to modern users.
+- Some of the audio options are quite unusual, like the "Speaker Geometry" option. We should examine each of those and determine if they are needed in a modern PC world.
+
+Several aspects of the control settings will need a rethink. There's a few groups we'll need our menus to cater to (once we've got the modern twin-stick controls feature working):
+
+	1) Keyboard only
+	2) Mouse and keyboard (original control scheme)
+	3) Mouse and keyboard (modern twin-stick controls)
+	4) Controller (original control scheme)
+	5) Controller (modern twin-stick controls)
+
+Controls are currently handled in two areas; the rebinding pages ("Player 1 Controls" and "Player 2 Controls") and the "Setup Controllers" page. The latter only has a few entries at present, which is good as that gives us room to add new entries if necessary. The rebinding pages only offer straightforward "assign this key to this action" functionality, and we'll have to consider how those pages will present when the player wants to use modern twin-stick controls. Will that be enabled with a toggle in the "Setup Controllers" page? If it is enabled, how will rebinding work? We'll need to consider these things.
