@@ -1021,11 +1021,19 @@ HRESULT __stdcall G_DirectDraw4_CreatePalette(void *self, DWORD flags, DWORD ent
 typedef HRESULT (WINAPI *MODECB)(DWORD *desc, void *ctx);
 static HRESULT enum_modes(DWORD cb, DWORD ctx, DWORD size)
 {
-    static const int modes[][2] = { { 512, 384 }, { 640, 480 }, { 800, 600 }, { 1024, 768 } };
+    /* any size works (the canvas is made to fit): offer the usual ones and the desktop's */
+    static int modes[][2] = { { 512, 384 }, { 640, 480 }, { 800, 600 }, { 1024, 768 }, { 1280, 720 },
+                              { 1280, 800 }, { 1280, 960 }, { 1280, 1024 }, { 1366, 768 }, { 1440, 900 },
+                              { 1600, 900 }, { 1600, 1200 }, { 1680, 1050 }, { 1920, 1080 }, { 1920, 1200 },
+                              { 2560, 1080 }, { 2560, 1440 }, { 2560, 1600 }, { 3440, 1440 }, { 3840, 1600 },
+                              { 3840, 2160 }, { 0, 0 } };
+    const int nmodes = (int)(sizeof modes / sizeof modes[0]);
     DWORD d[0x7C / 4];
     int i, bpp;
+    modes[nmodes - 1][0] = GetSystemMetrics(SM_CXSCREEN);
+    modes[nmodes - 1][1] = GetSystemMetrics(SM_CYSCREEN);
     for (bpp = 16; bpp <= 32; bpp += 16)
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < nmodes; i++) {
             memset(d, 0, sizeof d);
             d[0] = size;
             d[1] = 0x1000 | 0x8 | 0x6;
