@@ -138,6 +138,8 @@ static int g_aniso = 16;
 static int g_vsync = 1;
 static int g_fpslimit = 60;    /* the game's menus and videos count frames */
 static int g_stretch = 0;      /* 0 keep the aspect ratio, 1 fill the window */
+static int g_keep2d = 1;       /* 2D-only screens (menus, videos) shown 4:3, not stretched */
+static int g_zdrawn;           /* depth-tested 3D (the world) drawn since the last present */
 static int g_smooth2d = 1;     /* 640x480 screens scaled up: 0 sharp pixels, 1 smoothed */
 
 /* ---- objects ------------------------------------------------------------------------------ */
@@ -597,11 +599,19 @@ static void present(void)
         return;
     vw = ww;
     vh = wh;
-    if (!g_stretch) {
-        if ((double)ww / wh > (double)g_modeW / g_modeH)
-            vw = (int)((double)wh * g_modeW / g_modeH + 0.5);
-        else
-            vh = (int)((double)ww * g_modeH / g_modeW + 0.5);
+    {
+        /* The game lays its 2D out on a 640x480 grid stretched to the display mode. A frame with no
+         * 3D world in it (menus, videos, loading screens) is shown at 4:3, which undoes the stretch. */
+        double aspect = (double)g_modeW / g_modeH;
+        if (g_keep2d && !g_zdrawn)
+            aspect = 4.0 / 3.0;
+        g_zdrawn = 0;
+        if (!g_stretch || aspect < (double)g_modeW / g_modeH) {
+            if ((double)ww / wh > aspect)
+                vw = (int)(wh * aspect + 0.5);
+            else
+                vh = (int)(ww / aspect + 0.5);
+        }
     }
     vx = (ww - vw) / 2;
     vy = (wh - vh) / 2;
@@ -860,6 +870,8 @@ static void flush(void)
     glEnableVertexAttribArray(4);
     glVertexAttribPointer(4, 2, GL_FLOAT, GL_FALSE, sizeof(GV), (void *)32);
     glDrawArrays(GL_TRIANGLES, 0, g_nbatch);
+    if (g_rs[7])
+        g_zdrawn = 1;
     g_nbatch = 0;
 }
 
@@ -1863,6 +1875,7 @@ void gl_init(const char *game_dir)
     g_fpslimit = (int)GetPrivateProfileIntA("gfx", "fps_limit", 60, ini);
     g_stretch = (int)GetPrivateProfileIntA("gfx", "stretch", 0, ini);
     g_smooth2d = (int)GetPrivateProfileIntA("gfx", "smooth_2d", 1, ini);
+    g_keep2d = (int)GetPrivateProfileIntA("gfx", "keep_2d_aspect", 1, ini);
     log_printf("gl: OpenGL renderer: scale %d, msaa %d, filter %d, vsync %d, fps limit %d", g_scale, g_msaa,
                g_filter, g_vsync, g_fpslimit);
 }
