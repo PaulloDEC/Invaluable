@@ -131,7 +131,7 @@ typedef BOOL (WINAPI *PFN_wglSwapIntervalEXT)(int);
 
 /* ---- settings ([gfx] in invaluable.ini) --------------------------------------------------- */
 
-static int g_scale = 2;        /* canvas = display mode x scale */
+static int g_scale = 1;        /* canvas = display mode x scale */
 static int g_msaa = 0;         /* 0, 2, 4, 8 */
 static int g_filter = 0;       /* 0 as the game asks, 1 nearest, 2 linear (trilinear), 3 anisotropic */
 static int g_aniso = 16;
@@ -1809,7 +1809,7 @@ void gl_init(const char *game_dir)
 {
     char ini[MAX_PATH];
     snprintf(ini, sizeof ini, "%sinvaluable.ini", game_dir);
-    g_scale = (int)GetPrivateProfileIntA("gfx", "scale", 2, ini);
+    g_scale = (int)GetPrivateProfileIntA("gfx", "scale", 1, ini);
     if (g_scale < 1) g_scale = 1;
     if (g_scale > 8) g_scale = 8;
     g_msaa = (int)GetPrivateProfileIntA("gfx", "msaa", 0, ini);

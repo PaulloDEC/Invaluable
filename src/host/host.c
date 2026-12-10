@@ -178,8 +178,59 @@ static int ddlog_on(void)
     return g_ddlog;
 }
 
+/* The game's display resolution. The original reads it from the registry
+ * (HKLM\Software\Rage\Expendable\Options, ResolutionX/ResolutionY, written by its setup program;
+ * 0x42E3C0 -> 0x4A19BC/0x4A19C0, defaults 640x480) and draws its 3D straight at that size and aspect
+ * ratio. With the OpenGL renderer Invaluable chooses it instead ([gfx] resolution): by default the
+ * screen's size (fullscreen) or the window's ([window] windowed=1), so the picture is sharp and fills
+ * a widescreen display. */
+static int g_resW, g_resH; /* 0: leave it to the registry */
+
+static void choose_resolution(void)
+{
+    char ini[MAX_PATH], v[32];
+    int w = 0, h = 0;
+    snprintf(ini, sizeof ini, "%sinvaluable.ini", g_dir);
+    GetPrivateProfileStringA("gfx", "resolution", "auto", v, sizeof v, ini);
+    if (!_stricmp(v, "registry"))
+        return;
+    if (sscanf(v, "%dx%d", &w, &h) != 2 || w < 320 || h < 200) {
+        if (GetPrivateProfileIntA("window", "windowed", 0, ini)) {
+            w = (int)GetPrivateProfileIntA("window", "width", 1280, ini);
+            h = (int)GetPrivateProfileIntA("window", "height", 720, ini);
+        } else {
+            w = GetSystemMetrics(SM_CXSCREEN);
+            h = GetSystemMetrics(SM_CYSCREEN);
+        }
+    }
+    g_resW = w;
+    g_resH = h;
+    *(volatile int *)0x4A19BC = w; /* used when the registry has no settings */
+    *(volatile int *)0x4A19C0 = h;
+}
+
+static LONG WINAPI host_RegQueryValueExA(HKEY key, LPCSTR name, LPDWORD res, LPDWORD type, LPBYTE data, LPDWORD size)
+{
+    LONG r = RegQueryValueExA(key, name, res, type, data, size);
+    if (g_resW && name && data && size && *size >= 4) {
+        if (!_stricmp(name, "ResolutionX")) {
+            *(DWORD *)data = (DWORD)g_resW;
+            r = ERROR_SUCCESS;
+        } else if (!_stricmp(name, "ResolutionY")) {
+            *(DWORD *)data = (DWORD)g_resH;
+            r = ERROR_SUCCESS;
+        }
+    }
+    return r;
+}
+
 static FARPROC shim(const char *dll, const char *fn)
 {
+    if (!_stricmp(dll, "ADVAPI32.dll") && !strcmp(fn, "RegQueryValueExA")) {
+        ddlog_on();
+        if (g_glrend)
+            return (FARPROC)host_RegQueryValueExA;
+    }
     if (!_stricmp(dll, "DDRAW.dll")) {
         int log = ddlog_on();
         if (!strcmp(fn, "DirectDrawCreate"))
@@ -328,6 +379,11 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     map_game();
     inv_startup(inst); /* log, ini, patches, hooks, test mode: as the DLL */
     log_printf("host: go_start.exe mapped at 0x400000 by invaluable.exe; starting the game");
+    if (g_glrend) {
+        choose_resolution();
+        if (g_resW)
+            log_printf("host: display resolution %dx%d ([gfx] resolution)", g_resW, g_resH);
+    }
     {
         int k;
         char mp[MAX_PATH];
