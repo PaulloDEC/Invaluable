@@ -380,6 +380,11 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     inv_startup(inst); /* log, ini, patches, hooks, test mode: as the DLL */
     log_printf("host: go_start.exe mapped at 0x400000 by invaluable.exe; starting the game");
     if (g_glrend) {
+        /* the menus' 640x480 screen: drawn by the OpenGL renderer (see gl_menu_present) */
+        BYTE *at = (BYTE *)0x424EC0;
+        at[0] = 0xE9;
+        *(DWORD *)(at + 1) = (DWORD)((UINT_PTR)gl_menu_present - (UINT_PTR)(at + 5));
+        FlushInstructionCache(GetCurrentProcess(), at, 5);
         choose_resolution();
         if (g_resW)
             log_printf("host: display resolution %dx%d ([gfx] resolution)", g_resW, g_resH);

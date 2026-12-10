@@ -138,7 +138,7 @@ static int g_aniso = 16;
 static int g_vsync = 1;
 static int g_fpslimit = 60;    /* the game's menus and videos count frames */
 static int g_stretch = 0;      /* 0 keep the aspect ratio, 1 fill the window */
-static int g_smooth2d = 0;     /* 2D screens: 0 sharp pixels, 1 smoothed */
+static int g_smooth2d = 1;     /* 640x480 screens scaled up: 0 sharp pixels, 1 smoothed */
 
 /* ---- objects ------------------------------------------------------------------------------ */
 
@@ -347,6 +347,7 @@ static const char *k_fs2 =
     "out vec4 oColor;\n"
     "void main() {\n"
     "    if (uLayer == 0) { oColor = texture(uTex, vUV); return; }\n"
+    "    if (uLayer == 2) { oColor = texture(uTex, vec2(vUV.x, 1.0 - vUV.y)); return; }\n"
     "    uint p = texture(uLayerTex, vec2(vUV.x, 1.0 - vUV.y)).r;\n"
     "    if (uMarker >= 0 && int(p) == uMarker) discard;\n"
     "    oColor = vec4(float((p >> 11) & 31u) / 31.0, float((p >> 5) & 63u) / 63.0, float(p & 31u) / 31.0, 1.0);\n"
@@ -507,6 +508,49 @@ static void bind_canvas(void)
 {
     glBindFramebuffer(GL_FRAMEBUFFER, g_msaa > 1 ? g_msFbo : g_canvasFbo);
     glViewport(0, 0, g_canvasW, g_canvasH);
+}
+
+/* The menus' 640x480 screen (0x424EC0, replaced in invaluable.exe by gl_menu_present). The
+ * original stretches the game's 640x480 software screen (0x536A80, the game's 16-bit format) into the
+ * back buffer through per-column tables (0x424D90: 0x1D0C740, 0x1C70B80) that only have room for
+ * screens up to about 2,500 pixels wide, so wider ones crashed. Here it becomes a texture stretched
+ * over the whole picture by the graphics card, as the original stretched it. */
+void __cdecl gl_menu_present(void)
+{
+    static DWORD rgba[640 * 480];
+    static GLuint tex;
+    const WORD *src = *(const WORD *const *)0x536A80;
+    const WORD *conv = (const WORD *)0x1EE5CC0; /* game format -> the display's RGB565 */
+    int i;
+    *(volatile DWORD *)0x532108 = 1; /* as 0x424D90 (the tables are "built") */
+    if (!g_glok || !src)
+        return;
+    flush();
+    for (i = 0; i < 640 * 480; i++) {
+        WORD p = conv[src[i]];
+        rgba[i] = ((DWORD)((p >> 11) * 255 / 31)) | ((DWORD)(((p >> 5) & 63) * 255 / 63) << 8) |
+                  ((DWORD)((p & 31) * 255 / 31) << 16) | 0xFF000000u;
+    }
+    if (!tex)
+        glGenTextures(1, &tex);
+    bind_canvas();
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_BLEND);
+    glDisable(GL_SCISSOR_TEST);
+    glUseProgram(g_prog2d);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 640, 480, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, g_smooth2d ? GL_LINEAR : GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, g_smooth2d ? GL_LINEAR : GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glUniform1i(u2_layer, 2); /* a top-row-first RGBA texture */
+    glBindVertexArray(g_vao);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glDepthMask(GL_TRUE);
+    glEnable(GL_DEPTH_TEST);
 }
 
 /* Draws the pixels of the layer that the game changed into the canvas. */
@@ -1818,7 +1862,7 @@ void gl_init(const char *game_dir)
     g_vsync = (int)GetPrivateProfileIntA("gfx", "vsync", 1, ini);
     g_fpslimit = (int)GetPrivateProfileIntA("gfx", "fps_limit", 60, ini);
     g_stretch = (int)GetPrivateProfileIntA("gfx", "stretch", 0, ini);
-    g_smooth2d = (int)GetPrivateProfileIntA("gfx", "smooth_2d", 0, ini);
+    g_smooth2d = (int)GetPrivateProfileIntA("gfx", "smooth_2d", 1, ini);
     log_printf("gl: OpenGL renderer: scale %d, msaa %d, filter %d, vsync %d, fps limit %d", g_scale, g_msaa,
                g_filter, g_vsync, g_fpslimit);
 }
