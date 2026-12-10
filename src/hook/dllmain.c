@@ -180,10 +180,12 @@ static HWND WINAPI win_CreateWindowExA(DWORD exStyle, LPCSTR cls, LPCSTR name, D
     style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE;
     {
         /* invaluable.exe's OpenGL renderer fits the picture to any window size: let it be resized */
+#ifdef INV_HOST
         char rend[16];
-        GetPrivateProfileStringA("gfx", "renderer", "ddraw", rend, sizeof rend, g_ini);
+        GetPrivateProfileStringA("gfx", "renderer", "gl", rend, sizeof rend, g_ini);
         if (!_stricmp(rend, "gl") || !_stricmp(rend, "opengl"))
             style |= WS_THICKFRAME | WS_MAXIMIZEBOX;
+#endif
     }
     r.right = g_winW;
     r.bottom = g_winH;

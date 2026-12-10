@@ -297,6 +297,11 @@ void in_attach_window(HWND hwnd)
         log_printf("input: SDL could not use the game's window: %s", SDL_GetError());
         return;
     }
+    /* The game draws no pointer of its own and the original (fullscreen DirectDraw) showed none:
+     * hide it over the picture. SDL handles WM_SETCURSOR for the inside of the window; with no class
+     * cursor the game's DefWindowProc doesn't put the arrow back. The borders keep their cursors. */
+    SetClassLongPtrA(hwnd, GCLP_HCURSOR, 0);
+    SDL_HideCursor();
     style = GetWindowLongA(hwnd, GWL_STYLE);
     g_full = (style & WS_POPUP) != 0;
     if (g_glrend && !g_full)
@@ -308,7 +313,7 @@ void in_init(const char *game_dir)
 {
     char ini[MAX_PATH], rend[16];
     snprintf(ini, sizeof ini, "%sinvaluable.ini", game_dir);
-    GetPrivateProfileStringA("gfx", "renderer", "ddraw", rend, sizeof rend, ini);
+    GetPrivateProfileStringA("gfx", "renderer", "gl", rend, sizeof rend, ini);
     g_wanted = 1;
     g_glrend = !_stricmp(rend, "gl") || !_stricmp(rend, "opengl");
     g_winW = (int)GetPrivateProfileIntA("window", "width", 1280, ini);

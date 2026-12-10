@@ -161,11 +161,11 @@ static int ddlog_on(void)
         char ini[MAX_PATH], rend[16];
         snprintf(ini, sizeof ini, "%sinvaluable.ini", g_dir);
         g_ddlog = (int)GetPrivateProfileIntA("gfx", "ddlog", 0, ini);
-        GetPrivateProfileStringA("gfx", "renderer", "ddraw", rend, sizeof rend, ini);
+        GetPrivateProfileStringA("gfx", "renderer", "gl", rend, sizeof rend, ini);
         g_glrend = !_stricmp(rend, "gl") || !_stricmp(rend, "opengl");
         if (g_glrend)
             gl_init(g_dir);
-        GetPrivateProfileStringA("input", "backend", "dinput", rend, sizeof rend, ini);
+        GetPrivateProfileStringA("input", "backend", "sdl", rend, sizeof rend, ini);
         g_sdlinput = !_stricmp(rend, "sdl");
         if (g_sdlinput)
             in_init(g_dir);
@@ -316,7 +316,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     {
         char ini[MAX_PATH], rend[16];
         snprintf(ini, sizeof ini, "%sinvaluable.ini", g_dir);
-        GetPrivateProfileStringA("gfx", "renderer", "ddraw", rend, sizeof rend, ini);
+        GetPrivateProfileStringA("gfx", "renderer", "gl", rend, sizeof rend, ini);
         if ((!_stricmp(rend, "gl") || !_stricmp(rend, "opengl")) && GetPrivateProfileIntA("gfx", "hidpi", 1, ini)) {
             typedef BOOL (WINAPI *SETDPI)(HANDLE);
             SETDPI f = (SETDPI)GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDpiAwarenessContext");
