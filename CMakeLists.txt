@@ -37,7 +37,24 @@ set(INV_COMMON_SOURCES
     src/game/game_b15.c
     src/game/game_m2.c
     src/game/game_m2b.c
+    src/input/menu_press.c
 )
+
+# SDL3 (static), for invaluable.exe's input and window (port milestone 3). Built with the same
+# static C runtime as Invaluable, and without the parts not used.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+include(FetchContent)
+FetchContent_Declare(SDL3 GIT_REPOSITORY https://github.com/libsdl-org/SDL.git GIT_TAG release-3.2.10)
+set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+set(SDL_STATIC ON CACHE BOOL "" FORCE)
+set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(SDL_AUDIO OFF CACHE BOOL "" FORCE)
+set(SDL_GPU OFF CACHE BOOL "" FORCE)
+set(SDL_RENDER OFF CACHE BOOL "" FORCE)
+set(SDL_CAMERA OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(SDL3)
 
 add_library(invaluable SHARED src/hook/smack_proxy.c ${INV_COMMON_SOURCES})
 
@@ -70,9 +87,9 @@ endif()
 # with the same patches and hooks linked in. Linked well away from the game's range, at a fixed
 # address, so that range stays free.
 add_executable(invaluable_host WIN32 src/host/host.c src/gfx/ddwrap.c src/gfx/ddwrap_gen.c
-    src/gfx/ddgl.c src/gfx/ddgl_gen.c ${INV_COMMON_SOURCES})
+    src/gfx/ddgl.c src/gfx/ddgl_gen.c src/input/dinput_sdl.c ${INV_COMMON_SOURCES})
 target_include_directories(invaluable_host PRIVATE src src/game)
-target_link_libraries(invaluable_host PRIVATE winmm opengl32 gdi32)
+target_link_libraries(invaluable_host PRIVATE winmm opengl32 gdi32 SDL3::SDL3-static)
 target_compile_definitions(invaluable_host PRIVATE INV_BUILD_ID="${INV_BUILD_ID}" INV_HOST=1)
 set_target_properties(invaluable_host PROPERTIES OUTPUT_NAME "invaluable")
 if(MSVC)

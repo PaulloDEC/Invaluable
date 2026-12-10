@@ -1,0 +1,717 @@
+/* Invaluable - DirectInput (the parts the game uses) on top of SDL3 (see dinput_sdl.h).
+ *
+ * What the game does with DirectInput (go_start.exe):
+ *  - keyboard (DirectInput 3, 0x42E4C0): buffered; GetDeviceData once per message pump
+ *    (0x42EAE0) turns the events into a key table (0x1C0BA60, last event wins)
+ *  - mouse (DirectInput 5, 0x4537F0): GetDeviceState, a DIMOUSESTATE of movement and buttons
+ *  - joysticks (DirectInput 5, 0x42E630): every attached one, up to 9, as IDirectInputDevice2;
+ *    Poll + GetDeviceState (DIJOYSTATE) when a control bound to a joystick is read (0x42EA10).
+ *    Bindable: X/Y directions, rotation-Z directions, 32 buttons.
+ *  - force feedback (0x40DB20): a joystick enumerated with DIEDFL_FORCEFEEDBACK. None is offered
+ *    here (rumble through SDL can come later).
+ * The menus read the keyboard from window messages (0x441400 keeps a table of virtual keys at
+ * 0x1297920), not from DirectInput; SDL passes those messages on unchanged.
+ *
+ * Game controllers: SDL's gamepad API (any controller SDL knows, the Steam Deck's included)
+ * appears as two joysticks, always present so a controller can be plugged in at any time:
+ *   left stick = X/Y (the D-pad too), right stick = rotation Z (and RX/RY), triggers = Z,
+ *   buttons 1-16 = A B X Y, LB RB, Back Start, L3 R3, LT RT, D-pad up down left right.
+ * In the menus a controller also works without any binding: D-pad/left stick up and down move,
+ * D-pad left/right change values, A selects, B goes back. Start is Escape everywhere. */
+#include <stdio.h>
+#include <string.h>
+#include <SDL3/SDL.h>
+#include "dinput_sdl.h"
+#include "menu_press.h"
+#include "../hook/log.h"
+
+#define DI_OK 0
+#define DIERR_DEVICENOTREG ((HRESULT)0x80040154)
+#define DIERR_UNSUPPORTED ((HRESULT)0x80004001)
+#define DIERR_INVALIDPARAM ((HRESULT)0x80070057)
+#define DIERR_NOTBUFFERED ((HRESULT)0x80040207)
+
+#define VKEYS ((volatile BYTE *)0x1297920)  /* the game's table of virtual keys (window messages) */
+#define P1_UP (*(volatile int *)0x49B768)   /* player 1's bound controls (DirectInput key codes) */
+#define P1_DOWN (*(volatile int *)0x49B76C)
+
+/* ---- settings ---------------------------------------------------------------------------- */
+
+static int g_glrend;            /* the OpenGL renderer is in use: Invaluable may change the window */
+static int g_winW = 1280, g_winH = 720;
+static int g_logged;
+
+static void once(const char *what)
+{
+    if (g_logged < 40) {
+        g_logged++;
+        log_printf("input: %s", what);
+    }
+}
+
+/* ---- SDL ------------------------------------------------------------------------------------ */
+
+static int g_wanted;            /* [input] backend=sdl */
+static int g_sdl;               /* SDL started */
+static void in_start(void);
+static SDL_Window *g_win;
+static HWND g_hwnd;
+static int g_full;              /* the window covers the screen */
+
+#define NPADS 2
+static SDL_Gamepad *g_pad[NPADS];
+
+/* keyboard events for the game's buffered keyboard */
+typedef struct { DWORD ofs, data, time, seq; } DIOBJDATA;
+static DIOBJDATA g_kq[256];
+static int g_kqHead, g_kqCount;
+static DWORD g_kseq;
+static BYTE g_keys[256];         /* DirectInput key state */
+
+static float g_mx, g_my, g_mz;   /* mouse movement since the game last read it */
+static BYTE g_mbtn[4];
+
+/* menu buttons on a controller: what the game's virtual-key table got from them */
+static int g_padVk[256];
+
+static void key_event(int dik, int down)
+{
+    DIOBJDATA *e;
+    if (dik <= 0 || dik > 255)
+        return;
+    g_keys[dik] = down ? 0x80 : 0;
+    if (g_kqCount == 256) { /* full: drop the oldest */
+        g_kqHead = (g_kqHead + 1) & 255;
+        g_kqCount--;
+    }
+    e = &g_kq[(g_kqHead + g_kqCount) & 255];
+    e->ofs = (DWORD)dik;
+    e->data = down ? 0x80 : 0;
+    e->time = GetTickCount();
+    e->seq = ++g_kseq;
+    g_kqCount++;
+}
+
+static int sdl_to_dik(SDL_Scancode s)
+{
+    static const BYTE letters[26] = { 0x1E, 0x30, 0x2E, 0x20, 0x12, 0x21, 0x22, 0x23, 0x17, 0x24, 0x25, 0x26, 0x32,
+                                      0x31, 0x18, 0x19, 0x10, 0x13, 0x1F, 0x14, 0x16, 0x2F, 0x11, 0x2D, 0x15, 0x2C };
+    static const BYTE from40[] = { /* SDL_SCANCODE_RETURN (40) .. SDL_SCANCODE_APPLICATION (101) */
+        0x1C, 0x01, 0x0E, 0x0F, 0x39, 0x0C, 0x0D, 0x1A, 0x1B, 0x2B, 0x2B, 0x27, 0x28, 0x29, 0x33, 0x34, 0x35, 0x3A,
+        0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0x58,             /* F1-F12 */
+        0xB7, 0x46, 0xC5, 0xD2, 0xC7, 0xC9, 0xD3, 0xCF, 0xD1, 0xCD, 0xCB, 0xD0, 0xC8,       /* .. up */
+        0x45, 0xB5, 0x37, 0x4A, 0x4E, 0x9C, 0x4F, 0x50, 0x51, 0x4B, 0x4C, 0x4D, 0x47, 0x48, 0x49, 0x52, 0x53,
+        0x56, 0xDD };
+    static const BYTE mods[8] = { 0x1D, 0x2A, 0x38, 0xDB, 0x9D, 0x36, 0xB8, 0xDC }; /* 224.. */
+    if (s >= SDL_SCANCODE_A && s <= SDL_SCANCODE_Z)
+        return letters[s - SDL_SCANCODE_A];
+    if (s >= SDL_SCANCODE_1 && s <= SDL_SCANCODE_9)
+        return 2 + (s - SDL_SCANCODE_1);
+    if (s == SDL_SCANCODE_0)
+        return 0x0B;
+    if (s >= SDL_SCANCODE_RETURN && s < SDL_SCANCODE_RETURN + (int)sizeof from40)
+        return from40[s - SDL_SCANCODE_RETURN];
+    if (s >= SDL_SCANCODE_LCTRL && s <= SDL_SCANCODE_RGUI)
+        return mods[s - SDL_SCANCODE_LCTRL];
+    return 0;
+}
+
+static void toggle_fullscreen(void)
+{
+    if (!g_win || !g_glrend)
+        return;
+    if (g_full) {
+        SDL_SetWindowFullscreen(g_win, false);
+        SDL_SetWindowBordered(g_win, true);
+        SDL_SetWindowResizable(g_win, true);
+        SDL_SetWindowSize(g_win, g_winW, g_winH);
+        SDL_SetWindowPosition(g_win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+        g_full = 0;
+    } else {
+        SDL_SetWindowFullscreen(g_win, true);
+        g_full = 1;
+    }
+    log_printf("input: %s", g_full ? "fullscreen" : "windowed");
+}
+
+static int pad_slot(SDL_JoystickID id)
+{
+    int i;
+    for (i = 0; i < NPADS; i++)
+        if (g_pad[i] && SDL_GetGamepadID(g_pad[i]) == id)
+            return i;
+    return -1;
+}
+
+static void pad_added(SDL_JoystickID id)
+{
+    int i;
+    if (pad_slot(id) >= 0)
+        return;
+    for (i = 0; i < NPADS; i++)
+        if (!g_pad[i]) {
+            g_pad[i] = SDL_OpenGamepad(id);
+            if (g_pad[i])
+                log_printf("input: controller %d: %s", i + 1, SDL_GetGamepadName(g_pad[i]));
+            return;
+        }
+}
+
+/* A controller's menu buttons, written into the game's virtual-key table while a menu shows. */
+static void pad_vk(int vk, int down)
+{
+    if (down && !g_padVk[vk]) {
+        VKEYS[vk] = (BYTE)vk;
+        g_padVk[vk] = 1;
+    } else if (!down && g_padVk[vk]) {
+        VKEYS[vk] = 0;
+        g_padVk[vk] = 0;
+    }
+}
+
+static void pad_menu(void)
+{
+    static int prevUp, prevDown;
+    int up = 0, down = 0, left = 0, right = 0, a = 0, b = 0, start = 0, i;
+    int menu = inv_menu_showing();
+    for (i = 0; i < NPADS; i++) {
+        SDL_Gamepad *p = g_pad[i];
+        Sint16 y, x;
+        if (!p)
+            continue;
+        y = SDL_GetGamepadAxis(p, SDL_GAMEPAD_AXIS_LEFTY);
+        x = SDL_GetGamepadAxis(p, SDL_GAMEPAD_AXIS_LEFTX);
+        up |= SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_DPAD_UP) || y < -20000;
+        down |= SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_DPAD_DOWN) || y > 20000;
+        left |= SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_DPAD_LEFT) || x < -20000;
+        right |= SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || x > 20000;
+        a |= SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_SOUTH);
+        b |= SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_EAST);
+        start |= SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_START);
+    }
+    if (up && !prevUp)
+        inv_menu_press(MENU_UP);
+    if (down && !prevDown)
+        inv_menu_press(MENU_DOWN);
+    prevUp = up;
+    prevDown = down;
+    pad_vk(VK_LEFT, menu && left);
+    pad_vk(VK_RIGHT, menu && right);
+    pad_vk(VK_RETURN, menu && a);
+    pad_vk(VK_ESCAPE, (menu && b) || start);
+    {
+        static int prevStart;
+        if (start != prevStart)
+            key_event(0x01, start); /* Escape for the DirectInput keyboard too */
+        prevStart = start;
+    }
+}
+
+void in_update(void)
+{
+    SDL_Event e;
+    static Uint64 last;
+    Uint64 now;
+    if (!g_sdl)
+        return;
+    now = SDL_GetTicksNS();
+    if (now - last >= 2000000) { /* the game reads input many times a frame: poll controllers every 2 ms */
+        SDL_UpdateGamepads();
+        last = now;
+    }
+    while (SDL_PeepEvents(&e, 1, SDL_GETEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) > 0) {
+        switch (e.type) {
+        case SDL_EVENT_KEY_DOWN:
+        case SDL_EVENT_KEY_UP: {
+            int down = e.type == SDL_EVENT_KEY_DOWN, dik;
+            if (down && !e.key.repeat && (e.key.mod & SDL_KMOD_ALT) &&
+                (e.key.scancode == SDL_SCANCODE_RETURN || e.key.scancode == SDL_SCANCODE_KP_ENTER)) {
+                toggle_fullscreen();
+                break;
+            }
+            if (down && !e.key.repeat && e.key.scancode == SDL_SCANCODE_F11) {
+                toggle_fullscreen();
+                break;
+            }
+            if (e.key.repeat)
+                break;
+            dik = sdl_to_dik(e.key.scancode);
+            key_event(dik, down);
+            if (down) {
+                if (e.key.scancode == SDL_SCANCODE_UP || dik == P1_UP)
+                    inv_menu_press(MENU_UP);
+                if (e.key.scancode == SDL_SCANCODE_DOWN || dik == P1_DOWN)
+                    inv_menu_press(MENU_DOWN);
+            }
+            break;
+        }
+        case SDL_EVENT_MOUSE_MOTION:
+            g_mx += e.motion.xrel;
+            g_my += e.motion.yrel;
+            break;
+        case SDL_EVENT_MOUSE_WHEEL:
+            g_mz += e.wheel.y * 120.0f;
+            break;
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP: {
+            static const int map[6] = { -1, 0, 2, 1, 3, -1 }; /* SDL left middle right x1 -> DI 0 2 1 3 */
+            if (e.button.button < 6 && map[e.button.button] >= 0)
+                g_mbtn[map[e.button.button]] = e.button.down ? 0x80 : 0;
+            break;
+        }
+        case SDL_EVENT_GAMEPAD_ADDED:
+            pad_added(e.gdevice.which);
+            break;
+        case SDL_EVENT_GAMEPAD_REMOVED: {
+            int i = pad_slot(e.gdevice.which);
+            if (i >= 0) {
+                SDL_CloseGamepad(g_pad[i]);
+                g_pad[i] = NULL;
+                log_printf("input: controller %d removed", i + 1);
+            }
+            break;
+        }
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            memset(g_mbtn, 0, sizeof g_mbtn);
+            break;
+        default:
+            break;
+        }
+    }
+    pad_menu();
+}
+
+void in_attach_window(HWND hwnd)
+{
+    SDL_PropertiesID props;
+    LONG style;
+    in_start();
+    if (!g_sdl || g_win || !hwnd)
+        return;
+    g_hwnd = hwnd;
+    props = SDL_CreateProperties();
+    SDL_SetPointerProperty(props, SDL_PROP_WINDOW_CREATE_WIN32_HWND_POINTER, hwnd);
+    g_win = SDL_CreateWindowWithProperties(props);
+    SDL_DestroyProperties(props);
+    if (!g_win) {
+        log_printf("input: SDL could not use the game's window: %s", SDL_GetError());
+        return;
+    }
+    style = GetWindowLongA(hwnd, GWL_STYLE);
+    g_full = (style & WS_POPUP) != 0;
+    if (g_glrend && !g_full)
+        SDL_SetWindowResizable(g_win, true);
+    log_printf("input: SDL attached to the game's window (%s)", g_full ? "fullscreen" : "windowed");
+}
+
+void in_init(const char *game_dir)
+{
+    char ini[MAX_PATH], rend[16];
+    snprintf(ini, sizeof ini, "%sinvaluable.ini", game_dir);
+    GetPrivateProfileStringA("gfx", "renderer", "ddraw", rend, sizeof rend, ini);
+    g_wanted = 1;
+    g_glrend = !_stricmp(rend, "gl") || !_stricmp(rend, "opengl");
+    g_winW = (int)GetPrivateProfileIntA("window", "width", 1280, ini);
+    g_winH = (int)GetPrivateProfileIntA("window", "height", 720, ini);
+}
+
+/* SDL starts when the game first uses DirectInput (the log is open by then). */
+static void in_start(void)
+{
+    static int tried;
+    int i, n;
+    SDL_JoystickID *ids;
+    if (g_sdl || tried || !g_wanted)
+        return;
+    tried = 1;
+    SDL_SetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "0");
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "0");
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
+        log_printf("input: SDL_Init failed: %s", SDL_GetError());
+        return;
+    }
+    g_sdl = 1;
+    inv_menu_enable();
+    ids = SDL_GetGamepads(&n);
+    for (i = 0; ids && i < n; i++)
+        pad_added(ids[i]);
+    SDL_free(ids);
+    log_printf("input: SDL %d.%d.%d, %d controller(s)", SDL_MAJOR_VERSION, SDL_MINOR_VERSION, SDL_MICRO_VERSION, n);
+}
+
+void in_shutdown(void)
+{
+    if (g_sdl) {
+        SDL_Quit();
+        g_sdl = 0;
+    }
+}
+
+/* ---- DirectInput objects --------------------------------------------------------------------- */
+
+enum { D_KEYBOARD, D_MOUSE, D_PAD0 };
+
+typedef struct Dev {
+    void **vtbl;
+    LONG ref;
+    int kind;               /* D_KEYBOARD, D_MOUSE, D_PAD0 + n */
+    LONG lmin, lmax;        /* axis range */
+    DWORD dead;             /* dead zone, 0..10000 */
+    DWORD bufsize;
+} Dev;
+
+typedef struct DI {
+    void **vtbl;
+    LONG ref;
+} DI;
+
+extern void *g_vt_di[], *g_vt_dev[];
+
+static int guid_d1(const GUID *g) { return g ? (int)g->Data1 : 0; }
+
+static const GUID k_kbd = { 0x6F1D2B61, 0xD5A0, 0x11CF, { 0xBF, 0xC7, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00 } };
+static const GUID k_mouse = { 0x6F1D2B60, 0xD5A0, 0x11CF, { 0xBF, 0xC7, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00 } };
+#define PAD_D1 0x494E5600u   /* "INV\0" + controller number */
+
+static void pad_guid(GUID *g, int n)
+{
+    memset(g, 0, sizeof *g);
+    g->Data1 = PAD_D1 + n;
+    g->Data2 = 0x5044;
+    g->Data3 = 0x4144;
+}
+
+/* IDirectInput / IDirectInput2 */
+
+static HRESULT __stdcall di_QueryInterface(DI *self, const GUID *iid, void **out)
+{
+    DWORD d = iid ? iid->Data1 : 0;
+    if (d == 0x89521360 || d == 0x5944E662 || d == 0x00000000) {
+        self->ref++;
+        *out = self;
+        return DI_OK;
+    }
+    *out = NULL;
+    return E_NOINTERFACE;
+}
+static ULONG __stdcall di_AddRef(DI *self) { return ++self->ref; }
+static ULONG __stdcall di_Release(DI *self)
+{
+    LONG r = --self->ref;
+    if (r <= 0) {
+        HeapFree(GetProcessHeap(), 0, self);
+        return 0;
+    }
+    return r;
+}
+
+static HRESULT __stdcall di_CreateDevice(DI *self, const GUID *g, void **out, void *outer)
+{
+    Dev *d;
+    int kind;
+    (void)self; (void)outer;
+    if (!out)
+        return DIERR_INVALIDPARAM;
+    *out = NULL;
+    if (!memcmp(g, &k_kbd, sizeof *g))
+        kind = D_KEYBOARD;
+    else if (!memcmp(g, &k_mouse, sizeof *g))
+        kind = D_MOUSE;
+    else if ((DWORD)guid_d1(g) >= PAD_D1 && (DWORD)guid_d1(g) < PAD_D1 + NPADS)
+        kind = D_PAD0 + (int)(guid_d1(g) - PAD_D1);
+    else
+        return DIERR_DEVICENOTREG;
+    d = (Dev *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof *d);
+    d->vtbl = g_vt_dev;
+    d->ref = 1;
+    d->kind = kind;
+    d->lmin = -32768;
+    d->lmax = 32767;
+    *out = d;
+    return DI_OK;
+}
+
+typedef BOOL (CALLBACK *ENUMCB)(const void *inst, void *ref);
+
+static void fill_instance(BYTE *p, DWORD size, int kind)
+{
+    char name[64];
+    DWORD type;
+    memset(p, 0, size);
+    *(DWORD *)p = size;
+    if (kind == D_KEYBOARD) {
+        memcpy(p + 4, &k_kbd, 16);
+        type = 3 | (4 << 8);
+        strcpy(name, "Keyboard");
+    } else if (kind == D_MOUSE) {
+        memcpy(p + 4, &k_mouse, 16);
+        type = 2 | (2 << 8);
+        strcpy(name, "Mouse");
+    } else {
+        GUID g;
+        pad_guid(&g, kind - D_PAD0);
+        memcpy(p + 4, &g, 16);
+        type = 4 | (2 << 8) | 0x10000; /* joystick, gamepad, HID */
+        snprintf(name, sizeof name, "Controller %d", kind - D_PAD0 + 1);
+    }
+    memcpy(p + 20, p + 4, 16);
+    *(DWORD *)(p + 36) = type;
+    if (size >= 300) strcpy((char *)p + 40, name);
+    if (size >= 560) strcpy((char *)p + 300, name);
+}
+
+static HRESULT __stdcall di_EnumDevices(DI *self, DWORD type, ENUMCB cb, void *ref, DWORD flags)
+{
+    BYTE inst[0x244];
+    int k;
+    (void)self;
+    if (flags & 0x100) /* DIEDFL_FORCEFEEDBACK: none */
+        return DI_OK;
+    for (k = D_KEYBOARD; k < D_PAD0 + NPADS; k++) {
+        DWORD t = k == D_KEYBOARD ? 3 : k == D_MOUSE ? 2 : 4;
+        if (type && (type & 0xFF) != t)
+            continue;
+        fill_instance(inst, sizeof inst, k);
+        if (!cb(inst, ref))
+            break;
+    }
+    return DI_OK;
+}
+
+static HRESULT __stdcall di_GetDeviceStatus(DI *self, const GUID *g) { (void)self; (void)g; return DI_OK; }
+static HRESULT __stdcall di_RunControlPanel(DI *self, HWND h, DWORD f) { (void)self; (void)h; (void)f; return DI_OK; }
+static HRESULT __stdcall di_Initialize(DI *self, HINSTANCE i, DWORD v) { (void)self; (void)i; (void)v; return DI_OK; }
+static HRESULT __stdcall di_FindDevice(DI *self, const GUID *c, const char *n, GUID *out) { (void)self; (void)c; (void)n; (void)out; return DIERR_DEVICENOTREG; }
+
+void *g_vt_di[] = { (void *)di_QueryInterface, (void *)di_AddRef, (void *)di_Release, (void *)di_CreateDevice,
+                    (void *)di_EnumDevices, (void *)di_GetDeviceStatus, (void *)di_RunControlPanel,
+                    (void *)di_Initialize, (void *)di_FindDevice };
+
+/* IDirectInputDevice / IDirectInputDevice2 */
+
+static HRESULT __stdcall dev_QueryInterface(Dev *self, const GUID *iid, void **out)
+{
+    DWORD d = iid ? iid->Data1 : 0;
+    if (d == 0x5944E680 || d == 0x5944E682 || d == 0) {
+        self->ref++;
+        *out = self;
+        return DI_OK;
+    }
+    *out = NULL;
+    return E_NOINTERFACE;
+}
+static ULONG __stdcall dev_AddRef(Dev *self) { return ++self->ref; }
+static ULONG __stdcall dev_Release(Dev *self)
+{
+    LONG r = --self->ref;
+    if (r <= 0) {
+        HeapFree(GetProcessHeap(), 0, self);
+        return 0;
+    }
+    return r;
+}
+
+static HRESULT __stdcall dev_GetCapabilities(Dev *self, DWORD *caps)
+{
+    DWORD size = caps[0] ? caps[0] : 0x2C;
+    memset(caps, 0, size);
+    caps[0] = size;
+    caps[1] = 1; /* DIDC_ATTACHED, no force feedback */
+    if (self->kind == D_KEYBOARD) {
+        caps[2] = 3 | (4 << 8);
+        caps[4] = 128;
+    } else if (self->kind == D_MOUSE) {
+        caps[2] = 2 | (2 << 8);
+        caps[3] = 3;
+        caps[4] = 4;
+    } else {
+        caps[2] = 4 | (2 << 8) | 0x10000;
+        caps[3] = 6;
+        caps[4] = 16;
+        caps[5] = 1;
+    }
+    return DI_OK;
+}
+
+static HRESULT __stdcall dev_EnumObjects(Dev *self, void *cb, void *ref, DWORD f) { (void)self; (void)cb; (void)ref; (void)f; once("EnumObjects not supported"); return DI_OK; }
+
+static HRESULT __stdcall dev_GetProperty(Dev *self, DWORD prop, DWORD *ph)
+{
+    switch (prop) {
+    case 1: ph[4] = self->bufsize; return DI_OK;            /* BUFFERSIZE */
+    case 4: ph[4] = (DWORD)self->lmin; ph[5] = (DWORD)self->lmax; return DI_OK; /* RANGE */
+    case 5: ph[4] = self->dead; return DI_OK;               /* DEADZONE */
+    default: return DIERR_UNSUPPORTED;
+    }
+}
+
+static HRESULT __stdcall dev_SetProperty(Dev *self, DWORD prop, const DWORD *ph)
+{
+    switch (prop) {
+    case 1: self->bufsize = ph[4]; break;
+    case 4: self->lmin = (LONG)ph[4]; self->lmax = (LONG)ph[5]; break;
+    case 5: self->dead = ph[4] > 10000 ? 10000 : ph[4]; break;
+    default: break; /* saturation, autocentre, ...: accepted, not used */
+    }
+    return DI_OK;
+}
+
+static HRESULT __stdcall dev_Acquire(Dev *self) { (void)self; return DI_OK; }
+static HRESULT __stdcall dev_Unacquire(Dev *self) { (void)self; return DI_OK; }
+
+static LONG axis(Dev *d, int v)
+{
+    float f = v < 0 ? v / 32768.0f : v / 32767.0f, dz = d->dead / 10000.0f;
+    float a = f < 0 ? -f : f;
+    LONG mid = (d->lmin + d->lmax) / 2, half = (d->lmax - d->lmin) / 2;
+    if (a <= dz)
+        return mid;
+    a = (a - dz) / (1.0f - dz);
+    if (a > 1)
+        a = 1;
+    return mid + (LONG)((f < 0 ? -a : a) * half);
+}
+
+static void pad_state(Dev *d, BYTE *out, DWORD size)
+{
+    SDL_Gamepad *p = g_pad[d->kind - D_PAD0];
+    LONG js[20];
+    BYTE *btn = (BYTE *)js + 48;
+    static const SDL_GamepadButton order[14] = {
+        SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH,
+        SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_BACK,
+        SDL_GAMEPAD_BUTTON_START, SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_RIGHT_STICK,
+        SDL_GAMEPAD_BUTTON_INVALID, SDL_GAMEPAD_BUTTON_INVALID, /* 10, 11: the triggers */
+        SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN };
+    int i, lx, ly, lt, rt, du, dd, dl, dr;
+    LONG mid = (d->lmin + d->lmax) / 2;
+    memset(js, 0, sizeof js);
+    for (i = 0; i < 6; i++)
+        js[i] = mid;
+    js[8] = js[9] = js[10] = js[11] = 0xFFFFFFFF; /* POVs centred */
+    if (p) {
+        lx = SDL_GetGamepadAxis(p, SDL_GAMEPAD_AXIS_LEFTX);
+        ly = SDL_GetGamepadAxis(p, SDL_GAMEPAD_AXIS_LEFTY);
+        lt = SDL_GetGamepadAxis(p, SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
+        rt = SDL_GetGamepadAxis(p, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
+        du = SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_DPAD_UP);
+        dd = SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+        dl = SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+        dr = SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+        if (dl || dr) lx = dl ? -32768 : 32767;
+        if (du || dd) ly = du ? -32768 : 32767;
+        js[0] = axis(d, lx);
+        js[1] = axis(d, ly);
+        js[2] = axis(d, (lt - rt) / 2);
+        js[3] = axis(d, SDL_GetGamepadAxis(p, SDL_GAMEPAD_AXIS_RIGHTX));
+        js[4] = axis(d, SDL_GetGamepadAxis(p, SDL_GAMEPAD_AXIS_RIGHTY));
+        js[5] = js[3]; /* rotation Z: the game's bindable "twist" */
+        for (i = 0; i < 14; i++)
+            if (order[i] != SDL_GAMEPAD_BUTTON_INVALID && SDL_GetGamepadButton(p, order[i]))
+                btn[i] = 0x80;
+        if (lt > 16000) btn[10] = 0x80;
+        if (rt > 16000) btn[11] = 0x80;
+        if (dl) btn[14] = 0x80;
+        if (dr) btn[15] = 0x80;
+        if (du || dd || dl || dr) {
+            int ang = du ? (dr ? 4500 : dl ? 31500 : 0) : dd ? (dr ? 13500 : dl ? 22500 : 18000) : dr ? 9000 : 27000;
+            js[8] = (LONG)ang;
+        }
+    }
+    memcpy(out, js, size < 80 ? size : 80);
+}
+
+static HRESULT __stdcall dev_GetDeviceState(Dev *self, DWORD size, BYTE *out)
+{
+    in_update();
+    memset(out, 0, size);
+    if (self->kind == D_KEYBOARD) {
+        memcpy(out, g_keys, size < 256 ? size : 256);
+    } else if (self->kind == D_MOUSE) {
+        LONG m[4];
+        m[0] = (LONG)g_mx; m[1] = (LONG)g_my; m[2] = (LONG)g_mz;
+        g_mx -= (float)m[0]; g_my -= (float)m[1]; g_mz -= (float)m[2];
+        memcpy(&m[3], g_mbtn, 4);
+        memcpy(out, m, size < 16 ? size : 16);
+    } else {
+        pad_state(self, out, size);
+    }
+    return DI_OK;
+}
+
+static HRESULT __stdcall dev_GetDeviceData(Dev *self, DWORD objsize, DIOBJDATA *out, DWORD *inout, DWORD flags)
+{
+    DWORD want, n = 0;
+    in_update();
+    if (self->kind != D_KEYBOARD) {
+        *inout = 0;
+        return self->kind == D_MOUSE ? DIERR_NOTBUFFERED : DI_OK;
+    }
+    want = *inout;
+    while (n < want && n < (DWORD)g_kqCount) {
+        if (out)
+            memcpy((BYTE *)out + n * objsize, &g_kq[(g_kqHead + n) & 255], objsize < 16 ? objsize : 16);
+        n++;
+    }
+    if (!(flags & 1)) { /* not DIGDD_PEEK */
+        g_kqHead = (g_kqHead + (int)n) & 255;
+        g_kqCount -= (int)n;
+    }
+    *inout = n;
+    return DI_OK;
+}
+
+static HRESULT __stdcall dev_SetDataFormat(Dev *self, const void *f) { (void)self; (void)f; return DI_OK; }
+static HRESULT __stdcall dev_SetEventNotification(Dev *self, HANDLE h) { (void)self; (void)h; return DI_OK; }
+static HRESULT __stdcall dev_SetCooperativeLevel(Dev *self, HWND h, DWORD f)
+{
+    (void)self; (void)f;
+    in_attach_window(h);
+    return DI_OK;
+}
+static HRESULT __stdcall dev_GetObjectInfo(Dev *self, void *o, DWORD obj, DWORD how) { (void)self; (void)o; (void)obj; (void)how; once("GetObjectInfo not supported"); return DIERR_UNSUPPORTED; }
+static HRESULT __stdcall dev_GetDeviceInfo(Dev *self, BYTE *inst)
+{
+    DWORD size = *(DWORD *)inst;
+    if (size < 0x234 || size > 0x244)
+        size = 0x244;
+    fill_instance(inst, size, self->kind);
+    return DI_OK;
+}
+static HRESULT __stdcall dev_RunControlPanel(Dev *self, HWND h, DWORD f) { (void)self; (void)h; (void)f; return DI_OK; }
+static HRESULT __stdcall dev_Initialize(Dev *self, HINSTANCE i, DWORD v, const GUID *g) { (void)self; (void)i; (void)v; (void)g; return DI_OK; }
+static HRESULT __stdcall dev_CreateEffect(Dev *self, const GUID *g, const void *e, void **out, void *outer) { (void)self; (void)g; (void)e; (void)outer; if (out) *out = NULL; once("CreateEffect: no force feedback"); return DIERR_UNSUPPORTED; }
+static HRESULT __stdcall dev_EnumEffects(Dev *self, void *cb, void *ref, DWORD t) { (void)self; (void)cb; (void)ref; (void)t; return DI_OK; }
+static HRESULT __stdcall dev_GetEffectInfo(Dev *self, void *i, const GUID *g) { (void)self; (void)i; (void)g; return DIERR_UNSUPPORTED; }
+static HRESULT __stdcall dev_GetForceFeedbackState(Dev *self, DWORD *s) { (void)self; if (s) *s = 0; return DIERR_UNSUPPORTED; }
+static HRESULT __stdcall dev_SendForceFeedbackCommand(Dev *self, DWORD c) { (void)self; (void)c; return DIERR_UNSUPPORTED; }
+static HRESULT __stdcall dev_EnumCreatedEffectObjects(Dev *self, void *cb, void *ref, DWORD f) { (void)self; (void)cb; (void)ref; (void)f; return DI_OK; }
+static HRESULT __stdcall dev_Escape(Dev *self, void *e) { (void)self; (void)e; return DIERR_UNSUPPORTED; }
+static HRESULT __stdcall dev_Poll(Dev *self) { (void)self; in_update(); return DI_OK; }
+static HRESULT __stdcall dev_SendDeviceData(Dev *self, DWORD sz, const void *d, DWORD *n, DWORD f) { (void)self; (void)sz; (void)d; (void)n; (void)f; return DIERR_UNSUPPORTED; }
+
+void *g_vt_dev[] = {
+    (void *)dev_QueryInterface, (void *)dev_AddRef, (void *)dev_Release, (void *)dev_GetCapabilities,
+    (void *)dev_EnumObjects, (void *)dev_GetProperty, (void *)dev_SetProperty, (void *)dev_Acquire,
+    (void *)dev_Unacquire, (void *)dev_GetDeviceState, (void *)dev_GetDeviceData, (void *)dev_SetDataFormat,
+    (void *)dev_SetEventNotification, (void *)dev_SetCooperativeLevel, (void *)dev_GetObjectInfo,
+    (void *)dev_GetDeviceInfo, (void *)dev_RunControlPanel, (void *)dev_Initialize, (void *)dev_CreateEffect,
+    (void *)dev_EnumEffects, (void *)dev_GetEffectInfo, (void *)dev_GetForceFeedbackState,
+    (void *)dev_SendForceFeedbackCommand, (void *)dev_EnumCreatedEffectObjects, (void *)dev_Escape,
+    (void *)dev_Poll, (void *)dev_SendDeviceData };
+
+HRESULT WINAPI in_DirectInputCreateA(HINSTANCE inst, DWORD version, void **out, void *outer)
+{
+    DI *d;
+    (void)inst; (void)outer;
+    if (!out)
+        return DIERR_INVALIDPARAM;
+    in_start();
+    d = (DI *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof *d);
+    d->vtbl = g_vt_di;
+    d->ref = 1;
+    *out = d;
+    log_printf("input: DirectInputCreate (version %lX): keyboard, mouse and %d controllers through SDL",
+               version, NPADS);
+    return DI_OK;
+}

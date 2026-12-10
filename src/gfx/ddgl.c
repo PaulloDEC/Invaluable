@@ -18,6 +18,7 @@
 #include <math.h>
 #include "ddgl.h"
 #include "../hook/log.h"
+#include "../input/dinput_sdl.h"
 #include <GL/gl.h>
 
 /* ---- OpenGL beyond 1.1 ------------------------------------------------------------------- */
@@ -916,8 +917,10 @@ HRESULT __stdcall G_DirectDraw4_Release(void *self) { LONG r = --((GHdr *)self)-
 HRESULT __stdcall G_DirectDraw_SetCooperativeLevel(void *self, DWORD hwnd, DWORD flags)
 {
     (void)self;
-    if (hwnd)
+    if (hwnd) {
         g_hwnd = (HWND)hwnd;
+        in_attach_window(g_hwnd);
+    }
     log_printf("gl: SetCooperativeLevel(%p, 0x%lX)", (void *)hwnd, flags);
     return DD_OK;
 }
@@ -1423,6 +1426,7 @@ HRESULT __stdcall G_Surface4_Flip(void *self, DWORD target, DWORD flags)
     (void)self; (void)target; (void)flags;
     flush();
     present();
+    in_update();
     g_drew3d = 0;
     return DD_OK;
 }

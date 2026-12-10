@@ -14,6 +14,7 @@
  */
 #include "gfx/ddwrap.h"
 #include "gfx/ddgl.h"
+#include "input/dinput_sdl.h"
 #include <stdio.h>
 #include <string.h>
 #include <wctype.h>
@@ -144,6 +145,7 @@ static void WINAPI host_ExitProcess(UINT code)
     test_shutdown();
     dw_shutdown();
     gl_shutdown();
+    in_shutdown();
     log_close();
     ExitProcess(code);
 }
@@ -151,7 +153,7 @@ static void WINAPI host_ExitProcess(UINT code)
 /* [gfx] renderer=gl in invaluable.ini: DirectDraw and Direct3D are Invaluable's own OpenGL
  * implementation (src/gfx/ddgl.c) instead of ddraw.dll. [gfx] ddlog=1: log every DirectDraw/Direct3D
  * call (src/gfx/ddwrap.c), whichever renderer is in use. */
-static int g_ddlog = -1, g_glrend;
+static int g_ddlog = -1, g_glrend, g_sdlinput;
 
 static int ddlog_on(void)
 {
@@ -163,6 +165,10 @@ static int ddlog_on(void)
         g_glrend = !_stricmp(rend, "gl") || !_stricmp(rend, "opengl");
         if (g_glrend)
             gl_init(g_dir);
+        GetPrivateProfileStringA("input", "backend", "dinput", rend, sizeof rend, ini);
+        g_sdlinput = !_stricmp(rend, "sdl");
+        if (g_sdlinput)
+            in_init(g_dir);
         if (g_ddlog) {
             dw_init(g_dir);
             if (g_glrend)
@@ -180,6 +186,11 @@ static FARPROC shim(const char *dll, const char *fn)
             return log ? (FARPROC)dw_DirectDrawCreate : g_glrend ? (FARPROC)gl_DirectDrawCreate : NULL;
         if (!strcmp(fn, "DirectDrawEnumerateA"))
             return log ? (FARPROC)dw_DirectDrawEnumerateA : g_glrend ? (FARPROC)gl_DirectDrawEnumerateA : NULL;
+    }
+    if (!_stricmp(dll, "DINPUT.dll") && !strcmp(fn, "DirectInputCreateA")) {
+        ddlog_on();
+        if (g_sdlinput)
+            return (FARPROC)in_DirectInputCreateA;
     }
     if (!_stricmp(dll, "KERNEL32.dll") && !strcmp(fn, "ExitProcess"))
         return (FARPROC)host_ExitProcess;
@@ -299,6 +310,20 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     if (slash)
         slash[1] = 0;
     SetCurrentDirectoryA(g_dir);
+
+    /* With the OpenGL renderer the picture is drawn at the screen's real resolution: tell Windows
+     * not to scale the window up (blurry on high-DPI screens). [gfx] hidpi=0 turns this off. */
+    {
+        char ini[MAX_PATH], rend[16];
+        snprintf(ini, sizeof ini, "%sinvaluable.ini", g_dir);
+        GetPrivateProfileStringA("gfx", "renderer", "ddraw", rend, sizeof rend, ini);
+        if ((!_stricmp(rend, "gl") || !_stricmp(rend, "opengl")) && GetPrivateProfileIntA("gfx", "hidpi", 1, ini)) {
+            typedef BOOL (WINAPI *SETDPI)(HANDLE);
+            SETDPI f = (SETDPI)GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDpiAwarenessContext");
+            if (f)
+                f((HANDLE)(INT_PTR)-4); /* DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 */
+        }
+    }
 
     map_game();
     inv_startup(inst); /* log, ini, patches, hooks, test mode: as the DLL */

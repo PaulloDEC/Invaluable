@@ -1,4 +1,5 @@
 /* Generated from Ghidra output by tools/g2c2.py; fixed by hand where noted. */
+#include "../input/menu_press.h"
 #include <stdint.h>
 #include "globals.h"
 #include "game.h"
@@ -18048,6 +18049,7 @@ uint __cdecl fn_004252d0(void)
   uint uVar5;
   
   uVar5 = 0;
+  inv_menu_mark();
   if (DAT_00532134 != 0) {
     return 0;
   }
@@ -18069,7 +18071,19 @@ uint __cdecl fn_004252d0(void)
     DAT_00531a20 = 0;
     DAT_00531a24 = 0;
   }
-  if (DAT_00532028 == 0) {
+  if (inv_menu_enabled()) {
+    /* Invaluable: Up/Down presses counted as they happened (src/input/menu_press.h), so a quick tap
+       between two calls isn't lost */
+    if (inv_menu_take(MENU_UP)) {
+      uVar5 = 1;
+      FUN_0045e6a0(0x1b,0);
+    }
+    if (inv_menu_take(MENU_DOWN)) {
+      uVar5 = uVar5 | 2;
+      FUN_0045e6a0(0x1b,0);
+    }
+  }
+  else if (DAT_00532028 == 0) {
     if ((DAT_01297946 != '\0') || (DAT_00531a14 != 0)) {
       uVar5 = 1;
       FUN_0045e6a0(0x1b,0);
