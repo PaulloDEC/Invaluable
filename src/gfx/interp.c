@@ -224,6 +224,47 @@ static int allowed(void)
 
 static double g_msOffset;           /* GetTickCount ms - QPC ms */
 
+/* Frame statistics, written to invaluable.log every 5 seconds of play. */
+static LARGE_INTEGER g_statStart, g_statLast;
+static int g_statFrames;
+static double g_statWorst, g_statRender, g_statSwap;
+
+static void stats_render(LARGE_INTEGER r0)
+{
+    LARGE_INTEGER q;
+    QueryPerformanceCounter(&q);
+    g_statRender += (double)(q.QuadPart - r0.QuadPart) * 1000.0 / g_freq.QuadPart;
+}
+
+static void stats_frame(LARGE_INTEGER s0)
+{
+    LARGE_INTEGER q;
+    double gap, el;
+    QueryPerformanceCounter(&q);
+    g_statSwap += (double)(q.QuadPart - s0.QuadPart) * 1000.0 / g_freq.QuadPart;
+    if (!g_statStart.QuadPart || (double)(q.QuadPart - g_statLast.QuadPart) / g_freq.QuadPart > 0.5) {
+        g_statStart = q; /* (re)start after a break (menu, loading) */
+        g_statLast = q;
+        g_statFrames = 0;
+        g_statWorst = g_statRender = g_statSwap = 0;
+        return;
+    }
+    gap = (double)(q.QuadPart - g_statLast.QuadPart) * 1000.0 / g_freq.QuadPart;
+    if (gap > g_statWorst)
+        g_statWorst = gap;
+    g_statLast = q;
+    g_statFrames++;
+    el = (double)(q.QuadPart - g_statStart.QuadPart) / g_freq.QuadPart;
+    if (el >= 5.0) {
+        log_printf("frames: %.1f per second, slowest %.1f ms; per frame: game drawing %.1f ms, "
+                   "flip and wait %.1f ms; showing %.0f ms behind",
+                   g_statFrames / el, g_statWorst, g_statRender / g_statFrames, g_statSwap / g_statFrames, g_delay);
+        g_statStart = q;
+        g_statFrames = 0;
+        g_statWorst = g_statRender = g_statSwap = 0;
+    }
+}
+
 static double now_ms(void)
 {
     LARGE_INTEGER q;
@@ -380,8 +421,13 @@ static void __cdecl wait_hook(void)
                 poolSet[pi][k] = 1;
             }
         }
+        {
+        LARGE_INTEGER r0;
+        QueryPerformanceCounter(&r0);
         frame_render(2);
         end_scene();
+        stats_render(r0);
+    }
         for (pi = 0; pi < NPOOLS; pi++) {
             const PoolDef *d = &k_pools[pi];
             for (k = 0; k < d->count; k++)
@@ -391,9 +437,14 @@ static void __cdecl wait_hook(void)
                 }
         }
     }
-    gl_extra_frame(1);
-    flip();
-    gl_extra_frame(0);
+    {
+        LARGE_INTEGER s0;
+        QueryPerformanceCounter(&s0);
+        gl_extra_frame(1);
+        flip();
+        gl_extra_frame(0);
+        stats_frame(s0);
+    }
 
     /* by record, not by list slot: the frame render rebuilds the list (from the camera) */
     for (i = nset - 1; i >= 0; i--) { /* backwards, in case two records share a state block */
