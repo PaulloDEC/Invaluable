@@ -529,6 +529,9 @@ static void bind_canvas(void)
     glViewport(0, 0, g_canvasW, g_canvasH);
 }
 
+static int g_movie;
+static void movie_seen(const char *where);
+
 /* The menus' 640x480 screen (0x424EC0, replaced in invaluable.exe by gl_menu_present). The
  * original stretches the game's 640x480 software screen (0x536A80, the game's 16-bit format) into the
  * back buffer through per-column tables (0x424D90: 0x1D0C740, 0x1C70B80) that only have room for
@@ -542,6 +545,8 @@ void __cdecl gl_menu_present(void)
     const WORD *conv = (const WORD *)0x1EE5CC0; /* game format -> the display's RGB565 */
     int i;
     *(volatile DWORD *)0x532108 = 1; /* as 0x424D90 (the tables are "built") */
+    if (g_movie)
+        movie_seen("640x480 menu screen");
     if (!g_glok || !src)
         return;
     flush();
@@ -602,15 +607,27 @@ static void layer_to_canvas(int skip_marker)
  * While a movie plays (gl_movie, set around the players by invaluable.exe), the written area is
  * found, the empty lines can be filled from the line above ([gfx] movie_scanlines=0) and the picture
  * scaled to fill the screen ([gfx] movie_fill=1). */
-static int g_movie, g_movieFill = 1, g_movieScan = 0;
+static int g_movieFill = 1, g_movieScan = 0;
 static int g_mvX, g_mvY, g_mvW, g_mvH;  /* the area written so far in this movie */
 static DWORD *g_mvImg, *g_mvOut;
 static BYTE *g_mvRow;                   /* lines written so far */
 
+static int g_mvLogged;
 void gl_movie(int on)
 {
+    if (g_movie && !on && !g_mvLogged)
+        log_printf("gl: the movie drew nothing to the screen surfaces");
     g_movie = on;
     g_mvW = g_mvH = 0;
+    g_mvLogged = 0;
+}
+
+static void movie_seen(const char *where)
+{
+    if (!g_mvLogged) {
+        log_printf("gl: movie frames written to the %s", where);
+        g_mvLogged = 1;
+    }
 }
 
 static DWORD rgb565_rgba(WORD p)
@@ -1583,10 +1600,12 @@ HRESULT __stdcall G_Surface4_Unlock(void *self, DWORD rect)
 {
     GSurf *s = S(self);
     (void)rect;
-    if (s->role == R_PRIMARY && g_movie && g_glok) {
+    if ((s->role == R_PRIMARY || s->role == R_BACK) && g_movie && g_glok) {
+        movie_seen(s->role == R_PRIMARY ? "visible surface" : "back buffer");
         movie_frame();
         layer_fill_marker();
-        present(0);
+        if (s->role == R_PRIMARY)
+            present(0);
     } else if (s->role == R_BACK || s->role == R_PRIMARY) {
         layer_to_canvas(1);
         layer_fill_marker();
@@ -1701,10 +1720,12 @@ static void before_2d(GSurf *dst)
 
 static void after_2d(GSurf *dst)
 {
-    if (dst->role == R_PRIMARY && g_movie && g_glok) {
+    if ((dst->role == R_PRIMARY || dst->role == R_BACK) && g_movie && g_glok) {
+        movie_seen(dst->role == R_PRIMARY ? "visible surface" : "back buffer");
         movie_frame();
         layer_fill_marker();
-        present(0);
+        if (dst->role == R_PRIMARY)
+            present(0);
     } else if (dst->role == R_BACK || dst->role == R_PRIMARY) {
         layer_to_canvas(1);
         layer_fill_marker();

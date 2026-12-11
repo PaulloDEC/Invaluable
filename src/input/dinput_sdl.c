@@ -710,6 +710,11 @@ static void pad_state(Dev *d, BYTE *out, DWORD size)
             js[8] = (LONG)ang;
         }
     }
+    if (g_padHold) { /* after a movie: nothing until the buttons that skipped it are let go */
+        memset(btn, 0, 32);
+        js[0] = js[1] = mid;
+        js[8] = 0xFFFFFFFF;
+    }
     memcpy(out, js, size < 80 ? size : 80);
 }
 
