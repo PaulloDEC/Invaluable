@@ -47,9 +47,10 @@ typedef struct { UINT_PTR base; int count, stride, ang, live, livesize, sig, sig
 static const PoolDef k_pools[] = {
     { 0x1186BC0, 256, 0x118, 0x78, 0x82, 4, 0x82, 4, 4000.0f }, /* shots, effects */
     { 0x11E0360, 256, 0x48, 0x28, 0x32, 2, 0x30, 2, 1500.0f },  /* debris, pickups */
+    { 0x11AE700, 512, 0x46, 0, 0x32, 2, 0x3A, 4, 1500.0f },     /* sprite particles (0x460760), no angles */
 };
-#define NPOOLS 2
-#define POOLMAX 256
+#define NPOOLS 3
+#define POOLMAX 512
 typedef struct { DWORD sig; BYTE live; Pose pose; } PoolPose;
 
 typedef struct {
@@ -61,6 +62,23 @@ typedef struct {
 } Snap;
 
 static DWORD rd(UINT_PTR a, int size) { return size == 2 ? *(WORD *)a : *(DWORD *)a; }
+
+/* a pool record's pose (ang 0: no angles) */
+static void pool_get(Pose *o, UINT_PTR r, int ang)
+{
+    memcpy(o->p, (void *)r, 12);
+    if (ang)
+        memcpy(o->a, (void *)(r + ang), 6);
+    else
+        memset(o->a, 0, 6);
+}
+
+static void pool_put(const Pose *o, UINT_PTR r, int ang)
+{
+    memcpy((void *)r, o->p, 12);
+    if (ang)
+        memcpy((void *)(r + ang), o->a, 6);
+}
 
 static Snap g_snap[NSNAP];  /* ring of recent states */
 static int g_nsnap, g_head; /* number kept, index of the newest */
@@ -159,7 +177,7 @@ static void capture(int clk)
             pp->live = rd(r + d->live, d->livesize) != 0;
             if (pp->live) {
                 pp->sig = rd(r + d->sig, d->sigsize);
-                get_pose(&pp->pose, r, r + d->ang);
+                pool_get(&pp->pose, r, d->ang);
             }
         }
     }
@@ -317,9 +335,9 @@ static void __cdecl wait_hook(void)
                 sig = rd(r + d->sig, d->sigsize);
                 if (pa->sig != sig || pb->sig != sig)
                     continue;
-                get_pose(&poolSave[pi][k], r, r + d->ang);
+                pool_get(&poolSave[pi][k], r, d->ang);
                 lerp_far(&tmp, &pa->pose, &pb->pose, (float)t, d->maxstep);
-                put_pose(&tmp, r, r + d->ang);
+                pool_put(&tmp, r, d->ang);
                 poolSet[pi][k] = 1;
             }
         }
@@ -330,7 +348,7 @@ static void __cdecl wait_hook(void)
             for (k = 0; k < d->count; k++)
                 if (poolSet[pi][k]) {
                     UINT_PTR r = d->base + (UINT_PTR)k * d->stride;
-                    put_pose(&poolSave[pi][k], r, r + d->ang);
+                    pool_put(&poolSave[pi][k], r, d->ang);
                 }
         }
     }
