@@ -962,6 +962,42 @@ static int fvf_stride(DWORD fvf)
     return n;
 }
 
+/* Direct3D draws lines and points one pixel wide; OpenGL core has no wide lines, so each segment
+ * becomes a thin quad, as wide as one pixel of a 640x480 screen scaled to this resolution (at
+ * least one pixel), so it looks as it did at the original resolution. */
+static void line_quad(const BYTE *a, const BYTE *b, DWORD fvf, int stride)
+{
+    BYTE q[4][128];
+    const float *fa = (const float *)a, *fb = (const float *)b;
+    float dx = fb[0] - fa[0], dy = fb[1] - fa[1], len = sqrtf(dx * dx + dy * dy);
+    float w = g_modeH / 480.0f, nx, ny, ex = 0, ey = 0;
+    int k;
+    if (stride > 128)
+        return;
+    if (w < 1)
+        w = 1;
+    if (len < 0.001f) { /* a point: a square */
+        dx = 1; dy = 0; len = 1;
+        ex = w * 0.5f;
+    }
+    nx = -dy / len * w * 0.5f;
+    ny = dx / len * w * 0.5f;
+    ex = ex ? ex : 0;
+    ey = 0;
+    memcpy(q[0], a, stride); memcpy(q[1], a, stride);
+    memcpy(q[2], b, stride); memcpy(q[3], b, stride);
+    {
+        float *f0 = (float *)q[0], *f1 = (float *)q[1], *f2 = (float *)q[2], *f3 = (float *)q[3];
+        f0[0] = fa[0] + nx - ex; f0[1] = fa[1] + ny - ey;
+        f1[0] = fa[0] - nx - ex; f1[1] = fa[1] - ny - ey;
+        f2[0] = fb[0] + nx + ex; f2[1] = fb[1] + ny + ey;
+        f3[0] = fb[0] - nx + ex; f3[1] = fb[1] - ny + ey;
+    }
+    for (k = 0; k < 3; k++)
+        batch_vertex(q[k], fvf);
+    batch_vertex(q[1], fvf); batch_vertex(q[3], fvf); batch_vertex(q[2], fvf);
+}
+
 static void draw(DWORD type, DWORD fvf, const BYTE *verts, int nverts, const WORD *idx, int nidx)
 {
     int stride = fvf_stride(fvf), i, n = idx ? nidx : nverts;
@@ -989,8 +1025,20 @@ static void draw(DWORD type, DWORD fvf, const BYTE *verts, int nverts, const WOR
             batch_vertex(V(0), fvf); batch_vertex(V(i), fvf); batch_vertex(V(i + 1), fvf);
         }
         break;
+    case 1: /* POINTLIST: small squares */
+        for (i = 0; i < n; i++)
+            line_quad(V(i), V(i), fvf, stride);
+        break;
+    case 2: /* LINELIST (the laser sight) */
+        for (i = 0; i + 1 < n; i += 2)
+            line_quad(V(i), V(i + 1), fvf, stride);
+        break;
+    case 3: /* LINESTRIP */
+        for (i = 0; i + 1 < n; i++)
+            line_quad(V(i), V(i + 1), fvf, stride);
+        break;
     default:
-        gl_unimplemented("Device3", "Draw (points or lines)");
+        gl_unimplemented("Device3", "Draw (unknown primitive)");
         break;
     }
 #undef V

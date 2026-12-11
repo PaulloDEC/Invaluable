@@ -944,10 +944,14 @@ static void __cdecl player_controls(int p)
     WORD facing;
     if (DEMO_MODE != 0)
         return;
-    if (dev >= 0 && dev < 4)
-        g_padTick[dev] = GetTickCount();
-    else if (dev < 0)
-        g_kbmTick = GetTickCount();
+    /* who is playing: the game updates both player records even when player 2 hasn't joined; the
+       camera's "player in the level" flags (0x1F27558 player 1, 0x1F2755C player 2) say who has */
+    if (*(volatile int *)(0x1F27558 + 4 * (p & 1)) != 0) {
+        if (dev >= 0 && dev < 4)
+            g_padTick[dev] = GetTickCount();
+        else if (dev < 0)
+            g_kbmTick = GetTickCount();
+    }
     if (!g_modern)
         return;
     g_lastControls = GetTickCount();

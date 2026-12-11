@@ -308,6 +308,22 @@ static double now_ms(void)
     return (double)q.QuadPart * 1000.0 / g_freq.QuadPart + g_msOffset;
 }
 
+/* the random number states: the C library's rand (in the game's image) and the game's tables */
+static DWORD g_rngStart[3], g_rngEnd[3];
+static int g_rngHave;
+static void rng_save(DWORD *o)
+{
+    o[0] = *(volatile DWORD *)0x4CC5B4;
+    o[1] = *(volatile DWORD *)0x1EE2ECC;
+    o[2] = *(volatile DWORD *)0x1EE2EC0;
+}
+static void rng_load(const DWORD *o)
+{
+    *(volatile DWORD *)0x4CC5B4 = o[0];
+    *(volatile DWORD *)0x1EE2ECC = o[1];
+    *(volatile DWORD *)0x1EE2EC0 = o[2];
+}
+
 static void __cdecl wait_hook(void)
 {
     double show, t;
@@ -340,6 +356,8 @@ static void __cdecl wait_hook(void)
         }
         g_lastFrame = FRAME_COUNTER;
         capture(clk);
+        rng_save(g_rngStart);
+        g_rngHave = 0;
         {
             /* line the QPC clock up with GetTickCount (coarse, so only ever move it later) */
             double d = (double)GetTickCount() - (now_ms() - g_msOffset);
@@ -506,7 +524,18 @@ static void __cdecl wait_hook(void)
         {
         LARGE_INTEGER r0;
         QueryPerformanceCounter(&r0);
+        /* the frame render draws random things (fire light flicker, sparks): every frame between two
+           logic steps uses the same random numbers, so they change at the game's own rate, as they
+           did when it drew one frame per step, and the game's random sequences stay as they were */
+        if (g_rngHave)
+            rng_load(g_rngStart);
         frame_render(2);
+        if (g_rngHave)
+            rng_load(g_rngEnd);
+        else {
+            rng_save(g_rngEnd);
+            g_rngHave = 1;
+        }
         end_scene();
         stats_render(r0);
     }
