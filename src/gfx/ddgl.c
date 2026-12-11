@@ -611,6 +611,7 @@ static int g_movieFill = 1, g_movieScan = 0;
 static int g_mvX, g_mvY, g_mvW, g_mvH;  /* the area written so far in this movie */
 static DWORD *g_mvImg, *g_mvOut;
 static BYTE *g_mvRow;                   /* lines written so far */
+static int g_mvDbl;                     /* drawn on every other line: the odd lines are the gaps */
 
 static int g_mvLogged;
 void gl_movie(int on)
@@ -652,7 +653,20 @@ static void movie_frame(void)
     int x0 = g_modeW, y0 = g_modeH, x1 = -1, y1 = -1, x, y, interlaced = 0;
     float rx, ry, rw, rh;
     const DWORD *bink = g_movie == 1 ? *(const DWORD *const *)0x1185F44 : NULL;
-    if (bink && bink[0] > 0 && bink[1] > 0 && (int)bink[0] <= g_modeW && (int)bink[1] <= g_modeH) {
+    const DWORD *smk = g_movie == 2 ? *(const DWORD *const *)0x1185F38 : NULL;
+    int dbl = 0;
+    if (smk && smk[2] > 0 && (int)smk[2] <= g_modeH && g_modeW >= 640) {
+        /* the Smacker player (0x464260): 320-pixel-wide frames drawn 640 wide at
+           x = (width - 640) / 2 and, when they fit, on every other line (y = (height - 2h) / 2) */
+        int h = (int)smk[2];
+        dbl = 2 * h <= g_modeH;
+        if (dbl)
+            h *= 2;
+        x0 = ((g_modeW - 640) / 2) & ~1;
+        y0 = (g_modeH - h) / 2;
+        x1 = x0 + 639;
+        y1 = y0 + h - 1;
+    } else if (bink && bink[0] > 0 && bink[1] > 0 && (int)bink[0] <= g_modeW && (int)bink[1] <= g_modeH) {
         /* the Bink player (0x464D80) copies to x = (width - 640) / 2, y = (height - video height) / 2 */
         x0 = (g_modeW - 640) / 2;
         if (x0 < 0 || x0 + (int)bink[0] > g_modeW)
@@ -682,7 +696,8 @@ static void movie_frame(void)
     }
     if (x0 != g_mvX || y0 != g_mvY || x1 - x0 + 1 != g_mvW || y1 - y0 + 1 != g_mvH) {
         g_mvX = x0; g_mvY = y0; g_mvW = x1 - x0 + 1; g_mvH = y1 - y0 + 1;
-        log_printf("gl: movie (%s) at %d,%d, %dx%d", bink ? "Bink" : "other", g_mvX, g_mvY, g_mvW, g_mvH);
+        log_printf("gl: movie (%s) at %d,%d, %dx%d", bink ? "Bink" : smk ? (dbl ? "Smacker, every other line" : "Smacker") : "other",
+                   g_mvX, g_mvY, g_mvW, g_mvH);
         free(g_mvImg); free(g_mvOut); free(g_mvRow);
         g_mvImg = (DWORD *)calloc((size_t)g_mvW * g_mvH, 4);
         g_mvOut = (DWORD *)malloc((size_t)g_mvW * g_mvH * 4);
@@ -712,9 +727,10 @@ static void movie_frame(void)
                 n++;
         interlaced = n > g_mvH / 5;
     }
+    g_mvDbl = dbl;
     for (y = 0; y < g_mvH; y++) {
         DWORD *o = g_mvOut + (size_t)y * g_mvW;
-        if (!g_movieScan && y > 0 && (!g_mvRow[y] || (interlaced && row_black(y))))
+        if (!g_movieScan && y > 0 && (!g_mvRow[y] || (g_mvDbl && (y & 1)) || (interlaced && row_black(y))))
             memcpy(o, o - g_mvW, (size_t)g_mvW * 4); /* an empty line: the one above again */
         else
             memcpy(o, g_mvImg + (size_t)y * g_mvW, (size_t)g_mvW * 4);
