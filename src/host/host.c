@@ -186,6 +186,7 @@ static int ddlog_on(void)
  * screen's size (fullscreen) or the window's ([window] windowed=1), so the picture is sharp and fills
  * a widescreen display. */
 static int g_resW, g_resH; /* 0: leave it to the registry */
+static int g_dpiResult = 2; /* 1 DPI-aware, 0 not available, -n failed (error n), 2 not asked */
 
 static void choose_resolution(void)
 {
@@ -372,8 +373,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
         if ((!_stricmp(rend, "gl") || !_stricmp(rend, "opengl")) && GetPrivateProfileIntA("gfx", "hidpi", 1, ini)) {
             typedef BOOL (WINAPI *SETDPI)(HANDLE);
             SETDPI f = (SETDPI)GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDpiAwarenessContext");
-            if (f)
-                f((HANDLE)(INT_PTR)-4); /* DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 */
+            g_dpiResult = f ? (f((HANDLE)(INT_PTR)-4) ? 1 : -(int)GetLastError()) : 0; /* PER_MONITOR_AWARE_V2 */
         }
     }
 
@@ -395,6 +395,8 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
         choose_resolution();
         if (g_resW)
             log_printf("host: display resolution %dx%d ([gfx] resolution)", g_resW, g_resH);
+        log_printf("host: high-DPI %s; screen %dx%d", g_dpiResult == 1 ? "on" : g_dpiResult == 2 ? "off ([gfx] hidpi=0)" :
+                   g_dpiResult == 0 ? "not available" : "failed", GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
     }
     {
         int k;
