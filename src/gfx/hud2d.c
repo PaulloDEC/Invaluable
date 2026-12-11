@@ -24,9 +24,14 @@ extern int g_inv_frame3d; /* game_m2.c */
 #define SCREEN_W (*(volatile float *)0x49B7B8)
 #define SCREEN_H (*(volatile float *)0x49B7BC)
 
+/* Something that calls the original function. If the function is already replaced by a decompiled
+ * one (Invaluable's hooks put a jump at its start), that one is called directly. */
 static void *make_trampoline(DWORD addr, int len)
 {
-    BYTE *t = (BYTE *)VirtualAlloc(NULL, 32, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    BYTE *t;
+    if (*(BYTE *)addr == 0xE9)
+        return (void *)(addr + 5 + *(LONG *)(addr + 1));
+    t = (BYTE *)VirtualAlloc(NULL, 32, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     memcpy(t, (void *)addr, len);
     t[len] = 0xE9;
     *(DWORD *)(t + len + 1) = (DWORD)(addr + len) - (DWORD)(t + len + 5);
@@ -67,43 +72,45 @@ static void squeeze(int from, int about_own_centre)
             TRI_X(i, v) = c + (TRI_X(i, v) - c) * k;
 }
 
-typedef void (__cdecl *TEXTFN)(float, float, void *, float, float, unsigned);
-typedef void (__cdecl *RECTFN)(float, float, float, float, unsigned);
-typedef void (__cdecl *SPRFN)(float, float, int, unsigned, float, unsigned char);
-static TEXTFN o_text;
-static RECTFN o_rect;
-static SPRFN o_spr;
+/* The arguments are passed on as raw 32-bit values, never through the FPU: some are colours packed
+ * into floats (white, 0x00FFFFFF, is a denormal; others are NaN patterns), and loading those into
+ * the FPU can raise an exception or change their bits. */
+typedef void (__cdecl *FN6)(DWORD, DWORD, DWORD, DWORD, DWORD, DWORD);
+typedef void (__cdecl *FN5)(DWORD, DWORD, DWORD, DWORD, DWORD);
+static FN6 o_text, o_spr;
+static FN5 o_rect;
 
-static void __cdecl w_text(float x, float y, void *s, float colour, float scale, unsigned flags)
+static void __cdecl w_text(DWORD x, DWORD y, DWORD s, DWORD colour, DWORD scale, DWORD flags)
 {
     int from = TRI_COUNT;
     o_text(x, y, s, colour, scale, flags);
-    if (g_inv_frame3d && TRI_COUNT >= from)
+    if (g_inv_frame3d)
         squeeze(from, (flags & 0x10) != 0);
 }
 
-static void __cdecl w_rect(float x, float y, float w, float h, unsigned c)
+static void __cdecl w_rect(DWORD x, DWORD y, DWORD w, DWORD h, DWORD c)
 {
     int from = TRI_COUNT;
     o_rect(x, y, w, h, c);
-    if (g_inv_frame3d && TRI_COUNT >= from)
+    if (g_inv_frame3d)
         squeeze(from, 0);
 }
 
-static void __cdecl w_spr(float x, float y, int n, unsigned c, float a, unsigned char b)
+static void __cdecl w_spr(DWORD x, DWORD y, DWORD n, DWORD c, DWORD a, DWORD b)
 {
     int from = TRI_COUNT;
     o_spr(x, y, n, c, a, b);
-    if (g_inv_frame3d && TRI_COUNT >= from)
+    if (g_inv_frame3d)
         squeeze(from, 0);
 }
 
 void hud2d_install(void)
 {
+    /* after the hooks are installed (inv_startup), so a hooked function's jump is followed */
     /* prologue lengths: whole instructions, no relative addresses */
-    o_text = (TEXTFN)make_trampoline(0x462720, 13);
-    o_rect = (RECTFN)make_trampoline(0x462BC0, 6);
-    o_spr = (SPRFN)make_trampoline(0x4624D0, 9);
+    o_text = (FN6)make_trampoline(0x462720, 13);
+    o_rect = (FN5)make_trampoline(0x462BC0, 6);
+    o_spr = (FN6)make_trampoline(0x4624D0, 9);
     jump(0x462720, (void *)w_text);
     jump(0x462BC0, (void *)w_rect);
     jump(0x4624D0, (void *)w_spr);
