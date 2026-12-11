@@ -163,7 +163,8 @@ static void __cdecl wait_hook(void)
     const Snap *A, *B;
     Pose save[4], tmp;
     static Pose objSave[MAXOBJ];
-    static char objSet[MAXOBJ];
+    static BYTE *objAt[MAXOBJ];  /* the records changed, for putting the real poses back */
+    int nset = 0;
     int i, n, a, b, hintA = 0, hintB = 0;
     if (FRAME_COUNTER != g_lastFrame) {
         /* first call after a new pass and its logic steps */
@@ -238,7 +239,6 @@ static void __cdecl wait_hook(void)
     for (i = 0; i < n; i++) {
         BYTE *at = OBJ_LIST[i];
         const Pose *pa, *pb;
-        objSet[i] = 0;
         if (!at)
             continue;
         get_pose(&objSave[i], (UINT_PTR)at, (UINT_PTR)at + 0x18);
@@ -250,8 +250,9 @@ static void __cdecl wait_hook(void)
             lerp_pose(&tmp, pa, pb, (float)t);
         else
             tmp = *pb;
+        objSave[nset] = objSave[i];
+        objAt[nset++] = at;
         put_pose(&tmp, (UINT_PTR)at, (UINT_PTR)at + 0x18);
-        objSet[i] = 1;
     }
 
     frame_render(2);
@@ -260,9 +261,9 @@ static void __cdecl wait_hook(void)
     flip();
     gl_extra_frame(0);
 
-    for (i = 0; i < n; i++)
-        if (objSet[i])
-            put_pose(&objSave[i], (UINT_PTR)OBJ_LIST[i], (UINT_PTR)OBJ_LIST[i] + 0x18);
+    /* by record, not by list slot: the frame render rebuilds the list (from the camera) */
+    for (i = 0; i < nset; i++)
+        put_pose(&objSave[i], (UINT_PTR)objAt[i], (UINT_PTR)objAt[i] + 0x18);
     put_pose(&save[0], CAM_P, CAM_A);
     put_pose(&save[1], CAM2_P, CAM2_A);
     put_pose(&save[2], PL_P(0), PL_A(0));
