@@ -237,6 +237,14 @@ def fix_stack_arrays(body):
         run, o = [start], off[start]
         while True:
             nxt = [n for n in decl if off[n] == o - size_of(run[-1])]
+            if not nxt:
+                # A gap: locals the function never touches (Ghidra doesn't declare them). A struct
+                # passed by address still goes on past it: the polygon records for 0x4022A0 are
+                # 0x88 bytes with their last fields (+0x84 page, +0x85 flags) set but fields before
+                # them unset, and cutting the run there lost the page byte (laser sight, 2026-12).
+                # So runs carry on across gaps of up to 0x40 bytes.
+                below = [n for n in decl if o - size_of(run[-1]) - 0x40 <= off[n] < o - size_of(run[-1])]
+                nxt = sorted(below, key=lambda n: -off[n])
             if not nxt or nxt[0] in done:
                 break
             run.append(nxt[0])

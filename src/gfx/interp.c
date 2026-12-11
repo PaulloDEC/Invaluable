@@ -259,6 +259,7 @@ static int allowed(void)
 }
 
 static double g_msOffset;           /* GetTickCount ms - QPC ms */
+static double g_msTarget;           /* where the offset is heading (corrections are eased in) */
 
 /* Diagnostics for stutter that doesn't show as a lower frame rate: what moment each frame shows
  * (it should move on by exactly the time between frames), the logic batches, the delay and clock
@@ -401,6 +402,32 @@ static void rng_load(const DWORD *o)
     *(volatile DWORD *)0x1EE2EC0 = o[2];
 }
 
+/* The terrain drawing (0x414C70) also moves per-point state on each frame it draws: the shimmer
+ * (0x1DAC9A0, stepping towards 0x1D16340 and bouncing) and the dynamic light grid (pointer at
+ * 0x1DBCE0C, 3 bytes a point, fading each frame). Like the random numbers, every frame between
+ * two logic steps starts from the same state, so they move at the game's own rate. */
+#define GRID_PTS 0x10000
+static BYTE g_gridStart[GRID_PTS * 5], g_gridEnd[GRID_PTS * 5];
+static void grid_copy(BYTE *buf, int save)
+{
+    BYTE *light = *(BYTE *volatile *)0x1DBCE0C;
+    BYTE *part[3];
+    size_t len[3] = { GRID_PTS, GRID_PTS, GRID_PTS * 3 };
+    int i;
+    part[0] = (BYTE *)0x1DAC9A0;
+    part[1] = (BYTE *)0x1D16340;
+    part[2] = light;
+    for (i = 0; i < 3; i++) {
+        if (!part[i])
+            continue;
+        if (save)
+            memcpy(buf, part[i], len[i]);
+        else
+            memcpy(part[i], buf, len[i]);
+        buf += len[i];
+    }
+}
+
 static void __cdecl wait_hook(void)
 {
     double show, t;
@@ -449,13 +476,12 @@ static void __cdecl wait_hook(void)
         {
             /* line the QPC clock up with GetTickCount (coarse, so only ever move it later) */
             double d = (double)GetTickCount() - (now_ms() - g_msOffset);
-            if (d > g_msOffset) {
-                if (g_msOffset > -1e17) {
-                    g_dg.offsetMoves++;
-                    g_dg.offsetSum += d - g_msOffset;
-                    g_dg.lastOffset = d - g_msOffset;
-                }
-                g_msOffset = d;
+            if (g_msOffset < -1e17) {
+                g_msOffset = g_msTarget = d; /* the first time: at once */
+            } else if (d > g_msTarget) {
+                g_dg.offsetMoves++;
+                g_dg.offsetSum += d - g_msTarget;
+                g_msTarget = d; /* later: eased in (below), so the picture doesn't jump */
             }
         }
     }
@@ -470,6 +496,13 @@ static void __cdecl wait_hook(void)
     }
     if (g_delay > g_delayMin)
         g_delay -= 0.02; /* creep back towards the smallest safe delay */
+    if (g_msOffset < g_msTarget) {
+        /* clock corrections eased in at 0.25 ms a frame (the picture runs 3% fast for a moment) */
+        double step = g_msTarget - g_msOffset;
+        if (step > 0.25) step = 0.25;
+        g_msOffset += step;
+        g_dg.lastOffset = step;
+    }
 
     /* the two states either side of the moment shown */
     show = now_ms() - g_delay;
@@ -641,13 +674,19 @@ static void __cdecl wait_hook(void)
         /* the frame render draws random things (fire light flicker, sparks): every frame between two
            logic steps uses the same random numbers, so they change at the game's own rate, as they
            did when it drew one frame per step, and the game's random sequences stay as they were */
-        if (g_rngHave)
+        if (g_rngHave) {
             rng_load(g_rngStart);
+            grid_copy(g_gridStart, 0);
+        } else {
+            grid_copy(g_gridStart, 1);
+        }
         frame_render(2);
-        if (g_rngHave)
+        if (g_rngHave) {
             rng_load(g_rngEnd);
-        else {
+            grid_copy(g_gridEnd, 0);
+        } else {
             rng_save(g_rngEnd);
+            grid_copy(g_gridEnd, 1);
             g_rngHave = 1;
         }
         end_scene();

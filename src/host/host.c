@@ -18,6 +18,7 @@
 void hud2d_install(void); /* gfx/hud2d.c */
 void interp_install(int max_fps); /* gfx/interp.c */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <wctype.h>
 #include <windows.h>
@@ -487,6 +488,20 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
             snprintf(ini, sizeof ini, "%sinvaluable.ini", g_dir);
             g_wideView = (int)GetPrivateProfileIntA("gfx", "wide_view", 1, ini);
             g_wideHook = wide_hook;
+            {
+                /* Projected shadows are drawn for models within 5000 units of the camera's focus
+                   (0x448900 compares the squared distance with the constant at 0x216B730,
+                   25000000, its only use). [gfx] shadow_distance multiplies that distance. */
+                char v[32];
+                double m;
+                GetPrivateProfileStringA("gfx", "shadow_distance", "2", v, sizeof v, ini);
+                m = atof(v);
+                if (m > 0 && m <= 10 && *(float *)0x216B730 == 25000000.0f) {
+                    *(float *)0x216B730 = (float)(25000000.0 * m * m);
+                    if (m != 1)
+                        log_printf("host: projected shadows drawn up to %.0f units away (x%.2g)", 5000 * m, m);
+                }
+            }
         }
     }
     if (g_glrend) {
