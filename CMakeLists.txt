@@ -87,7 +87,7 @@ endif()
 # with the same patches and hooks linked in. Linked well away from the game's range, at a fixed
 # address, so that range stays free.
 add_executable(invaluable_host WIN32 src/host/host.c src/gfx/ddwrap.c src/gfx/ddwrap_gen.c
-    src/gfx/ddgl.c src/gfx/ddgl_gen.c src/input/dinput_sdl.c src/gfx/hud2d.c src/gfx/shot.c ${INV_COMMON_SOURCES})
+    src/gfx/ddgl.c src/gfx/ddgl_gen.c src/input/dinput_sdl.c src/gfx/hud2d.c src/gfx/shot.c src/gfx/interp.c ${INV_COMMON_SOURCES})
 target_include_directories(invaluable_host PRIVATE src src/game)
 target_link_libraries(invaluable_host PRIVATE winmm opengl32 gdi32 SDL3::SDL3-static)
 target_compile_definitions(invaluable_host PRIVATE INV_BUILD_ID="${INV_BUILD_ID}" INV_HOST=1)

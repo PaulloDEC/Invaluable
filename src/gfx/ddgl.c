@@ -142,6 +142,8 @@ static char g_gameDir[MAX_PATH];
 static int g_shot;             /* a screenshot is wanted (F12) */
 void shot_save(const char *game_dir, const unsigned char *rgb, int w, int h); /* shot.c */
 void gl_request_screenshot(void) { g_shot = 1; }
+static int g_extraFrame;       /* the frame being presented is an in-between one (interp.c) */
+void gl_extra_frame(int on) { g_extraFrame = on; }
 static int g_keep2d = 1;       /* 2D-only screens (menus, videos) shown 4:3, not stretched */
 static int g_zdrawn;           /* depth-tested 3D (the world) drawn since the last present */
 static int g_smooth2d = 1;     /* 640x480 screens scaled up: 0 sharp pixels, 1 smoothed */
@@ -645,7 +647,9 @@ static void present(int screen2d)
         }
     }
     SwapBuffers(g_hdc);
-    if (g_fpslimit > 0) {
+    if (g_fpslimit > 0 && !g_extraFrame) {
+        /* the game's own frames only (menus and videos count frames); in-between frames are paced
+           by vsync */
         LARGE_INTEGER now;
         LONGLONG want = g_freq.QuadPart / g_fpslimit;
         for (;;) {

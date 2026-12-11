@@ -16,6 +16,7 @@
 #include "gfx/ddgl.h"
 #include "input/dinput_sdl.h"
 void hud2d_install(void); /* gfx/hud2d.c */
+void interp_install(int max_fps); /* gfx/interp.c */
 #include <stdio.h>
 #include <string.h>
 #include <wctype.h>
@@ -391,6 +392,8 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
             snprintf(ini, sizeof ini, "%sinvaluable.ini", g_dir);
             if (GetPrivateProfileIntA("gfx", "keep_2d_aspect", 1, ini))
                 hud2d_install();
+            if (GetPrivateProfileIntA("gfx", "interpolate", 1, ini))
+                interp_install((int)GetPrivateProfileIntA("gfx", "max_fps", 0, ini));
         }
         choose_resolution();
         if (g_resW)

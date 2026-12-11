@@ -3879,6 +3879,7 @@ void __cdecl game_RunLevel_dc(void)
       if (DAT_005465ac == '\0') {
         do {
           while( true ) {
+            if (g_waitHook) g_waitHook();
             DVar11 = GetTickCount();
             DAT_01c6ea64 = DVar11 - DAT_01c2bf24;
             if (DAT_00536ad4 == 0) break;
