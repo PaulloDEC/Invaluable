@@ -136,7 +136,7 @@ static int g_msaa = 0;         /* 0, 2, 4, 8 */
 static int g_filter = 0;       /* 0 as the game asks, 1 nearest, 2 linear (trilinear), 3 anisotropic */
 static int g_aniso = 16;
 static int g_vsync = 1;
-static int g_fpslimit = 60;    /* the game's menus and videos count frames */
+static int g_fpslimit = 0;     /* cap on the game's own frames (0: none, vsync paces) */
 static int g_stretch = 0;      /* 0 keep the aspect ratio, 1 fill the window */
 static char g_gameDir[MAX_PATH];
 static int g_shot;             /* a screenshot is wanted (F12) */
@@ -1892,7 +1892,7 @@ void gl_init(const char *game_dir)
     g_filter = (int)GetPrivateProfileIntA("gfx", "filter", 0, ini);
     g_aniso = (int)GetPrivateProfileIntA("gfx", "anisotropy", 16, ini);
     g_vsync = (int)GetPrivateProfileIntA("gfx", "vsync", 1, ini);
-    g_fpslimit = (int)GetPrivateProfileIntA("gfx", "fps_limit", 60, ini);
+    g_fpslimit = (int)GetPrivateProfileIntA("gfx", "fps_limit", 0, ini);
     g_stretch = (int)GetPrivateProfileIntA("gfx", "stretch", 0, ini);
     g_smooth2d = (int)GetPrivateProfileIntA("gfx", "smooth_2d", 1, ini);
     g_keep2d = (int)GetPrivateProfileIntA("gfx", "keep_2d_aspect", 1, ini);
