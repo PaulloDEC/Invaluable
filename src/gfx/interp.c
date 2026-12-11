@@ -40,7 +40,7 @@ extern int g_inv_skipframe;
 #define MAXOBJ 1024
 #define NSNAP 6
 typedef struct { float p[3]; short a[3]; } Pose;
-typedef struct { BYTE *at; Pose pose; } ObjPose;
+typedef struct { BYTE *at; DWORD sig; Pose pose; } ObjPose; /* sig: the record's +0x20 */
 typedef struct {
     int clk;                /* the logic clock (ms) this state belongs to */
     Pose cam, cam2, pl[2];
@@ -112,19 +112,30 @@ static void capture(int clk)
     if (n < 0) n = 0;
     for (i = 0; i < n; i++) {
         s->obj[i].at = OBJ_LIST[i];
-        if (s->obj[i].at)
+        if (s->obj[i].at) {
             get_pose(&s->obj[i].pose, (UINT_PTR)s->obj[i].at, (UINT_PTR)s->obj[i].at + 0x18);
+            s->obj[i].sig = *(DWORD *)(s->obj[i].at + 0x20);
+        }
     }
     s->nobj = n;
 }
 
-/* the pose of the object at `at` in snapshot s (hint: where to start looking) */
-static const Pose *find_obj(const Snap *s, BYTE *at, int *hint)
+/* The pose of the object at `at` in snapshot s, if it was the same object then (records are reused
+ * for other objects: the +0x20 field must match, and the pose be near where it is now). hint:
+ * where to start looking (the list keeps its order). */
+static const Pose *find_obj(const Snap *s, BYTE *at, DWORD sig, const Pose *now, int *hint)
 {
-    int k, n = s->nobj;
+    int k, n = s->nobj, i;
     for (k = 0; k < n; k++) {
         int j = (*hint + k) % n;
         if (s->obj[j].at == at) {
+            if (s->obj[j].sig != sig)
+                return NULL;
+            for (i = 0; i < 3; i++) {
+                float d = s->obj[j].pose.p[i] - now->p[i];
+                if (d > 600.0f || d < -600.0f)
+                    return NULL;
+            }
             *hint = j + 1;
             return &s->obj[j].pose;
         }
@@ -230,11 +241,11 @@ static void __cdecl wait_hook(void)
         objSet[i] = 0;
         if (!at)
             continue;
-        pb = find_obj(B, at, &hintB);
-        if (!pb)
-            continue; /* newer than the moment shown: leave it */
-        pa = find_obj(A, at, &hintA);
         get_pose(&objSave[i], (UINT_PTR)at, (UINT_PTR)at + 0x18);
+        pb = find_obj(B, at, *(DWORD *)(at + 0x20), &objSave[i], &hintB);
+        if (!pb)
+            continue; /* not the same object at the moment shown (or newer): leave it */
+        pa = find_obj(A, at, *(DWORD *)(at + 0x20), &objSave[i], &hintA);
         if (pa)
             lerp_pose(&tmp, pa, pb, (float)t);
         else
