@@ -40,7 +40,7 @@ extern int g_inv_skipframe;
 #define MAXOBJ 1024
 #define NSNAP 6
 typedef struct { float p[3]; short a[3]; } Pose;
-/* Animation (0x448900): the object's state block (record +0xC) holds the current and next keyframe
+/* Animation (0x448900; blends run 0..100): the object's state block (record +0xC) holds the current and next keyframe
  * meshes (+0xE0, +0xE4, indices into 0x1B31660) and how far between them it is (+0x3C, 0..1). */
 typedef struct { BYTE *st; int k0, k1; float f; } Anim;
 typedef struct { BYTE *at; DWORD sig; Pose pose; Anim anim; } ObjPose; /* sig: the record's +0x20 */
@@ -417,29 +417,43 @@ static void __cdecl wait_hook(void)
         plF01[i] = PL_F01(i);
         plSet01[i] = 0;
         if ((aa->mode == 0 || aa->mode == 1) && ab->mode == aa->mode && PL_MODE(i) == aa->mode &&
-            aa->k0 >= 0 && ab->k0 >= 0 && aa->f01 >= 0 && aa->f01 <= 1 && ab->f01 >= 0 && ab->f01 <= 1) {
-            if (aa->k0 == ab->k0 && aa->k1 == ab->k1 && ab->f01 >= aa->f01) {
-                PL_F01(i) = aa->f01 + (ab->f01 - aa->f01) * (float)t;
-                plSet01[i] = 1;
-            } else if (aa->k1 == ab->k0) { /* moved on to the next pair of keyframes */
-                float g = aa->f01 + (ab->f01 + 1.0f - aa->f01) * (float)t;
-                PL_K0(i) = g < 1.0f ? aa->k0 : ab->k0;
-                PL_K1(i) = g < 1.0f ? aa->k1 : ab->k1;
-                PL_F01(i) = g < 1.0f ? g : g - 1.0f;
+            aa->k0 >= 0 && aa->k0 < 10 && ab->k0 >= 0 && ab->k0 < 10 &&
+            aa->k1 == (aa->k0 + 1) % 10 && ab->k1 == (ab->k0 + 1) % 10 &&
+            aa->f01 >= 0 && aa->f01 < 100 && ab->f01 >= 0 && ab->f01 < 100) {
+            /* The walk/run cycle (game_UpdatePlayers): 10 keyframes, +0x44 the phase between the
+               current and next, 0..100 (not 0..1); several keyframes can pass in one batch. The
+               position in the cycle, 0..1000, is interpolated the short way round. */
+            float pa = aa->k0 * 100.0f + aa->f01, pb = ab->k0 * 100.0f + ab->f01, d = pb - pa, g;
+            int k;
+            if (d > 500.0f) d -= 1000.0f;
+            if (d < -500.0f) d += 1000.0f;
+            if (d > -400.0f && d < 400.0f) {
+                g = pa + d * (float)t;
+                if (g < 0) g += 1000.0f;
+                if (g >= 1000.0f) g -= 1000.0f;
+                k = (int)(g / 100.0f);
+                if (k > 9) k = 9;
+                PL_K0(i) = k;
+                PL_K1(i) = (k + 1) % 10;
+                PL_F01(i) = g - k * 100.0f;
                 plSet01[i] = 1;
             }
         }
-        if (aa->mode == 7 && ab->mode == 7 && PL_MODE(i) == 7 && aa->seq && ab->seq &&
-            aa->f >= 0 && aa->f <= 1 && ab->f >= 0 && ab->f <= 1) {
-            if (ab->seq == aa->seq && ab->f >= aa->f) {
-                PL_BLEND(i) = aa->f + (ab->f - aa->f) * (float)t;
-                PL_SEQ(i) = ab->seq;
-                plSet[i] = 1;
-            } else if (ab->seq == aa->seq + 1) { /* moved on one keyframe */
-                float g = aa->f + (ab->f + 1.0f - aa->f) * (float)t;
-                PL_SEQ(i) = g < 1.0f ? aa->seq : ab->seq;
-                PL_BLEND(i) = g < 1.0f ? g : g - 1.0f;
-                plSet[i] = 1;
+        if (aa->mode == 7 && ab->mode == 7 && PL_MODE(i) == 7 && aa->seq && ab->seq) {
+            /* A sequence (game_UpdatePlayers, 0x41EF5C): 20-byte entries {key, next key, blend step,
+               steps}; +0x50 counts up by the step each logic step, from 0 to step x steps. */
+            float fa = (float)(aa->seq[2] * aa->seq[3]);
+            if (fa > 0 && aa->f >= 0 && aa->f <= fa && ab->f >= 0) {
+                if (ab->seq == aa->seq && ab->f >= aa->f) {
+                    PL_BLEND(i) = aa->f + (ab->f - aa->f) * (float)t;
+                    PL_SEQ(i) = ab->seq;
+                    plSet[i] = 1;
+                } else if (ab->seq == aa->seq + 5) { /* moved on one entry */
+                    float g = aa->f + (ab->f + fa - aa->f) * (float)t;
+                    PL_SEQ(i) = g < fa ? aa->seq : ab->seq;
+                    PL_BLEND(i) = g < fa ? g : g - fa;
+                    plSet[i] = 1;
+                }
             }
         }
     }
@@ -466,15 +480,16 @@ static void __cdecl wait_hook(void)
             BYTE *st = *(BYTE **)(at + 0xC);
             const Anim *aa = pa ? &pa->anim : NULL, *ab = &pb->anim;
             if (st && aa && aa->st == st && ab->st == st && aa->k0 >= 0 && ab->k0 >= 0 &&
-                aa->f >= 0 && aa->f <= 1 && ab->f >= 0 && ab->f <= 1) {
+                aa->f >= 0 && aa->f <= 100.0f && ab->f >= 0 && ab->f <= 100.0f) {
+                /* the blend runs 0..100 (0x448900 scales it by 0.01; obj_SetAnimation tests > 49) */
                 int k0 = -1, k1 = -1;
                 float f = 0;
                 if (aa->k0 == ab->k0 && aa->k1 == ab->k1 && ab->f >= aa->f) {
                     k0 = ab->k0; k1 = ab->k1; f = aa->f + (ab->f - aa->f) * (float)t;
                 } else if (aa->k1 == ab->k0) { /* moved on to the next pair of keyframes */
-                    float g = aa->f + (ab->f + 1.0f - aa->f) * (float)t;
-                    if (g < 1.0f) { k0 = aa->k0; k1 = aa->k1; f = g; }
-                    else { k0 = ab->k0; k1 = ab->k1; f = g - 1.0f; }
+                    float g = aa->f + (ab->f + 100.0f - aa->f) * (float)t;
+                    if (g < 100.0f) { k0 = aa->k0; k1 = aa->k1; f = g; }
+                    else { k0 = ab->k0; k1 = ab->k1; f = g - 100.0f; }
                 }
                 if (k0 >= 0) {
                     animSave[nset].st = st;

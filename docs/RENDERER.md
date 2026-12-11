@@ -171,3 +171,4 @@ The OpenGL version draws everything into one framebuffer of the mode size x `sca
 
 - To do (Paul, 2026-12-11): the menus' animations run too fast at high frame rates (e.g. 120 fps): they step per frame drawn.
 - To do: a `CRASH 0xC0000005` line is logged during start-up inside a system DLL (0x76782E03, after the imports, before hs_Load); the game carries on (first-chance, handled). Check what it is.
+- Note (Paul, 2026-12-11, intermittent, not actioned): at 1920x1080 and above, camera and object movement sometimes showed a small hitch about once a second; at 1280x720 it was always smooth. After many resolution and fullscreen/windowed changes it went away at every resolution. Cause unknown (the PC, background software, overlays?). If it comes back: log frame times (interp stats every 5 s) at both resolutions and compare.
