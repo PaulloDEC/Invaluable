@@ -350,6 +350,16 @@ static void map_game(void)
     FlushInstructionCache(GetCurrentProcess(), base, GAME_SIZE);
 }
 
+/* The movie player (0x464D80), then forget the key or button press that skipped the movie: the
+   game's key table (0x1297920, set by its window procedure and by the controller menu support)
+   and its "a key was pressed" byte (0x536A78). Keys still held don't come back until pressed again. */
+static void __cdecl movie_then_flush(const char *name)
+{
+    ((void (__cdecl *)(const char *))0x464D80)(name);
+    memset((void *)0x1297920, 0, 256);
+    *(volatile BYTE *)0x536A78 = 0;
+}
+
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
 {
     char flag[8];
@@ -383,6 +393,20 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     map_game();
     inv_startup(inst); /* log, ini, patches, hooks, test mode: as the DLL */
     log_printf("host: go_start.exe mapped at 0x400000 by invaluable.exe; starting the game");
+    {
+        /* the movies: the key or button that skips one is still waiting in the game's key table
+           afterwards, and the next menu took it as a selection. Calls to the movie player go
+           through movie_then_flush, which clears it. */
+        static const DWORD sites[] = { 0x423E1D, 0x440A04, 0x440A11 };
+        int i;
+        for (i = 0; i < 3; i++) {
+            BYTE *at = (BYTE *)sites[i];
+            if (at[0] == 0xE8 && (DWORD)(at + 5) + *(DWORD *)(at + 1) == 0x464D80) {
+                *(DWORD *)(at + 1) = (DWORD)((UINT_PTR)movie_then_flush - (UINT_PTR)(at + 5));
+                FlushInstructionCache(GetCurrentProcess(), at, 5);
+            }
+        }
+    }
     if (g_glrend) {
         /* the menus' 640x480 screen: drawn by the OpenGL renderer (see gl_menu_present) */
         BYTE *at = (BYTE *)0x424EC0;

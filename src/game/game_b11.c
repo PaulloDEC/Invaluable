@@ -2317,17 +2317,15 @@ fn_0041a880(float *param_1,short *param_2,short param_3,float *param_4,float par
 void fn_0041b4c0(void)
 
 {
-  uint8_t frame_8c[116]; /* local_8c, local_88, local_84, local_80, local_7c, local_78, local_74, local_70, local_6c, local_68, local_64, local_60, local_5c, local_58, local_54, local_50, local_4c, local_48, local_44, local_40, local_3c, local_38, local_34, local_30, local_2c, local_28, local_24, local_20, local_1c: contiguous, as on the original stack */
+  uint8_t frame_8c[0x88]; /* frame extended to the whole 0x88-byte polygon record: its texture page (+0x84) and flags byte (+0x85), and its alpha (+0x74), are locals in the original that must lie inside the record */ /* local_8c, local_88, local_84, local_80, local_7c, local_78, local_74, local_70, local_6c, local_68, local_64, local_60, local_5c, local_58, local_54, local_50, local_4c, local_48, local_44, local_40, local_3c, local_38, local_34, local_30, local_2c, local_28, local_24, local_20, local_1c: contiguous, as on the original stack */
   uint uVar1;
   uint uVar2;
   uint uVar3;
-  undefined1 local_8;
-  undefined1 local_7;
   
   if (DAT_00532168 != 0) {
-    local_7 = 4;
+    frame_8c[0x85] = 4;
     (*(undefined4 *)(frame_8c + 80)) = 0x16881;
-    local_8 = 0x1e;
+    frame_8c[0x84] = 0x1e;
     uVar1 = rng_Next();
     uVar2 = rng_Next();
     uVar3 = FUN_0047d110();
