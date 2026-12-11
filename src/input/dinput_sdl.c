@@ -23,6 +23,7 @@
 #include <SDL3/SDL.h>
 #include "dinput_sdl.h"
 #include "menu_press.h"
+#include "../gfx/ddgl.h"
 #include "../hook/log.h"
 
 #define DI_OK 0
@@ -235,6 +236,10 @@ void in_update(void)
             }
             if (e.key.repeat)
                 break;
+            if (down && e.key.scancode == SDL_SCANCODE_F12) {
+                gl_request_screenshot();
+                break;
+            }
             dik = sdl_to_dik(e.key.scancode);
             key_event(dik, down);
             if (down) {

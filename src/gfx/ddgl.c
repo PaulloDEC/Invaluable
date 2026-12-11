@@ -138,6 +138,10 @@ static int g_aniso = 16;
 static int g_vsync = 1;
 static int g_fpslimit = 60;    /* the game's menus and videos count frames */
 static int g_stretch = 0;      /* 0 keep the aspect ratio, 1 fill the window */
+static char g_gameDir[MAX_PATH];
+static int g_shot;             /* a screenshot is wanted (F12) */
+void shot_save(const char *game_dir, const unsigned char *rgb, int w, int h); /* shot.c */
+void gl_request_screenshot(void) { g_shot = 1; }
 static int g_keep2d = 1;       /* 2D-only screens (menus, videos) shown 4:3, not stretched */
 static int g_zdrawn;           /* depth-tested 3D (the world) drawn since the last present */
 static int g_smooth2d = 1;     /* 640x480 screens scaled up: 0 sharp pixels, 1 smoothed */
@@ -629,6 +633,17 @@ static void present(int screen2d)
     glUniform1i(u2_layer, 0);
     glBindVertexArray(g_vao);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    if (g_shot) {
+        /* what the window shows, at the window's size */
+        unsigned char *rgb = (unsigned char *)malloc((size_t)ww * wh * 3);
+        g_shot = 0;
+        if (rgb) {
+            glPixelStorei(GL_PACK_ALIGNMENT, 1);
+            glReadPixels(0, 0, ww, wh, GL_RGB, GL_UNSIGNED_BYTE, rgb);
+            shot_save(g_gameDir, rgb, ww, wh);
+            free(rgb);
+        }
+    }
     SwapBuffers(g_hdc);
     if (g_fpslimit > 0) {
         LARGE_INTEGER now;
@@ -1865,6 +1880,7 @@ void gl_init(const char *game_dir)
 {
     char ini[MAX_PATH];
     snprintf(ini, sizeof ini, "%sinvaluable.ini", game_dir);
+    snprintf(g_gameDir, sizeof g_gameDir, "%s", game_dir);
     g_scale = (int)GetPrivateProfileIntA("gfx", "scale", 1, ini);
     if (g_scale < 1) g_scale = 1;
     if (g_scale > 8) g_scale = 8;

@@ -20,7 +20,6 @@ extern int g_inv_frame3d; /* game_m2.c */
 
 #define SCREEN_W (*(volatile float *)0x49B7B8)
 #define SCREEN_H (*(volatile float *)0x49B7BC)
-#define X_OFFSET (*(volatile float *)0x7C10B0) /* added to every queued x (0x457C60, 0x458AEC) */
 
 /* Something that calls the original function. If the function is already replaced by a decompiled
  * one (Invaluable's hooks put a jump at its start), that one is called directly. */
@@ -44,32 +43,43 @@ static void jump(DWORD from, void *to)
     FlushInstructionCache(GetCurrentProcess(), at, 5);
 }
 
-/* While a 2D element is drawn, the game is told the screen is 4:3 wide (height x 4/3), and the
- * queue's x offset moves that area to the middle. The game then works out every corner itself.
- * Text placed in screen pixels keeps its position: only its letters get the 4:3 width. */
+/* While a 2D element is drawn, the game is told the screen is 4:3 wide (height x 4/3), and its
+ * x position (on the 640-wide grid) is moved right by enough to centre that area. The game then
+ * works out every corner itself. Text placed in screen pixels keeps its position: only its letters
+ * get the 4:3 width. */
 static int g_depth;
-static float g_saveW, g_saveOff;
+static float g_saveW;
+static float g_shift; /* in 640-grid units */
 
 static int begin(int pixel_placed)
 {
     float w = SCREEN_W, w43 = SCREEN_H * 4.0f / 3.0f;
+    g_shift = 0;
     if (g_depth++ || !g_inv_frame3d || w43 >= w * 0.999f)
         return 0;
     g_saveW = w;
-    g_saveOff = X_OFFSET;
     SCREEN_W = w43;
     if (!pixel_placed)
-        X_OFFSET = g_saveOff + (w - w43) * 0.5f;
+        g_shift = (w - w43) * 0.5f * 640.0f / w43;
     return 1;
 }
 
 static void end(int changed)
 {
     g_depth--;
-    if (changed) {
+    if (changed)
         SCREEN_W = g_saveW;
-        X_OFFSET = g_saveOff;
-    }
+}
+
+/* x + g_shift, on the raw bits of a float argument */
+static DWORD shifted(DWORD x)
+{
+    union { DWORD d; float f; } u;
+    if (g_shift == 0)
+        return x;
+    u.d = x;
+    u.f += g_shift;
+    return u.d;
 }
 
 /* The arguments are passed on as raw 32-bit values, never through the FPU: some are colours packed
@@ -83,21 +93,21 @@ static FN5 o_rect;
 static void __cdecl w_text(DWORD x, DWORD y, DWORD s, DWORD colour, DWORD scale, DWORD flags)
 {
     int c = begin((flags & 0x10) != 0);
-    o_text(x, y, s, colour, scale, flags);
+    o_text(shifted(x), y, s, colour, scale, flags);
     end(c);
 }
 
 static void __cdecl w_rect(DWORD x, DWORD y, DWORD w, DWORD h, DWORD c)
 {
     int ch = begin(0);
-    o_rect(x, y, w, h, c);
+    o_rect(shifted(x), y, w, h, c);
     end(ch);
 }
 
 static void __cdecl w_spr(DWORD x, DWORD y, DWORD n, DWORD c, DWORD a, DWORD b)
 {
     int ch = begin(0);
-    o_spr(x, y, n, c, a, b);
+    o_spr(shifted(x), y, n, c, a, b);
     end(ch);
 }
 

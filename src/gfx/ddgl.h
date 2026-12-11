@@ -19,6 +19,7 @@ HRESULT WINAPI gl_DirectDrawCreate(GUID *guid, void **out, void *outer);
 HRESULT WINAPI gl_DirectDrawEnumerateA(void *cb, void *ctx);
 void gl_init(const char *game_dir);
 void gl_shutdown(void);
+void gl_request_screenshot(void); /* F12 */
 void __cdecl gl_menu_present(void); /* replaces 0x424EC0 in invaluable.exe */
 
 #endif
