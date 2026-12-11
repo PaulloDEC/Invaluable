@@ -17,6 +17,7 @@ int g_inv_skipframe;
 void (__cdecl *g_controlsHook)(int player);
 void (__cdecl *g_levelStartHook)(void);
 void (__cdecl *g_movieHook)(int);
+float (__cdecl *g_wideHook)(void);
 /* ... and just before game_UpdatePlayers applies a player's forward (0) and sidestep (1) speeds */
 void (__cdecl *g_moveHook)(int player, int which);
 

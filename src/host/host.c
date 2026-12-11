@@ -372,6 +372,44 @@ static void __cdecl movie_then_flush(const char *name)
     after_movie();
 }
 
+/* Wide screens show more to the sides than the game's 4:3 view, and things there popped in and
+ * out: the terrain's visible area (0x40F430 builds it from a view volume whose corners are
+ * immediates in its code: x = +-1800 near, +-7077.5 far) and the box of objects drawn around the
+ * camera (+-10400, fn_00432010) are widened by how much wider than 4:3 the screen is. Drawing
+ * only: the objects the game updates are the same. Capped at 2.15 (the terrain cache is 64 cells). */
+static int g_wideView = 1;
+static float __cdecl wide_hook(void)
+{
+    static const DWORD at[8] = { 0x40F43F, 0x40F46D, 0x40F48B, 0x40F4A9, 0x40F4C7, 0x40F4E5, 0x40F503, 0x40F521 };
+    static float orig[8], cur = 1.0f;
+    static int have;
+    float w = *(volatile float *)0x49B7B8, h = *(volatile float *)0x49B7BC, k = 1.0f;
+    int i;
+    if (!g_wideView)
+        return 1.0f;
+    if (w > 0 && h > 0)
+        k = w / h * 0.75f;
+    if (k < 1.0f) k = 1.0f;
+    if (k > 2.15f) k = 2.15f;
+    if (!have) {
+        for (i = 0; i < 8; i++) {
+            if (*(WORD *)at[i] != 0x05C7)
+                return g_wideView = 0, 1.0f; /* not the expected code */
+            orig[i] = *(float *)(at[i] + 6);
+        }
+        have = 1;
+        cur = 0;
+    }
+    if (k != cur) {
+        for (i = 0; i < 8; i++)
+            *(float *)(at[i] + 6) = orig[i] * k;
+        FlushInstructionCache(GetCurrentProcess(), (void *)0x40F430, 0x110);
+        log_printf("host: wide view: terrain and objects drawn %.2fx as wide as at 4:3", k);
+        cur = k;
+    }
+    return k;
+}
+
 static void __cdecl movie_hook(int kind) /* g_movieHook: the movies played from the C code */
 {
     if (kind) {
@@ -443,6 +481,13 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
             }
         }
         g_movieHook = movie_hook;
+        {
+            extern float (__cdecl *g_wideHook)(void);
+            char ini[MAX_PATH];
+            snprintf(ini, sizeof ini, "%sinvaluable.ini", g_dir);
+            g_wideView = (int)GetPrivateProfileIntA("gfx", "wide_view", 1, ini);
+            g_wideHook = wide_hook;
+        }
     }
     if (g_glrend) {
         /* the menus' 640x480 screen: drawn by the OpenGL renderer (see gl_menu_present) */

@@ -530,6 +530,7 @@ static void bind_canvas(void)
 }
 
 static int g_movie;
+static int g_menuFps = 60;        /* [gfx] menu_fps */
 static void movie_seen(const char *where);
 
 /* The menus' 640x480 screen (0x424EC0, replaced in invaluable.exe by gl_menu_present). The
@@ -545,6 +546,29 @@ void __cdecl gl_menu_present(void)
     const WORD *conv = (const WORD *)0x1EE5CC0; /* game format -> the display's RGB565 */
     int i;
     *(volatile DWORD *)0x532108 = 1; /* as 0x424D90 (the tables are "built") */
+    if (g_menuFps > 0) {
+        /* The menus move their animations one step per screen drawn, with no clock: on the
+           monitors of the time (60 Hz, vsync) that was 60 steps a second. Their screens are held to
+           [gfx] menu_fps, so they don't run faster on faster displays. */
+        static LARGE_INTEGER last;
+        LARGE_INTEGER now;
+        LONGLONG want = g_freq.QuadPart / g_menuFps;
+        QueryPerformanceCounter(&now);
+        if (last.QuadPart && now.QuadPart - last.QuadPart < want * 4) {
+            for (;;) {
+                QueryPerformanceCounter(&now);
+                if (now.QuadPart - last.QuadPart >= want)
+                    break;
+                if (want - (now.QuadPart - last.QuadPart) > g_freq.QuadPart / 500)
+                    Sleep(1);
+            }
+            last.QuadPart += want; /* steady steps */
+            if (now.QuadPart - last.QuadPart > want)
+                last = now;
+        } else {
+            last = now;
+        }
+    }
     if (g_movie)
         movie_seen("640x480 menu screen");
     if (!g_glok || !src)
@@ -2169,6 +2193,7 @@ void gl_init(const char *game_dir)
     g_stretch = (int)GetPrivateProfileIntA("gfx", "stretch", 0, ini);
     g_smooth2d = (int)GetPrivateProfileIntA("gfx", "smooth_2d", 1, ini);
     g_movieFill = (int)GetPrivateProfileIntA("gfx", "movie_fill", 1, ini);
+    g_menuFps = (int)GetPrivateProfileIntA("gfx", "menu_fps", 60, ini);
     g_movieScan = (int)GetPrivateProfileIntA("gfx", "movie_scanlines", 0, ini);
     g_keep2d = (int)GetPrivateProfileIntA("gfx", "keep_2d_aspect", 1, ini);
     log_printf("gl: OpenGL renderer: scale %d, msaa %d, filter %d, vsync %d, fps limit %d", g_scale, g_msaa,
