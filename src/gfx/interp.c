@@ -40,7 +40,10 @@ extern int g_inv_skipframe;
 #define MAXOBJ 1024
 #define NSNAP 6
 typedef struct { float p[3]; short a[3]; } Pose;
-typedef struct { BYTE *at; DWORD sig; Pose pose; } ObjPose; /* sig: the record's +0x20 */
+/* Animation (0x448900): the object's state block (record +0xC) holds the current and next keyframe
+ * meshes (+0xE0, +0xE4, indices into 0x1B31660) and how far between them it is (+0x3C, 0..1). */
+typedef struct { BYTE *st; int k0, k1; float f; } Anim;
+typedef struct { BYTE *at; DWORD sig; Pose pose; Anim anim; } ObjPose; /* sig: the record's +0x20 */
 /* Fixed tables of things that move (their records stay in place): shots and effects drawn by
  * 0x46A9D0, and models with glows drawn by 0x455CC0 (debris, pickups). */
 typedef struct { UINT_PTR base; int count, stride, ang, live, livesize, sig, sigsize; float maxstep; } PoolDef;
@@ -163,8 +166,16 @@ static void capture(int clk)
     for (i = 0; i < n; i++) {
         s->obj[i].at = OBJ_LIST[i];
         if (s->obj[i].at) {
-            get_pose(&s->obj[i].pose, (UINT_PTR)s->obj[i].at, (UINT_PTR)s->obj[i].at + 0x18);
-            s->obj[i].sig = *(DWORD *)(s->obj[i].at + 0x20);
+            BYTE *at = s->obj[i].at;
+            Anim *an = &s->obj[i].anim;
+            get_pose(&s->obj[i].pose, (UINT_PTR)at, (UINT_PTR)at + 0x18);
+            s->obj[i].sig = *(DWORD *)(at + 0x20);
+            an->st = *(BYTE **)(at + 0xC);
+            if (an->st) {
+                an->k0 = *(int *)(an->st + 0xE0);
+                an->k1 = *(int *)(an->st + 0xE4);
+                an->f = *(float *)(an->st + 0x3C);
+            }
         }
     }
     s->nobj = n;
@@ -186,7 +197,7 @@ static void capture(int clk)
 /* The pose of the object at `at` in snapshot s, if it was the same object then (records are reused
  * for other objects: the +0x20 field must match, and the pose be near where it is now). hint:
  * where to start looking (the list keeps its order). */
-static const Pose *find_obj(const Snap *s, BYTE *at, DWORD sig, const Pose *now, int *hint)
+static const ObjPose *find_obj(const Snap *s, BYTE *at, DWORD sig, const Pose *now, int *hint)
 {
     int k, n = s->nobj, i;
     for (k = 0; k < n; k++) {
@@ -200,7 +211,7 @@ static const Pose *find_obj(const Snap *s, BYTE *at, DWORD sig, const Pose *now,
                     return NULL;
             }
             *hint = j + 1;
-            return &s->obj[j].pose;
+            return &s->obj[j];
         }
     }
     return NULL;
@@ -227,6 +238,7 @@ static void __cdecl wait_hook(void)
     Pose save[4], tmp;
     static Pose objSave[MAXOBJ];
     static BYTE *objAt[MAXOBJ];  /* the records changed, for putting the real poses back */
+    static Anim animSave[MAXOBJ];
     int nset = 0;
     int i, n, a, b, hintA = 0, hintB = 0;
     if (FRAME_COUNTER != g_lastFrame) {
@@ -301,7 +313,7 @@ static void __cdecl wait_hook(void)
     if (n > MAXOBJ) n = MAXOBJ;
     for (i = 0; i < n; i++) {
         BYTE *at = OBJ_LIST[i];
-        const Pose *pa, *pb;
+        const ObjPose *pa, *pb;
         if (!at)
             continue;
         get_pose(&objSave[i], (UINT_PTR)at, (UINT_PTR)at + 0x18);
@@ -310,10 +322,37 @@ static void __cdecl wait_hook(void)
             continue; /* not the same object at the moment shown (or newer): leave it */
         pa = find_obj(A, at, *(DWORD *)(at + 0x20), &objSave[i], &hintA);
         if (pa)
-            lerp_pose(&tmp, pa, pb, (float)t);
+            lerp_pose(&tmp, &pa->pose, &pb->pose, (float)t);
         else
-            tmp = *pb;
+            tmp = pb->pose;
         objSave[nset] = objSave[i];
+        animSave[nset].st = NULL;
+        {
+            /* the animation, if the object is in the middle of one in both states */
+            BYTE *st = *(BYTE **)(at + 0xC);
+            const Anim *aa = pa ? &pa->anim : NULL, *ab = &pb->anim;
+            if (st && aa && aa->st == st && ab->st == st && aa->k0 >= 0 && ab->k0 >= 0 &&
+                aa->f >= 0 && aa->f <= 1 && ab->f >= 0 && ab->f <= 1) {
+                int k0 = -1, k1 = -1;
+                float f = 0;
+                if (aa->k0 == ab->k0 && aa->k1 == ab->k1 && ab->f >= aa->f) {
+                    k0 = ab->k0; k1 = ab->k1; f = aa->f + (ab->f - aa->f) * (float)t;
+                } else if (aa->k1 == ab->k0) { /* moved on to the next pair of keyframes */
+                    float g = aa->f + (ab->f + 1.0f - aa->f) * (float)t;
+                    if (g < 1.0f) { k0 = aa->k0; k1 = aa->k1; f = g; }
+                    else { k0 = ab->k0; k1 = ab->k1; f = g - 1.0f; }
+                }
+                if (k0 >= 0) {
+                    animSave[nset].st = st;
+                    animSave[nset].k0 = *(int *)(st + 0xE0);
+                    animSave[nset].k1 = *(int *)(st + 0xE4);
+                    animSave[nset].f = *(float *)(st + 0x3C);
+                    *(int *)(st + 0xE0) = k0;
+                    *(int *)(st + 0xE4) = k1;
+                    *(float *)(st + 0x3C) = f;
+                }
+            }
+        }
         objAt[nset++] = at;
         put_pose(&tmp, (UINT_PTR)at, (UINT_PTR)at + 0x18);
     }
@@ -357,8 +396,14 @@ static void __cdecl wait_hook(void)
     gl_extra_frame(0);
 
     /* by record, not by list slot: the frame render rebuilds the list (from the camera) */
-    for (i = 0; i < nset; i++)
+    for (i = nset - 1; i >= 0; i--) { /* backwards, in case two records share a state block */
         put_pose(&objSave[i], (UINT_PTR)objAt[i], (UINT_PTR)objAt[i] + 0x18);
+        if (animSave[i].st) {
+            *(int *)(animSave[i].st + 0xE0) = animSave[i].k0;
+            *(int *)(animSave[i].st + 0xE4) = animSave[i].k1;
+            *(float *)(animSave[i].st + 0x3C) = animSave[i].f;
+        }
+    }
     put_pose(&save[0], CAM_P, CAM_A);
     put_pose(&save[1], CAM2_P, CAM2_A);
     put_pose(&save[2], PL_P(0), PL_A(0));
