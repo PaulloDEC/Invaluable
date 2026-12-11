@@ -167,3 +167,4 @@ The OpenGL version draws everything into one framebuffer of the mode size x `sca
 
 - Geometry pops in and out at the extreme edges of the picture: the game's own visibility tests (terrain column ranges 0x40F430, object draw list 0x432010, cull distances) were made for its original view; wider views (widescreen, perspective=screen) need them widened.
 - Projected shadows fade out with distance: allow a longer shadow draw distance.
+- (Paul, Dec 2026) Sometimes a session runs at about 60 fps instead of the monitor's 100 Hz, depending on the start; not investigated yet, waiting for more data (the frame statistics in invaluable.log may help).
