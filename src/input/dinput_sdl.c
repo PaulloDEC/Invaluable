@@ -971,8 +971,8 @@ static float g_moveFwd[2], g_moveSide[2];
 
 static void __cdecl move_hook(int p, int which)
 {
-    if (p < 0 || p > 1 || !g_moveSet[p])
-        return;
+    if (p < 0 || p > 1 || !g_moveSet[p] || DEMO_MODE != 0 || !g_modern)
+        return; /* (demos play back as recorded) */
     if (which == 0)
         *(volatile float *)(REC(p) + 0x40) = g_moveFwd[p];
     else
@@ -985,6 +985,7 @@ static void __cdecl player_controls(int p)
     float mx = 0, my = 0, ax = 0, ay = 0;
     int aim = 0, fire = 0, gren = 0, sw = 0;
     WORD facing;
+    g_moveSet[p & 1] = 0;
     if (DEMO_MODE != 0)
         return;
     /* who is playing: the game updates both player records even when player 2 hasn't joined; the
