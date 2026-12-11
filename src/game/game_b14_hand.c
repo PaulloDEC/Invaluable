@@ -12,6 +12,10 @@ void (__cdecl *g_tickPumpHook)(void) = (void (__cdecl *)(void))0x4415B0;
 void (__cdecl *g_waitHook)(void);
 /* set by that hook: this pass's own frame is not drawn (every frame comes from the hook) */
 int g_inv_skipframe;
+/* invaluable.exe: modern controls (src/input/controls.c). Called for each player at the start of
+   game_UpdatePlayers' work on it, and once when a level has assigned the players' control sets. */
+void (__cdecl *g_controlsHook)(int player);
+void (__cdecl *g_levelStartHook)(void);
 
 /* Called with a reason (1: quit/demo-end flag 0x5320AC, 2: the end-of-level test) when the C level
    loop ends; test.c logs it with the flags involved. NULL = nothing. */

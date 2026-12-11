@@ -1071,6 +1071,7 @@ void __cdecl game_UpdatePlayers_dc(void)
       DAT_01d160c8 = 0;
       bVar11 = false;
       iVar20 = (int)puVar29 * 0x20e;
+      if (g_controlsHook) g_controlsHook((int)puVar29); /* invaluable.exe: modern controls */
       MOV4(DAT_00531a14, (&DAT_01c6ec80)[iVar20]);
       MOV4(DAT_00531a18, (&DAT_01c6ec81)[iVar20]);
       MOV4(DAT_00531a1c, (&DAT_01c6ec7e)[iVar20]);

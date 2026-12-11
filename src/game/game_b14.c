@@ -3635,6 +3635,7 @@ void __cdecl game_RunLevel_dc(void)
     DAT_01c6eb58 = 0;
     DAT_01c6ed66 = 1;
   }
+  if (g_levelStartHook) g_levelStartHook(); /* invaluable.exe: may swap the control sets */
   dbg_DrawText();
   FUN_00443ae0();
   FUN_00457180(DAT_0049de50);

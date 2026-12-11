@@ -10,6 +10,7 @@
 #include <windows.h>
 
 void in_init(const char *game_dir);
+void in_controls_install(void);   /* modern controls and the start-device player swap */
 HRESULT WINAPI in_DirectInputCreateA(HINSTANCE inst, DWORD version, void **out, void *outer);
 void in_attach_window(HWND hwnd);  /* also called by the OpenGL renderer */
 void in_update(void);               /* handles SDL's events; called whenever the game reads input */

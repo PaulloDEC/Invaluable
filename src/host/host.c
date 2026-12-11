@@ -169,8 +169,10 @@ static int ddlog_on(void)
             gl_init(g_dir);
         GetPrivateProfileStringA("input", "backend", "sdl", rend, sizeof rend, ini);
         g_sdlinput = !_stricmp(rend, "sdl");
-        if (g_sdlinput)
+        if (g_sdlinput) {
             in_init(g_dir);
+            in_controls_install();
+        }
         if (g_ddlog) {
             dw_init(g_dir);
             if (g_glrend)

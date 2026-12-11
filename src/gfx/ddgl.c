@@ -142,6 +142,14 @@ static char g_gameDir[MAX_PATH];
 static int g_shot;             /* a screenshot is wanted (F12) */
 void shot_save(const char *game_dir, const unsigned char *rgb, int w, int h); /* shot.c */
 void gl_request_screenshot(void) { g_shot = 1; }
+static int g_viewX, g_viewY, g_viewW = 1, g_viewH = 1, g_winH = 1; /* where the picture is in the window */
+static int g_modeW, g_modeH; /* (defined below) */
+/* a point in the window (top-left origin) as a point on the game's screen */
+void gl_window_to_game(float wx, float wy, float *gx, float *gy)
+{
+    *gx = (wx - g_viewX) / g_viewW * g_modeW;
+    *gy = (wy - (g_winH - g_viewY - g_viewH)) / g_viewH * g_modeH;
+}
 static int g_extraFrame;       /* the frame being presented is an in-between one (interp.c) */
 void gl_extra_frame(int on) { g_extraFrame = on; }
 static int g_keep2d = 1;       /* 2D-only screens (menus, videos) shown 4:3, not stretched */
@@ -621,6 +629,7 @@ static void present(int screen2d)
     }
     vx = (ww - vw) / 2;
     vy = (wh - vh) / 2;
+    g_viewX = vx; g_viewY = vy; g_viewW = vw; g_viewH = vh; g_winH = wh;
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, ww, wh);
     glDisable(GL_SCISSOR_TEST);

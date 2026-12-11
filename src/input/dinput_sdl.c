@@ -23,6 +23,7 @@
  * D-pad left/right change values, A selects, B goes back. Start is Escape everywhere. */
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
 #include <SDL3/SDL.h>
 #include "dinput_sdl.h"
 #include "menu_press.h"
@@ -74,6 +75,13 @@ static BYTE g_keys[256];         /* DirectInput key state */
 
 static float g_mx, g_my, g_mz;   /* mouse movement since the game last read it */
 static BYTE g_mbtn[4];
+
+static int g_lastPad;            /* the last thing pressed was on a controller */
+static int g_wheel;              /* mouse wheel turns not yet used (modern controls: next weapon) */
+static int g_modern = 1;         /* [input] controls=modern */
+static int g_swapStart = 1;      /* [input] swap_players */
+static DWORD g_lastControls;     /* when the modern controls last ran (a level is being played) */
+static int g_kbmPlaying;         /* a player on the keyboard and mouse is in the level */
 
 /* menu buttons on a controller: what the game's virtual-key table got from them */
 static int g_padVk[256];
@@ -245,6 +253,8 @@ void in_update(void)
             }
             dik = sdl_to_dik(e.key.scancode);
             key_event(dik, down);
+            if (down)
+                g_lastPad = 0;
             if (down) {
                 if (e.key.scancode == SDL_SCANCODE_UP || dik == P1_UP)
                     inv_menu_press(MENU_UP);
@@ -253,15 +263,26 @@ void in_update(void)
             }
             break;
         }
+        case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+            g_lastPad = 1;
+            break;
+        case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+            if (e.gaxis.value > 20000 || e.gaxis.value < -20000)
+                g_lastPad = 1;
+            break;
         case SDL_EVENT_MOUSE_MOTION:
             g_mx += e.motion.xrel;
             g_my += e.motion.yrel;
             break;
         case SDL_EVENT_MOUSE_WHEEL:
             g_mz += e.wheel.y * 120.0f;
+            if (e.wheel.y != 0)
+                g_wheel++;
             break;
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
         case SDL_EVENT_MOUSE_BUTTON_UP: {
+            if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+                g_lastPad = 0;
             static const int map[6] = { -1, 0, 2, 1, 3, -1 }; /* SDL left middle right x1 -> DI 0 2 1 3 */
             if (e.button.button < 6 && map[e.button.button] >= 0)
                 g_mbtn[map[e.button.button]] = e.button.down ? 0x80 : 0;
@@ -287,6 +308,23 @@ void in_update(void)
         }
     }
     pad_menu();
+    {
+        /* modern mouse controls: a crosshair pointer while a level is played */
+        static int shown;
+        static SDL_Cursor *cross;
+        int want = g_modern && g_lastControls && GetTickCount() - g_lastControls < 300 && g_kbmPlaying;
+        if (want != shown && g_win) {
+            if (want) {
+                if (!cross)
+                    cross = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_CROSSHAIR);
+                SDL_SetCursor(cross);
+                SDL_ShowCursor();
+            } else {
+                SDL_HideCursor();
+            }
+            shown = want;
+        }
+    }
 }
 
 void in_attach_window(HWND hwnd)
@@ -326,6 +364,9 @@ void in_init(const char *game_dir)
     g_glrend = !_stricmp(rend, "gl") || !_stricmp(rend, "opengl");
     g_winW = (int)GetPrivateProfileIntA("window", "width", 1280, ini);
     g_winH = (int)GetPrivateProfileIntA("window", "height", 720, ini);
+    GetPrivateProfileStringA("input", "controls", "modern", rend, sizeof rend, ini);
+    g_modern = _stricmp(rend, "original") != 0;
+    g_swapStart = (int)GetPrivateProfileIntA("input", "swap_players", 1, ini);
 }
 
 /* SDL starts when the game first uses DirectInput (the log is open by then). */
@@ -818,4 +859,146 @@ HRESULT WINAPI in_DirectInputCreateA(HINSTANCE inst, DWORD version, void **out, 
     log_printf("input: DirectInputCreate (version %lX): keyboard, mouse and %d controllers through SDL",
                version, NPADS);
     return DI_OK;
+}
+
+/* ---- modern controls ------------------------------------------------------------------------
+ *
+ * The game moves a player with three values driven by 10 on/off flags (in the player record from
+ * +0x1FE: left, right, up, down, fire 1-6 = turn left, turn right, forward, back, fire, strafe,
+ * grenade, switch weapon, sidestep left, sidestep right): forward speed along the facing (+0x40),
+ * sidestep speed (+0xC8) and turn rate (+0xC4) applied to the facing (+0x32, 65536 to a turn).
+ * The camera's direction (0x1F27682) comes from the level, not the player.
+ *
+ * Modern controls (twin-stick): before game_UpdatePlayers works on a player, the facing is set to
+ * the aim (right stick, or the mouse pointer), and the move direction (left stick, or WASD,
+ * relative to the screen) becomes the forward/back and sidestep flags relative to that facing.
+ * Controller: RT fire, LT grenade, Y or RB next weapon. Mouse: left fire, right grenade, wheel or
+ * Q next weapon. The original bindings keep working alongside. */
+
+#define REC(p) (0x1C6EA80 + (UINT_PTR)(p) * 0x20E)
+#define FLAG(p, i) (*(volatile BYTE *)(REC(p) + 0x1FE + (i)))
+enum { F_LEFT, F_RIGHT, F_UP, F_DOWN, F_FIRE, F_STRAFE, F_GRENADE, F_SWITCH, F_SIDEL, F_SIDER };
+#define CAM_YAW (*(volatile WORD *)0x1F27682)
+#define DEMO_MODE (*(volatile int *)0x49B834)
+#define MOUSE_TURN (*(volatile int *)0x129786C)  /* mouse x counts the original turns player 1 by */
+#define cam_WorldToView ((void (__cdecl *)(const float *, float *))0x401F20)
+
+/* which device a control set is bound to: -1 keyboard and mouse, else the controller slot */
+static int set_device(int set)
+{
+    int up = *(volatile int *)(set == 0 ? 0x49B768 : 0x49B790);
+    if (up < 0x100)
+        return -1;
+    return up >= 0x138 ? 1 : 0;
+}
+
+static void __cdecl level_start(void)
+{
+    /* the player who started the game with a controller gets the controller's control set */
+    int s0 = *(volatile int *)(REC(0) + 0xD8), s1 = *(volatile int *)(REC(1) + 0xD8);
+    if (!g_swapStart || DEMO_MODE != 0)
+        return;
+    if (g_lastPad && set_device(s0) < 0 && set_device(s1) >= 0) {
+        *(volatile int *)(REC(0) + 0xD8) = s1;
+        *(volatile int *)(REC(1) + 0xD8) = s0;
+        log_printf("input: a controller started the game: player 1 uses the controller");
+    } else if (!g_lastPad && set_device(s0) >= 0 && set_device(s1) < 0) {
+        *(volatile int *)(REC(0) + 0xD8) = s1;
+        *(volatile int *)(REC(1) + 0xD8) = s0;
+    }
+}
+
+static WORD dir_angle(float x, float y) /* x right, y up (screen) -> world facing */
+{
+    return (WORD)(CAM_YAW + (int)(atan2f(x, y) * (65536.0f / 6.2831853f)));
+}
+
+static void __cdecl player_controls(int p)
+{
+    int dev = set_device(*(volatile int *)(REC(p) + 0xD8));
+    float mx = 0, my = 0, ax = 0, ay = 0;
+    int aim = 0, fire = 0, gren = 0, sw = 0;
+    WORD facing;
+    if (!g_modern || DEMO_MODE != 0)
+        return;
+    g_lastControls = GetTickCount();
+    if (dev >= 0) {
+        SDL_Gamepad *g = g_pad[dev];
+        static int prevSw[2];
+        int swb;
+        if (!g)
+            return;
+        mx = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX) / 32767.0f;
+        my = -SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY) / 32767.0f;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) mx = -1;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) mx = 1;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_UP)) my = 1;
+        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) my = -1;
+        ax = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTX) / 32767.0f;
+        ay = -SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTY) / 32767.0f;
+        aim = ax * ax + ay * ay > 0.35f * 0.35f;
+        fire = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 12000;
+        gren = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 12000;
+        swb = SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_NORTH) || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+        sw = swb && !prevSw[dev & 1]; /* a press, not a hold */
+        prevSw[dev & 1] = swb;
+    } else {
+        const bool *k = SDL_GetKeyboardState(NULL);
+        float wx, wy, gx, gy, sp[3];
+        SDL_MouseButtonFlags b = SDL_GetMouseState(&wx, &wy);
+        static int prevQ;
+        int q = k[SDL_SCANCODE_Q];
+        g_kbmPlaying = 1;
+        mx = (float)(k[SDL_SCANCODE_D] - k[SDL_SCANCODE_A]);
+        my = (float)(k[SDL_SCANCODE_W] - k[SDL_SCANCODE_S]);
+        /* aim at the mouse pointer: from the player's place on the screen */
+        gl_window_to_game(wx, wy, &gx, &gy);
+        cam_WorldToView((const float *)REC(p), sp);
+        if (sp[2] > 0) {
+            ax = gx - sp[0];
+            ay = sp[1] - gy;
+            aim = ax * ax + ay * ay > 16.0f;
+        }
+        fire = (b & SDL_BUTTON_LMASK) != 0;
+        gren = (b & SDL_BUTTON_RMASK) != 0;
+        sw = (q && !prevQ) || g_wheel > 0;
+        prevQ = q;
+        g_wheel = 0;
+        if (p == 0)
+            MOUSE_TURN = 0; /* the mouse aims now, it doesn't turn */
+    }
+    if (mx * mx + my * my < 0.25f * 0.25f)
+        mx = my = 0;
+    facing = *(volatile WORD *)(REC(p) + 0x32);
+    if (aim)
+        facing = dir_angle(ax, ay);
+    else if (mx != 0 || my != 0)
+        facing = dir_angle(mx, my); /* not aiming: face where you go */
+    *(volatile WORD *)(REC(p) + 0x32) = facing;
+    *(volatile int *)(REC(p) + 0xC4) = 0; /* no turning */
+    FLAG(p, F_LEFT) = 0;
+    FLAG(p, F_RIGHT) = 0;
+    FLAG(p, F_STRAFE) = 0;
+    if (mx != 0 || my != 0) {
+        /* the move direction relative to the facing: forward/back and sidestep */
+        float d = (float)(short)(dir_angle(mx, my) - facing) * (6.2831853f / 65536.0f);
+        float fwd = cosf(d), side = sinf(d);
+        FLAG(p, F_UP) = fwd > 0.38f;
+        FLAG(p, F_DOWN) = fwd < -0.38f;
+        FLAG(p, F_SIDER) = side > 0.38f;
+        FLAG(p, F_SIDEL) = side < -0.38f;
+    } else if (dev >= 0) {
+        FLAG(p, F_UP) = FLAG(p, F_DOWN) = FLAG(p, F_SIDEL) = FLAG(p, F_SIDER) = 0;
+    }
+    if (fire) FLAG(p, F_FIRE) = 1;
+    if (gren) FLAG(p, F_GRENADE) = 1;
+    if (sw) FLAG(p, F_SWITCH) = 1;
+}
+
+void in_controls_install(void)
+{
+    extern void (__cdecl *g_controlsHook)(int);
+    extern void (__cdecl *g_levelStartHook)(void);
+    g_controlsHook = player_controls;
+    g_levelStartHook = level_start;
 }
