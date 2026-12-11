@@ -38,19 +38,32 @@ extern int g_inv_skipframe;
 #define flip ((void (__cdecl *)(void))0x40A350)
 
 #define MAXOBJ 1024
+#define NSNAP 6
 typedef struct { float p[3]; short a[3]; } Pose;
-typedef struct { BYTE *at; Pose prev, cur; int hasPrev; } ObjPose;
-
-static struct {
+typedef struct { BYTE *at; Pose pose; } ObjPose;
+typedef struct {
+    int clk;                /* the logic clock (ms) this state belongs to */
     Pose cam, cam2, pl[2];
-    ObjPose obj[MAXOBJ];
     int nobj;
-} g_s;                      /* poses at the last capture */
-static Pose g_prevCam, g_prevCam2, g_prevPl[2];
-static int g_havePrev;
+    ObjPose obj[MAXOBJ];
+} Snap;
+
+static Snap g_snap[NSNAP];  /* ring of recent states */
+static int g_nsnap, g_head; /* number kept, index of the newest */
 static int g_lastFrame = -1;
 static LARGE_INTEGER g_lastExtra, g_freq;
-static double g_minGap;     /* least time between in-between frames */
+static double g_minGap;     /* least time between frames ([gfx] max_fps) */
+static double g_delay = 40; /* ms behind real time that frames show */
+static double g_delayMin = 20; /* the longest recent logic batch, plus a margin */
+static int g_batch[8], g_nbatch;
+
+#define CAM_P 0x1F27530
+#define CAM_A 0x1F27680
+#define CAM2_P 0x1D09700
+#define CAM2_A 0x1C6C5A8
+#define PL_P(i) (0x1C6EA80 + (i) * 0x20E)
+#define PL_A(i) (0x1C6EA80 + (i) * 0x20E + 0x30)
+#define LOGIC_CLOCK G(int, 0x1C2BF24) /* ms (GetTickCount's), the time the logic has reached */
 
 static void get_pose(Pose *o, UINT_PTR p, UINT_PTR a)
 {
@@ -70,7 +83,7 @@ static void lerp_pose(Pose *o, const Pose *a, const Pose *b, float t)
     for (i = 0; i < 3; i++) {
         float d = b->p[i] - a->p[i];
         if (d > 1500.0f || d < -1500.0f) { /* a jump (teleport, respawn, cut): don't slide */
-            *o = *b;
+            *o = t < 0.5f ? *a : *b;
             return;
         }
     }
@@ -81,58 +94,42 @@ static void lerp_pose(Pose *o, const Pose *a, const Pose *b, float t)
     }
 }
 
-#define CAM_P 0x1F27530
-#define CAM_A 0x1F27680
-#define CAM2_P 0x1D09700
-#define CAM2_A 0x1C6C5A8
-#define PL_P(i) (0x1C6EA80 + (i) * 0x20E)
-#define PL_A(i) (0x1C6EA80 + (i) * 0x20E + 0x30)
-
-/* The logic has just run: what was "cur" becomes "prev", and the state now is "cur". */
-static void capture(void)
+static void capture(int clk)
 {
-    static ObjPose old[MAXOBJ];
-    int nold = g_s.nobj, i, j, n;
-    g_prevCam = g_s.cam;
-    g_prevCam2 = g_s.cam2;
-    g_prevPl[0] = g_s.pl[0];
-    g_prevPl[1] = g_s.pl[1];
-    memcpy(old, g_s.obj, sizeof(ObjPose) * nold);
-    get_pose(&g_s.cam, CAM_P, CAM_A);
-    get_pose(&g_s.cam2, CAM2_P, CAM2_A);
+    Snap *s;
+    int i, n;
+    g_head = (g_head + 1) % NSNAP;
+    if (g_nsnap < NSNAP)
+        g_nsnap++;
+    s = &g_snap[g_head];
+    s->clk = clk;
+    get_pose(&s->cam, CAM_P, CAM_A);
+    get_pose(&s->cam2, CAM2_P, CAM2_A);
     for (i = 0; i < 2; i++)
-        get_pose(&g_s.pl[i], PL_P(i), PL_A(i));
+        get_pose(&s->pl[i], PL_P(i), PL_A(i));
     n = OBJ_COUNT;
-    if (n > MAXOBJ)
-        n = MAXOBJ;
-    if (n < 0)
-        n = 0;
-    for (i = 0, j = 0; i < n; i++) {
-        ObjPose *o = &g_s.obj[i];
-        BYTE *at = OBJ_LIST[i];
-        o->at = at;
-        o->hasPrev = 0;
-        if (!at)
-            continue;
-        get_pose(&o->cur, (UINT_PTR)at, (UINT_PTR)at + 0x18);
-        /* the same object last time (the list keeps its order, so look from where we got to) */
-        for (; j < nold && old[j].at != at; j++)
-            ;
-        if (j < nold) {
-            o->prev = old[j].cur;
-            o->hasPrev = 1;
-            j++;
-        } else {
-            int k;
-            for (k = 0; k < nold; k++)
-                if (old[k].at == at) {
-                    o->prev = old[k].cur;
-                    o->hasPrev = 1;
-                    break;
-                }
+    if (n > MAXOBJ) n = MAXOBJ;
+    if (n < 0) n = 0;
+    for (i = 0; i < n; i++) {
+        s->obj[i].at = OBJ_LIST[i];
+        if (s->obj[i].at)
+            get_pose(&s->obj[i].pose, (UINT_PTR)s->obj[i].at, (UINT_PTR)s->obj[i].at + 0x18);
+    }
+    s->nobj = n;
+}
+
+/* the pose of the object at `at` in snapshot s (hint: where to start looking) */
+static const Pose *find_obj(const Snap *s, BYTE *at, int *hint)
+{
+    int k, n = s->nobj;
+    for (k = 0; k < n; k++) {
+        int j = (*hint + k) % n;
+        if (s->obj[j].at == at) {
+            *hint = j + 1;
+            return &s->obj[j].pose;
         }
     }
-    g_s.nobj = n;
+    return NULL;
 }
 
 static int allowed(void)
@@ -140,8 +137,6 @@ static int allowed(void)
     return DEMO_MODE == 0 && NETWORK == 0 && TWO_PASS == 0 && PAUSED == 0;
 }
 
-#define LOGIC_CLOCK G(int, 0x1C2BF24) /* ms (GetTickCount's), the time the logic has reached */
-static int g_clkPrev, g_clkCur;
 static double g_msOffset;           /* GetTickCount ms - QPC ms */
 
 static double now_ms(void)
@@ -153,19 +148,31 @@ static double now_ms(void)
 
 static void __cdecl wait_hook(void)
 {
-    double t, show;
+    double show, t;
+    const Snap *A, *B;
     Pose save[4], tmp;
     static Pose objSave[MAXOBJ];
-    int i, n;
+    static char objSet[MAXOBJ];
+    int i, n, a, b, hintA = 0, hintB = 0;
     if (FRAME_COUNTER != g_lastFrame) {
         /* first call after a new pass and its logic steps */
-        g_havePrev = FRAME_COUNTER == g_lastFrame + 1;
+        int clk = LOGIC_CLOCK;
+        if (FRAME_COUNTER != g_lastFrame + 1 || (g_nsnap && clk < g_snap[g_head].clk))
+            g_nsnap = 0; /* a break (new level, menu): start again */
+        if (g_nsnap) {
+            int batch = clk - g_snap[g_head].clk, mx = 0;
+            g_batch[g_nbatch++ & 7] = batch;
+            for (i = 0; i < 8 && i < g_nbatch; i++)
+                if (g_batch[i] > mx) mx = g_batch[i];
+            /* far enough behind to always lie between two states; grow at once, shrink slowly */
+            g_delayMin = mx + 4;
+            if (g_delayMin > g_delay)
+                g_delay = g_delayMin;
+        }
         g_lastFrame = FRAME_COUNTER;
-        capture();
-        g_clkPrev = g_clkCur;
-        g_clkCur = LOGIC_CLOCK;
+        capture(clk);
         {
-            /* keep the QPC clock lined up with GetTickCount (coarse, so only ever move it later) */
+            /* line the QPC clock up with GetTickCount (coarse, so only ever move it later) */
             double d = (double)GetTickCount() - (now_ms() - g_msOffset);
             if (d > g_msOffset)
                 g_msOffset = d;
@@ -180,40 +187,60 @@ static void __cdecl wait_hook(void)
         if ((double)(q.QuadPart - g_lastExtra.QuadPart) / g_freq.QuadPart < g_minGap)
             return;
     }
-    /* show the moment one logic batch ago: always between prev and cur */
-    show = now_ms() - (double)(g_clkCur - g_clkPrev) - 1.0;
-    if (!g_havePrev || g_clkCur <= g_clkPrev)
-        t = 1.0;
-    else
-        t = (show - g_clkPrev) / (double)(g_clkCur - g_clkPrev);
-    if (t < 0)
-        t = 0;
-    if (t > 1)
-        t = 1;
+    if (g_delay > g_delayMin)
+        g_delay -= 0.02; /* creep back towards the smallest safe delay */
+
+    /* the two states either side of the moment shown */
+    show = now_ms() - g_delay;
+    b = g_head;
+    a = b;
+    for (i = 1; i < g_nsnap; i++) {
+        int k = (g_head - i + NSNAP) % NSNAP;
+        a = k;
+        if (g_snap[k].clk <= show)
+            break;
+        b = k;
+    }
+    A = &g_snap[a];
+    B = &g_snap[b];
+    if (!g_nsnap)
+        return;
+    t = B->clk > A->clk ? (show - A->clk) / (double)(B->clk - A->clk) : 1.0;
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
 
     /* put the in-between poses in, render, put the real ones back */
     get_pose(&save[0], CAM_P, CAM_A);
     get_pose(&save[1], CAM2_P, CAM2_A);
     get_pose(&save[2], PL_P(0), PL_A(0));
     get_pose(&save[3], PL_P(1), PL_A(1));
-    if (g_havePrev) {
-        lerp_pose(&tmp, &g_prevCam, &g_s.cam, (float)t);
-        put_pose(&tmp, CAM_P, CAM_A);
-        lerp_pose(&tmp, &g_prevCam2, &g_s.cam2, (float)t);
-        put_pose(&tmp, CAM2_P, CAM2_A);
-        for (i = 0; i < 2; i++) {
-            lerp_pose(&tmp, &g_prevPl[i], &g_s.pl[i], (float)t);
-            put_pose(&tmp, PL_P(i), PL_A(i));
-        }
+    lerp_pose(&tmp, &A->cam, &B->cam, (float)t);
+    put_pose(&tmp, CAM_P, CAM_A);
+    lerp_pose(&tmp, &A->cam2, &B->cam2, (float)t);
+    put_pose(&tmp, CAM2_P, CAM2_A);
+    for (i = 0; i < 2; i++) {
+        lerp_pose(&tmp, &A->pl[i], &B->pl[i], (float)t);
+        put_pose(&tmp, PL_P(i), PL_A(i));
     }
-    n = g_havePrev ? g_s.nobj : 0;
+    n = OBJ_COUNT;
+    if (n > MAXOBJ) n = MAXOBJ;
     for (i = 0; i < n; i++) {
-        ObjPose *o = &g_s.obj[i];
-        if (!o->at || !o->hasPrev || OBJ_LIST[i] != o->at)
+        BYTE *at = OBJ_LIST[i];
+        const Pose *pa, *pb;
+        objSet[i] = 0;
+        if (!at)
             continue;
-        get_pose(&objSave[i], (UINT_PTR)o->at, (UINT_PTR)o->at + 0x18);
-        lerp_pose(&tmp, &o->prev, &o->cur, (float)t);
-        put_pose(&tmp, (UINT_PTR)o->at, (UINT_PTR)o->at + 0x18);
+        pb = find_obj(B, at, &hintB);
+        if (!pb)
+            continue; /* newer than the moment shown: leave it */
+        pa = find_obj(A, at, &hintA);
+        get_pose(&objSave[i], (UINT_PTR)at, (UINT_PTR)at + 0x18);
+        if (pa)
+            lerp_pose(&tmp, pa, pb, (float)t);
+        else
+            tmp = *pb;
+        put_pose(&tmp, (UINT_PTR)at, (UINT_PTR)at + 0x18);
+        objSet[i] = 1;
     }
 
     frame_render(2);
@@ -222,12 +249,9 @@ static void __cdecl wait_hook(void)
     flip();
     gl_extra_frame(0);
 
-    for (i = 0; i < n; i++) {
-        ObjPose *o = &g_s.obj[i];
-        if (!o->at || !o->hasPrev || OBJ_LIST[i] != o->at)
-            continue;
-        put_pose(&objSave[i], (UINT_PTR)o->at, (UINT_PTR)o->at + 0x18);
-    }
+    for (i = 0; i < n; i++)
+        if (objSet[i])
+            put_pose(&objSave[i], (UINT_PTR)OBJ_LIST[i], (UINT_PTR)OBJ_LIST[i] + 0x18);
     put_pose(&save[0], CAM_P, CAM_A);
     put_pose(&save[1], CAM2_P, CAM2_A);
     put_pose(&save[2], PL_P(0), PL_A(0));
