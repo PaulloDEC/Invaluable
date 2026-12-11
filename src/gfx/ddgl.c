@@ -647,7 +647,7 @@ static int row_black(int y)
     return 1;
 }
 
-static void movie_frame(void)
+static int movie_frame(void)
 {
     static GLuint tex;
     int x0 = g_modeW, y0 = g_modeH, x1 = -1, y1 = -1, x, y, interlaced = 0;
@@ -674,6 +674,8 @@ static void movie_frame(void)
         y0 = (g_modeH - (int)bink[1]) / 2;
         x1 = x0 + (int)bink[0] - 1;
         y1 = y0 + (int)bink[1] - 1;
+    } else if (g_movie == 1 || g_movie == 2) {
+        return 0; /* the player hasn't opened the video yet (it clears the screen first): as usual */
     } else for (y = 0; y < g_modeH; y++) {
         const WORD *r = g_layer + (size_t)y * g_modeW;
         int a = 0, b = g_modeW - 1;
@@ -687,8 +689,8 @@ static void movie_frame(void)
         y1 = y;
     }
     if (x1 < 0)
-        return;
-    if (g_mvW > 0) { /* grow the area to include the old one */
+        return 0;
+    if (g_mvW > 0 && !bink && !smk) { /* grow the area to include the old one */
         if (g_mvX < x0) x0 = g_mvX;
         if (g_mvY < y0) y0 = g_mvY;
         if (g_mvX + g_mvW - 1 > x1) x1 = g_mvX + g_mvW - 1;
@@ -704,7 +706,7 @@ static void movie_frame(void)
         g_mvRow = (BYTE *)calloc((size_t)g_mvH, 1);
         if (!g_mvImg || !g_mvOut || !g_mvRow) {
             g_mvW = 0;
-            return;
+            return 0;
         }
         for (x = 0; x < g_mvW * g_mvH; x++)
             g_mvImg[x] = 0xFF000000u;
@@ -769,6 +771,7 @@ static void movie_frame(void)
     glViewport(0, 0, g_canvasW, g_canvasH);
     glDepthMask(GL_TRUE);
     glEnable(GL_DEPTH_TEST);
+    return 1;
 }
 
 /* ---- presenting ----------------------------------------------------------------------------- */
@@ -1616,9 +1619,8 @@ HRESULT __stdcall G_Surface4_Unlock(void *self, DWORD rect)
 {
     GSurf *s = S(self);
     (void)rect;
-    if ((s->role == R_PRIMARY || s->role == R_BACK) && g_movie && g_glok) {
+    if ((s->role == R_PRIMARY || s->role == R_BACK) && g_movie && g_glok && movie_frame()) {
         movie_seen(s->role == R_PRIMARY ? "visible surface" : "back buffer");
-        movie_frame();
         layer_fill_marker();
         if (s->role == R_PRIMARY)
             present(0);
@@ -1736,9 +1738,8 @@ static void before_2d(GSurf *dst)
 
 static void after_2d(GSurf *dst)
 {
-    if ((dst->role == R_PRIMARY || dst->role == R_BACK) && g_movie && g_glok) {
+    if ((dst->role == R_PRIMARY || dst->role == R_BACK) && g_movie && g_glok && movie_frame()) {
         movie_seen(dst->role == R_PRIMARY ? "visible surface" : "back buffer");
-        movie_frame();
         layer_fill_marker();
         if (dst->role == R_PRIMARY)
             present(0);
@@ -1780,7 +1781,7 @@ HRESULT __stdcall G_Surface4_Flip(void *self, DWORD target, DWORD flags)
 {
     (void)self; (void)target; (void)flags;
     flush();
-    present(1);
+    present(g_movie ? 0 : 1); /* movies are drawn at the screen's own shape, not the 4:3 of the 2D screens */
     in_update();
     g_drew3d = 0;
     return DD_OK;
