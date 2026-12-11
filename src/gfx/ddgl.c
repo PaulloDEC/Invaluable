@@ -581,7 +581,7 @@ static void layer_to_canvas(int skip_marker)
 
 /* ---- presenting ----------------------------------------------------------------------------- */
 
-static void present(void)
+static void present(int screen2d)
 {
     RECT rc;
     int ww, wh, vw, vh, vx, vy;
@@ -603,7 +603,7 @@ static void present(void)
         /* The game lays its 2D out on a 640x480 grid stretched to the display mode. A frame with no
          * 3D world in it (menus, videos, loading screens) is shown at 4:3, which undoes the stretch. */
         double aspect = (double)g_modeW / g_modeH;
-        if (g_keep2d && !g_zdrawn)
+        if (g_keep2d && screen2d && !g_zdrawn)
             aspect = 4.0 / 3.0;
         g_zdrawn = 0;
         if (!g_stretch || aspect < (double)g_modeW / g_modeH) {
@@ -1341,7 +1341,7 @@ HRESULT __stdcall G_Surface4_Unlock(void *self, DWORD rect)
         layer_to_canvas(1);
         layer_fill_marker();
         if (s->role == R_PRIMARY)
-            present(); /* writes to the visible surface show at once (videos) */
+            present(0); /* writes to the visible surface show at once (videos, already in shape) */
     } else {
         s->dirty = 1;
     }
@@ -1455,7 +1455,7 @@ static void after_2d(GSurf *dst)
         layer_to_canvas(1);
         layer_fill_marker();
         if (dst->role == R_PRIMARY)
-            present();
+            present(0);
     } else {
         dst->dirty = 1;
     }
@@ -1489,7 +1489,7 @@ HRESULT __stdcall G_Surface4_Flip(void *self, DWORD target, DWORD flags)
 {
     (void)self; (void)target; (void)flags;
     flush();
-    present();
+    present(1);
     in_update();
     g_drew3d = 0;
     return DD_OK;
