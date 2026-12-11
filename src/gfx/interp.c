@@ -41,12 +41,26 @@ extern int g_inv_skipframe;
 #define NSNAP 6
 typedef struct { float p[3]; short a[3]; } Pose;
 typedef struct { BYTE *at; DWORD sig; Pose pose; } ObjPose; /* sig: the record's +0x20 */
+/* Fixed tables of things that move (their records stay in place): shots and effects drawn by
+ * 0x46A9D0, and models with glows drawn by 0x455CC0 (debris, pickups). */
+typedef struct { UINT_PTR base; int count, stride, ang, live, livesize, sig, sigsize; float maxstep; } PoolDef;
+static const PoolDef k_pools[] = {
+    { 0x1186BC0, 256, 0x118, 0x78, 0x82, 4, 0x82, 4, 4000.0f }, /* shots, effects */
+    { 0x11E0360, 256, 0x48, 0x28, 0x32, 2, 0x30, 2, 1500.0f },  /* debris, pickups */
+};
+#define NPOOLS 2
+#define POOLMAX 256
+typedef struct { DWORD sig; BYTE live; Pose pose; } PoolPose;
+
 typedef struct {
     int clk;                /* the logic clock (ms) this state belongs to */
     Pose cam, cam2, pl[2];
     int nobj;
     ObjPose obj[MAXOBJ];
+    PoolPose pool[NPOOLS][POOLMAX];
 } Snap;
+
+static DWORD rd(UINT_PTR a, int size) { return size == 2 ? *(WORD *)a : *(DWORD *)a; }
 
 static Snap g_snap[NSNAP];  /* ring of recent states */
 static int g_nsnap, g_head; /* number kept, index of the newest */
@@ -94,6 +108,24 @@ static void lerp_pose(Pose *o, const Pose *a, const Pose *b, float t)
     }
 }
 
+/* lerp_pose with a larger "jump" distance (fast things) */
+static void lerp_far(Pose *o, const Pose *a, const Pose *b, float t, float maxstep)
+{
+    int i;
+    for (i = 0; i < 3; i++) {
+        float d = b->p[i] - a->p[i];
+        if (d > maxstep || d < -maxstep) {
+            *o = t < 0.5f ? *a : *b;
+            return;
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        short da = (short)(b->a[i] - a->a[i]);
+        o->p[i] = a->p[i] + (b->p[i] - a->p[i]) * t;
+        o->a[i] = (short)(a->a[i] + (int)(da * t));
+    }
+}
+
 static void capture(int clk)
 {
     Snap *s;
@@ -118,6 +150,19 @@ static void capture(int clk)
         }
     }
     s->nobj = n;
+    for (i = 0; i < NPOOLS; i++) {
+        const PoolDef *d = &k_pools[i];
+        int k;
+        for (k = 0; k < d->count; k++) {
+            UINT_PTR r = d->base + (UINT_PTR)k * d->stride;
+            PoolPose *pp = &s->pool[i][k];
+            pp->live = rd(r + d->live, d->livesize) != 0;
+            if (pp->live) {
+                pp->sig = rd(r + d->sig, d->sigsize);
+                get_pose(&pp->pose, r, r + d->ang);
+            }
+        }
+    }
 }
 
 /* The pose of the object at `at` in snapshot s, if it was the same object then (records are reused
@@ -255,8 +300,40 @@ static void __cdecl wait_hook(void)
         put_pose(&tmp, (UINT_PTR)at, (UINT_PTR)at + 0x18);
     }
 
-    frame_render(2);
-    end_scene();
+    /* the fixed tables: the same thing must be in the slot in both states and now */
+    {
+        static Pose poolSave[NPOOLS][POOLMAX];
+        static BYTE poolSet[NPOOLS][POOLMAX];
+        int pi, k;
+        for (pi = 0; pi < NPOOLS; pi++) {
+            const PoolDef *d = &k_pools[pi];
+            for (k = 0; k < d->count; k++) {
+                UINT_PTR r = d->base + (UINT_PTR)k * d->stride;
+                const PoolPose *pa = &A->pool[pi][k], *pb = &B->pool[pi][k];
+                DWORD sig;
+                poolSet[pi][k] = 0;
+                if (!pb->live || !pa->live || !rd(r + d->live, d->livesize))
+                    continue;
+                sig = rd(r + d->sig, d->sigsize);
+                if (pa->sig != sig || pb->sig != sig)
+                    continue;
+                get_pose(&poolSave[pi][k], r, r + d->ang);
+                lerp_far(&tmp, &pa->pose, &pb->pose, (float)t, d->maxstep);
+                put_pose(&tmp, r, r + d->ang);
+                poolSet[pi][k] = 1;
+            }
+        }
+        frame_render(2);
+        end_scene();
+        for (pi = 0; pi < NPOOLS; pi++) {
+            const PoolDef *d = &k_pools[pi];
+            for (k = 0; k < d->count; k++)
+                if (poolSet[pi][k]) {
+                    UINT_PTR r = d->base + (UINT_PTR)k * d->stride;
+                    put_pose(&poolSave[pi][k], r, r + d->ang);
+                }
+        }
+    }
     gl_extra_frame(1);
     flip();
     gl_extra_frame(0);
