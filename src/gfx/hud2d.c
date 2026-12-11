@@ -7,9 +7,8 @@
  *   0x462720 text (flag 0x10 in the 6th argument: the position is already in screen pixels,
  *            e.g. score popups over the world; the letters are still scaled),
  *   0x462BC0 filled rectangles, 0x4624D0 sprites/icons.
- * Each is wrapped here: the triangles it adds have their x pulled in towards the middle of the
- * screen by 4:3 / display aspect, so the 2D layout becomes a centred 4:3 area. For text placed in
- * screen pixels only the letters are narrowed, about the text's own centre.
+ * Each is wrapped here so the 2D layout becomes a centred 4:3 area (see begin()). (Changing the
+ * queued triangles afterwards doesn't work: quads are queued with four corners, triangles with three.)
  * Only while the frame render (0x4219A0) builds a frame with the 3D world; 2D-only screens are
  * shown at 4:3 by the renderer instead (ddgl.c, keep_2d_aspect). */
 #define WIN32_LEAN_AND_MEAN
@@ -19,10 +18,9 @@
 
 extern int g_inv_frame3d; /* game_m2.c */
 
-#define TRI_COUNT (*(volatile int *)0x5465C0)
-#define TRI_X(i, v) (*(float *)(0x559CE8 + (i) * 0x8C + (v) * 0x20))
 #define SCREEN_W (*(volatile float *)0x49B7B8)
 #define SCREEN_H (*(volatile float *)0x49B7BC)
+#define X_OFFSET (*(volatile float *)0x7C10B0) /* added to every queued x (0x457C60, 0x458AEC) */
 
 /* Something that calls the original function. If the function is already replaced by a decompiled
  * one (Invaluable's hooks put a jump at its start), that one is called directly. */
@@ -46,30 +44,32 @@ static void jump(DWORD from, void *to)
     FlushInstructionCache(GetCurrentProcess(), at, 5);
 }
 
-/* x' = centre + (x - centre) x k for the triangles added since `from` */
-static void squeeze(int from, int about_own_centre)
+/* While a 2D element is drawn, the game is told the screen is 4:3 wide (height x 4/3), and the
+ * queue's x offset moves that area to the middle. The game then works out every corner itself.
+ * Text placed in screen pixels keeps its position: only its letters get the 4:3 width. */
+static int g_depth;
+static float g_saveW, g_saveOff;
+
+static int begin(int pixel_placed)
 {
-    int n = TRI_COUNT, i, v;
-    float w = SCREEN_W, h = SCREEN_H, k, c;
-    if (n <= from || w <= 0 || h <= 0)
-        return;
-    k = (h * 4.0f / 3.0f) / w;
-    if (k >= 0.999f)
-        return; /* 4:3 or narrower: nothing to do */
-    c = w * 0.5f;
-    if (about_own_centre) {
-        float lo = 1e30f, hi = -1e30f;
-        for (i = from; i < n; i++)
-            for (v = 0; v < 3; v++) {
-                float x = TRI_X(i, v);
-                if (x < lo) lo = x;
-                if (x > hi) hi = x;
-            }
-        c = (lo + hi) * 0.5f;
+    float w = SCREEN_W, w43 = SCREEN_H * 4.0f / 3.0f;
+    if (g_depth++ || !g_inv_frame3d || w43 >= w * 0.999f)
+        return 0;
+    g_saveW = w;
+    g_saveOff = X_OFFSET;
+    SCREEN_W = w43;
+    if (!pixel_placed)
+        X_OFFSET = g_saveOff + (w - w43) * 0.5f;
+    return 1;
+}
+
+static void end(int changed)
+{
+    g_depth--;
+    if (changed) {
+        SCREEN_W = g_saveW;
+        X_OFFSET = g_saveOff;
     }
-    for (i = from; i < n; i++)
-        for (v = 0; v < 3; v++)
-            TRI_X(i, v) = c + (TRI_X(i, v) - c) * k;
 }
 
 /* The arguments are passed on as raw 32-bit values, never through the FPU: some are colours packed
@@ -82,26 +82,23 @@ static FN5 o_rect;
 
 static void __cdecl w_text(DWORD x, DWORD y, DWORD s, DWORD colour, DWORD scale, DWORD flags)
 {
-    int from = TRI_COUNT;
+    int c = begin((flags & 0x10) != 0);
     o_text(x, y, s, colour, scale, flags);
-    if (g_inv_frame3d)
-        squeeze(from, (flags & 0x10) != 0);
+    end(c);
 }
 
 static void __cdecl w_rect(DWORD x, DWORD y, DWORD w, DWORD h, DWORD c)
 {
-    int from = TRI_COUNT;
+    int ch = begin(0);
     o_rect(x, y, w, h, c);
-    if (g_inv_frame3d)
-        squeeze(from, 0);
+    end(ch);
 }
 
 static void __cdecl w_spr(DWORD x, DWORD y, DWORD n, DWORD c, DWORD a, DWORD b)
 {
-    int from = TRI_COUNT;
+    int ch = begin(0);
     o_spr(x, y, n, c, a, b);
-    if (g_inv_frame3d)
-        squeeze(from, 0);
+    end(ch);
 }
 
 void hud2d_install(void)
