@@ -353,13 +353,43 @@ static void map_game(void)
 /* The movie player (0x464D80), then forget the key or button press that skipped the movie: the
    game's key table (0x1297920, set by its window procedure and by the controller menu support)
    and its "a key was pressed" byte (0x536A78). Keys still held don't come back until pressed again. */
-static void __cdecl movie_then_flush(const char *name)
+static void after_movie(void)
 {
-    ((void (__cdecl *)(const char *))0x464D80)(name);
     memset((void *)0x1297920, 0, 256);
     *(volatile BYTE *)0x536A78 = 0;
     if (g_sdlinput)
         in_after_movie();
+    if (g_glrend)
+        gl_movie(0);
+}
+
+static void __cdecl movie_then_flush(const char *name)
+{
+    log_printf("host: movie %s (Bink player)", name);
+    if (g_glrend)
+        gl_movie(1);
+    ((void (__cdecl *)(const char *))0x464D80)(name);
+    after_movie();
+}
+
+static void __cdecl movie_hook(int kind) /* g_movieHook: the movies played from the C code */
+{
+    if (kind) {
+        if (g_glrend)
+            gl_movie(kind);
+    } else {
+        after_movie();
+    }
+}
+
+/* the other movie player (0x464260, five arguments) */
+static void __cdecl movie2_then_flush(const char *name, DWORD a, DWORD b, DWORD c, DWORD d)
+{
+    log_printf("host: movie %s (second player)", name);
+    if (g_glrend)
+        gl_movie(2);
+    ((void (__cdecl *)(const char *, DWORD, DWORD, DWORD, DWORD))0x464260)(name, a, b, c, d);
+    after_movie();
 }
 
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
@@ -399,15 +429,20 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
         /* the movies: the key or button that skips one is still waiting in the game's key table
            afterwards, and the next menu took it as a selection. Calls to the movie player go
            through movie_then_flush, which clears it. */
-        static const DWORD sites[] = { 0x423E1D, 0x440A04, 0x440A11 };
+        extern void (__cdecl *g_movieHook)(int);
+        static const DWORD sites[] = { 0x423E1D, 0x440A04, 0x440A11, 0x423E4B, 0x42CA62, 0x440A39,
+                                       0x440A5F, 0x440D63, 0x440E9B };
         int i;
-        for (i = 0; i < 3; i++) {
+        for (i = 0; i < (int)(sizeof sites / sizeof sites[0]); i++) {
             BYTE *at = (BYTE *)sites[i];
-            if (at[0] == 0xE8 && (DWORD)(at + 5) + *(DWORD *)(at + 1) == 0x464D80) {
-                *(DWORD *)(at + 1) = (DWORD)((UINT_PTR)movie_then_flush - (UINT_PTR)(at + 5));
+            DWORD to = at[0] == 0xE8 ? (DWORD)(at + 5) + *(DWORD *)(at + 1) : 0;
+            void *wrap = to == 0x464D80 ? (void *)movie_then_flush : to == 0x464260 ? (void *)movie2_then_flush : NULL;
+            if (wrap) {
+                *(DWORD *)(at + 1) = (DWORD)((UINT_PTR)wrap - (UINT_PTR)(at + 5));
                 FlushInstructionCache(GetCurrentProcess(), at, 5);
             }
         }
+        g_movieHook = movie_hook;
     }
     if (g_glrend) {
         /* the menus' 640x480 screen: drawn by the OpenGL renderer (see gl_menu_present) */

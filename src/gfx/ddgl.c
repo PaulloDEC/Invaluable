@@ -596,6 +596,148 @@ static void layer_to_canvas(int skip_marker)
     glDepthMask(GL_TRUE);
 }
 
+/* ---- movies ---------------------------------------------------------------------------------
+ * The movie players write each frame into the visible surface at the video's own size, centred
+ * (small at high resolutions), and the intro videos only every other line (black scanlines).
+ * While a movie plays (gl_movie, set around the players by invaluable.exe), the written area is
+ * found, the empty lines can be filled from the line above ([gfx] movie_scanlines=0) and the picture
+ * scaled to fill the screen ([gfx] movie_fill=1). */
+static int g_movie, g_movieFill = 1, g_movieScan = 0;
+static int g_mvX, g_mvY, g_mvW, g_mvH;  /* the area written so far in this movie */
+static DWORD *g_mvImg, *g_mvOut;
+static BYTE *g_mvRow;                   /* lines written so far */
+
+void gl_movie(int on)
+{
+    g_movie = on;
+    g_mvW = g_mvH = 0;
+}
+
+static DWORD rgb565_rgba(WORD p)
+{
+    return ((DWORD)((p >> 11) * 255 / 31)) | ((DWORD)(((p >> 5) & 63) * 255 / 63) << 8) |
+           ((DWORD)((p & 31) * 255 / 31) << 16) | 0xFF000000u;
+}
+
+static int row_black(int y)
+{
+    const DWORD *r = g_mvImg + (size_t)y * g_mvW;
+    int x;
+    for (x = 0; x < g_mvW; x += 2)
+        if ((r[x] & 0xF8F8F8u) != 0)
+            return 0;
+    return 1;
+}
+
+static void movie_frame(void)
+{
+    static GLuint tex;
+    int x0 = g_modeW, y0 = g_modeH, x1 = -1, y1 = -1, x, y, interlaced = 0;
+    float rx, ry, rw, rh;
+    const DWORD *bink = g_movie == 1 ? *(const DWORD *const *)0x1185F44 : NULL;
+    if (bink && bink[0] > 0 && bink[1] > 0 && (int)bink[0] <= g_modeW && (int)bink[1] <= g_modeH) {
+        /* the Bink player (0x464D80) copies to x = (width - 640) / 2, y = (height - video height) / 2 */
+        x0 = (g_modeW - 640) / 2;
+        if (x0 < 0 || x0 + (int)bink[0] > g_modeW)
+            x0 = (g_modeW - (int)bink[0]) / 2;
+        y0 = (g_modeH - (int)bink[1]) / 2;
+        x1 = x0 + (int)bink[0] - 1;
+        y1 = y0 + (int)bink[1] - 1;
+    } else for (y = 0; y < g_modeH; y++) {
+        const WORD *r = g_layer + (size_t)y * g_modeW;
+        int a = 0, b = g_modeW - 1;
+        while (a < g_modeW && r[a] == MARKER) a++;
+        if (a == g_modeW)
+            continue;
+        while (r[b] == MARKER) b--;
+        if (a < x0) x0 = a;
+        if (b > x1) x1 = b;
+        if (y < y0) y0 = y;
+        y1 = y;
+    }
+    if (x1 < 0)
+        return;
+    if (g_mvW > 0) { /* grow the area to include the old one */
+        if (g_mvX < x0) x0 = g_mvX;
+        if (g_mvY < y0) y0 = g_mvY;
+        if (g_mvX + g_mvW - 1 > x1) x1 = g_mvX + g_mvW - 1;
+        if (g_mvY + g_mvH - 1 > y1) y1 = g_mvY + g_mvH - 1;
+    }
+    if (x0 != g_mvX || y0 != g_mvY || x1 - x0 + 1 != g_mvW || y1 - y0 + 1 != g_mvH) {
+        g_mvX = x0; g_mvY = y0; g_mvW = x1 - x0 + 1; g_mvH = y1 - y0 + 1;
+        log_printf("gl: movie (%s) at %d,%d, %dx%d", bink ? "Bink" : "other", g_mvX, g_mvY, g_mvW, g_mvH);
+        free(g_mvImg); free(g_mvOut); free(g_mvRow);
+        g_mvImg = (DWORD *)calloc((size_t)g_mvW * g_mvH, 4);
+        g_mvOut = (DWORD *)malloc((size_t)g_mvW * g_mvH * 4);
+        g_mvRow = (BYTE *)calloc((size_t)g_mvH, 1);
+        if (!g_mvImg || !g_mvOut || !g_mvRow) {
+            g_mvW = 0;
+            return;
+        }
+        for (x = 0; x < g_mvW * g_mvH; x++)
+            g_mvImg[x] = 0xFF000000u;
+    }
+    for (y = 0; y < g_mvH; y++) {
+        const WORD *r = g_layer + (size_t)(g_mvY + y) * g_modeW + g_mvX;
+        DWORD *o = g_mvImg + (size_t)y * g_mvW;
+        for (x = 0; x < g_mvW; x++)
+            if (r[x] != MARKER) {
+                o[x] = rgb565_rgba(r[x]);
+                g_mvRow[y] = 1;
+            }
+    }
+    if (!g_movieScan) {
+        /* lines left empty or black between picture lines: the video's own scanlines (filled below
+           when there are many: a fade to black keeps its black lines) */
+        int n = 0;
+        for (y = 1; y < g_mvH; y++)
+            if (row_black(y) && !row_black(y - 1))
+                n++;
+        interlaced = n > g_mvH / 5;
+    }
+    for (y = 0; y < g_mvH; y++) {
+        DWORD *o = g_mvOut + (size_t)y * g_mvW;
+        if (!g_movieScan && y > 0 && (!g_mvRow[y] || (interlaced && row_black(y))))
+            memcpy(o, o - g_mvW, (size_t)g_mvW * 4); /* an empty line: the one above again */
+        else
+            memcpy(o, g_mvImg + (size_t)y * g_mvW, (size_t)g_mvW * 4);
+    }
+    if (g_movieFill) {
+        float s = (float)g_modeW / g_mvW;
+        if ((float)g_modeH / g_mvH < s)
+            s = (float)g_modeH / g_mvH;
+        rw = g_mvW * s; rh = g_mvH * s;
+        rx = (g_modeW - rw) / 2; ry = (g_modeH - rh) / 2;
+    } else {
+        rx = (float)g_mvX; ry = (float)g_mvY; rw = (float)g_mvW; rh = (float)g_mvH;
+    }
+    if (!tex)
+        glGenTextures(1, &tex);
+    bind_canvas();
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_BLEND);
+    glDisable(GL_SCISSOR_TEST);
+    glClearColor(0, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glViewport((int)(rx * g_scale + 0.5f), (int)((g_modeH - ry - rh) * g_scale + 0.5f),
+               (int)(rw * g_scale + 0.5f), (int)(rh * g_scale + 0.5f));
+    glUseProgram(g_prog2d);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, g_mvW, g_mvH, 0, GL_RGBA, GL_UNSIGNED_BYTE, g_mvOut);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, g_smooth2d ? GL_LINEAR : GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glUniform1i(u2_layer, 2);
+    glBindVertexArray(g_vao);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glViewport(0, 0, g_canvasW, g_canvasH);
+    glDepthMask(GL_TRUE);
+    glEnable(GL_DEPTH_TEST);
+}
+
 /* ---- presenting ----------------------------------------------------------------------------- */
 
 static void present(int screen2d)
@@ -1441,7 +1583,11 @@ HRESULT __stdcall G_Surface4_Unlock(void *self, DWORD rect)
 {
     GSurf *s = S(self);
     (void)rect;
-    if (s->role == R_BACK || s->role == R_PRIMARY) {
+    if (s->role == R_PRIMARY && g_movie && g_glok) {
+        movie_frame();
+        layer_fill_marker();
+        present(0);
+    } else if (s->role == R_BACK || s->role == R_PRIMARY) {
         layer_to_canvas(1);
         layer_fill_marker();
         if (s->role == R_PRIMARY)
@@ -1555,7 +1701,11 @@ static void before_2d(GSurf *dst)
 
 static void after_2d(GSurf *dst)
 {
-    if (dst->role == R_BACK || dst->role == R_PRIMARY) {
+    if (dst->role == R_PRIMARY && g_movie && g_glok) {
+        movie_frame();
+        layer_fill_marker();
+        present(0);
+    } else if (dst->role == R_BACK || dst->role == R_PRIMARY) {
         layer_to_canvas(1);
         layer_fill_marker();
         if (dst->role == R_PRIMARY)
@@ -1980,6 +2130,8 @@ void gl_init(const char *game_dir)
     g_fpslimit = (int)GetPrivateProfileIntA("gfx", "fps_limit", 0, ini);
     g_stretch = (int)GetPrivateProfileIntA("gfx", "stretch", 0, ini);
     g_smooth2d = (int)GetPrivateProfileIntA("gfx", "smooth_2d", 1, ini);
+    g_movieFill = (int)GetPrivateProfileIntA("gfx", "movie_fill", 1, ini);
+    g_movieScan = (int)GetPrivateProfileIntA("gfx", "movie_scanlines", 0, ini);
     g_keep2d = (int)GetPrivateProfileIntA("gfx", "keep_2d_aspect", 1, ini);
     log_printf("gl: OpenGL renderer: scale %d, msaa %d, filter %d, vsync %d, fps limit %d", g_scale, g_msaa,
                g_filter, g_vsync, g_fpslimit);

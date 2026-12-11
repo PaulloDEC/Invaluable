@@ -4673,11 +4673,15 @@ LAB_00423e53:
     snd_StopAll();
     if (DAT_00536abc == 0) {
       DAT_01185f4c = 1;
+      if (g_movieHook) g_movieHook(1); /* invaluable.exe: movie display options, input flush */
       bink_PlayFMV(((char *)0x4A0F7C));
+      if (g_movieHook) g_movieHook(0);
       DAT_01185f4c = 0;
     }
     else {
+      if (g_movieHook) g_movieHook(2);
       vid_PlayFMVSequence(((char *)0x4A0F6C),DAT_01297d28,DAT_01297868,DAT_01b2f46c,0xb0);
+      if (g_movieHook) g_movieHook(0);
     }
     goto LAB_00423e53;
   }

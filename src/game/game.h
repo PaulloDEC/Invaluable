@@ -500,6 +500,7 @@ extern void (__cdecl *g_waitHook)(void);
 extern int g_inv_skipframe;
 extern void (__cdecl *g_controlsHook)(int player);
 extern void (__cdecl *g_levelStartHook)(void);
+extern void (__cdecl *g_movieHook)(int); /* 1/2 a movie starts (Bink / other player), 0 it ended */
 extern void (__cdecl *g_moveHook)(int player, int which);
 extern void (__cdecl *g_levelExitHook)(int reason);
 /* 0x43A150 entry stack snapshot (esp-0x104 .. esp+0x10), see game_b14_hand.c */

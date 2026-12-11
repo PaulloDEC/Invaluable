@@ -16,6 +16,7 @@ int g_inv_skipframe;
    game_UpdatePlayers' work on it, and once when a level has assigned the players' control sets. */
 void (__cdecl *g_controlsHook)(int player);
 void (__cdecl *g_levelStartHook)(void);
+void (__cdecl *g_movieHook)(int);
 /* ... and just before game_UpdatePlayers applies a player's forward (0) and sidestep (1) speeds */
 void (__cdecl *g_moveHook)(int player, int which);
 
