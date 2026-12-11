@@ -183,6 +183,39 @@ static void pad_vk(int vk, int down)
     }
 }
 
+/* ---- after a movie: what skipped it must not also act in the next screen ----
+ * The menus act when a key is let go, so clearing the press isn't enough: keys held as the movie
+ * ends lose their key-down messages (held keys repeat) until they are let go, and the controller's
+ * menu buttons count as up until every button is let go. */
+static BYTE g_eatKey[256];
+static int g_padHold;
+static HHOOK g_msgHook;
+
+static LRESULT CALLBACK msg_hook(int code, WPARAM wp, LPARAM lp)
+{
+    if (code >= 0) {
+        MSG *m = (MSG *)lp;
+        if ((m->message == WM_KEYDOWN || m->message == WM_SYSKEYDOWN) && m->wParam < 256 && g_eatKey[m->wParam])
+            m->message = WM_NULL;
+        else if ((m->message == WM_KEYUP || m->message == WM_SYSKEYUP) && m->wParam < 256)
+            g_eatKey[m->wParam] = 0;
+    }
+    return CallNextHookEx(g_msgHook, code, wp, lp);
+}
+
+void in_after_movie(void)
+{
+    int vk;
+    if (!g_msgHook)
+        g_msgHook = SetWindowsHookExA(WH_GETMESSAGE, msg_hook, NULL, GetCurrentThreadId());
+    for (vk = 8; vk < 256; vk++)
+        if (GetAsyncKeyState(vk) & 0x8000)
+            g_eatKey[vk] = 1;
+    g_padHold = 1;
+    memset((void *)VKEYS, 0, 256);
+    *(volatile BYTE *)0x536A78 = 0;
+}
+
 static void pad_menu(void)
 {
     static int prevUp, prevDown;
@@ -202,6 +235,11 @@ static void pad_menu(void)
         a |= SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_SOUTH);
         b |= SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_EAST);
         start |= SDL_GetGamepadButton(p, SDL_GAMEPAD_BUTTON_START);
+    }
+    if (g_padHold) {
+        if (!(up | down | left | right | a | b | start))
+            g_padHold = 0; /* all let go */
+        up = down = left = right = a = b = start = 0;
     }
     if (up && !prevUp)
         inv_menu_press(MENU_UP);

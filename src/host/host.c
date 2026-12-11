@@ -358,6 +358,8 @@ static void __cdecl movie_then_flush(const char *name)
     ((void (__cdecl *)(const char *))0x464D80)(name);
     memset((void *)0x1297920, 0, 256);
     *(volatile BYTE *)0x536A78 = 0;
+    if (g_sdlinput)
+        in_after_movie();
 }
 
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)

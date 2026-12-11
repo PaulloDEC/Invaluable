@@ -15,5 +15,6 @@ HRESULT WINAPI in_DirectInputCreateA(HINSTANCE inst, DWORD version, void **out, 
 void in_attach_window(HWND hwnd);  /* also called by the OpenGL renderer */
 void in_update(void);               /* handles SDL's events; called whenever the game reads input */
 void in_shutdown(void);
+void in_after_movie(void);          /* keys and buttons held as a movie ends do nothing until let go */
 
 #endif
