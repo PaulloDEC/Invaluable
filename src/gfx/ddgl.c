@@ -141,7 +141,11 @@ static int g_stretch = 0;      /* 0 keep the aspect ratio, 1 fill the window */
 static char g_gameDir[MAX_PATH];
 static int g_shot;             /* a screenshot is wanted (F12) */
 void shot_save(const char *game_dir, const unsigned char *rgb, int w, int h); /* shot.c */
-void gl_request_screenshot(void) { g_shot = 1; }
+void gl_request_screenshot(void)
+{
+    g_shot = 1;
+    log_printf("--- F12: screenshot and marker (a moment to look at in the timing lines around it) ---");
+}
 static int g_viewX, g_viewY, g_viewW = 1, g_viewH = 1, g_winH = 1; /* where the picture is in the window */
 static int g_modeW, g_modeH; /* (defined below) */
 /* a point in the window (top-left origin) as a point on the game's screen */
@@ -834,6 +838,39 @@ static void present(int screen2d)
     }
     vx = (ww - vw) / 2;
     vy = (wh - vh) / 2;
+    {
+        /* diagnostics: the window, the picture in it and the display, whenever they change */
+        static int lw, lh, lvw, lvh, lhz, lfs = -1, lsi = -99;
+        static DWORD lastCheck;
+        DWORD now = GetTickCount();
+        if (ww != lw || wh != lh || vw != lvw || vh != lvh || now - lastCheck > 2000) {
+            MONITORINFOEXA mi;
+            DEVMODEA dm;
+            int hz = 0, fs = 0, si = -1;
+            typedef int (WINAPI *GSI)(void);
+            static GSI gsi;
+            lastCheck = now;
+            mi.cbSize = sizeof mi;
+            if (GetMonitorInfoA(MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTONEAREST), (MONITORINFO *)&mi)) {
+                RECT wr;
+                memset(&dm, 0, sizeof dm);
+                dm.dmSize = sizeof dm;
+                if (EnumDisplaySettingsA(mi.szDevice, ENUM_CURRENT_SETTINGS, &dm))
+                    hz = (int)dm.dmDisplayFrequency;
+                GetWindowRect(g_hwnd, &wr);
+                fs = wr.left <= mi.rcMonitor.left && wr.top <= mi.rcMonitor.top &&
+                     wr.right >= mi.rcMonitor.right && wr.bottom >= mi.rcMonitor.bottom;
+            }
+            if (!gsi)
+                gsi = (GSI)(void *)wglGetProcAddress("wglGetSwapIntervalEXT");
+            if (gsi)
+                si = gsi();
+            if (ww != lw || wh != lh || vw != lvw || vh != lvh || hz != lhz || fs != lfs || si != lsi)
+                log_printf("gl: window %dx%d (%s), picture %dx%d, display %d Hz, vsync interval %d, canvas %dx%d",
+                           ww, wh, fs ? "covers the screen" : "windowed", vw, vh, hz, si, g_canvasW, g_canvasH);
+            lw = ww; lh = wh; lvw = vw; lvh = vh; lhz = hz; lfs = fs; lsi = si;
+        }
+    }
     g_viewX = vx; g_viewY = vy; g_viewW = vw; g_viewH = vh; g_winH = wh;
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, ww, wh);

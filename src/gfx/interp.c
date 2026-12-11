@@ -260,6 +260,44 @@ static int allowed(void)
 
 static double g_msOffset;           /* GetTickCount ms - QPC ms */
 
+/* Diagnostics for stutter that doesn't show as a lower frame rate: what moment each frame shows
+ * (it should move on by exactly the time between frames), the logic batches, the delay and clock
+ * adjustments, and running out of states to show. Summed every 5 seconds; single events logged
+ * as "hitch:" lines (a few per 5 s). */
+static struct {
+    double show, prevShow;          /* the moment shown by this frame and the last */
+    double rawT, past;              /* t before clamping; ms past the newest state */
+    int haveShow, prevValid;
+    int batches, batchMin, batchMax, batchSum, bucket[5]; /* <20, <35, <50, <70, more ms */
+    int delayUps; double delayUpMax;
+    int offsetMoves; double offsetSum;
+    int starved, early;             /* frames past the newest state / before the oldest */
+    int jumps, backwards, events; double devMax;
+    double gapAvg; int slow15, slow20; /* frames 1.5x / 2x the average gap */
+    int lastBatch; double lastDelayUp, lastOffset;
+} g_dg;
+
+static void diag_reset(void)
+{
+    double avg = g_dg.gapAvg, prev = g_dg.prevShow, show = g_dg.show;
+    int have = g_dg.haveShow, lb = g_dg.lastBatch, pv = g_dg.prevValid;
+    memset(&g_dg, 0, sizeof g_dg);
+    g_dg.gapAvg = avg; g_dg.prevShow = prev; g_dg.show = show; g_dg.haveShow = have; g_dg.lastBatch = lb; g_dg.prevValid = pv;
+    g_dg.batchMin = 1 << 30;
+}
+
+static double timer_res_ms(void)
+{
+    typedef LONG (NTAPI *QTR)(PULONG, PULONG, PULONG);
+    static QTR q;
+    ULONG mn, mx, cur;
+    if (!q)
+        q = (QTR)(void *)GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtQueryTimerResolution");
+    if (!q || q(&mn, &mx, &cur) != 0)
+        return -1;
+    return cur / 10000.0;
+}
+
 /* Frame statistics, written to invaluable.log every 5 seconds of play. */
 static LARGE_INTEGER g_statStart, g_statLast;
 static int g_statFrames;
@@ -283,11 +321,40 @@ static void stats_frame(LARGE_INTEGER s0)
         g_statLast = q;
         g_statFrames = 0;
         g_statWorst = g_statRender = g_statSwap = 0;
+        g_dg.haveShow = g_dg.prevValid = 0;
+        g_dg.gapAvg = 0;
+        diag_reset();
         return;
     }
     gap = (double)(q.QuadPart - g_statLast.QuadPart) * 1000.0 / g_freq.QuadPart;
     if (gap > g_statWorst)
         g_statWorst = gap;
+    if (g_dg.gapAvg > 0) {
+        if (gap > g_dg.gapAvg * 1.5) g_dg.slow15++;
+        if (gap > g_dg.gapAvg * 2.0) g_dg.slow20++;
+        g_dg.gapAvg += (gap - g_dg.gapAvg) * 0.02;
+    } else {
+        g_dg.gapAvg = gap;
+    }
+    if (g_dg.haveShow && g_dg.prevValid) {
+        /* the moment shown should move on by the time between frames */
+        double step = g_dg.show - g_dg.prevShow, dev = step - gap;
+        if (dev < 0) dev = -dev;
+        if (dev > g_dg.devMax) g_dg.devMax = dev;
+        if (step < 0) g_dg.backwards++;
+        if (dev > 3.0) {
+            g_dg.jumps++;
+            if (g_dg.events++ < 6)
+                log_printf("hitch: frame %.1f ms after the last, shown moment moved %.1f ms (t %.2f%s, "
+                           "%.0f ms behind, last batch %d ms%s%s)", gap, step, g_dg.rawT,
+                           g_dg.rawT > 1 ? ": past the newest state" : g_dg.rawT < 0 ? ": before the oldest" : "",
+                           g_delay, g_dg.lastBatch,
+                           g_dg.lastDelayUp > 0 ? ", delay just grew" : "", g_dg.lastOffset > 0 ? ", clock just adjusted" : "");
+        }
+    }
+    g_dg.prevShow = g_dg.show;
+    g_dg.prevValid = g_dg.haveShow;
+    g_dg.lastDelayUp = g_dg.lastOffset = 0;
     g_statLast = q;
     g_statFrames++;
     el = (double)(q.QuadPart - g_statStart.QuadPart) / g_freq.QuadPart;
@@ -295,6 +362,16 @@ static void stats_frame(LARGE_INTEGER s0)
         log_printf("frames: %.1f per second, slowest %.1f ms; per frame: game drawing %.1f ms, "
                    "flip and wait %.1f ms; showing %.0f ms behind",
                    g_statFrames / el, g_statWorst, g_statRender / g_statFrames, g_statSwap / g_statFrames, g_delay);
+        log_printf("  timing: frames 1.5x/2x the usual gap %d/%d; shown moment off by >3 ms %d times "
+                   "(worst %.1f ms, backwards %d); past the newest state %d, before the oldest %d",
+                   g_dg.slow15, g_dg.slow20, g_dg.jumps, g_dg.devMax, g_dg.backwards, g_dg.starved, g_dg.early);
+        log_printf("  logic: %d batches, %d-%d ms (avg %.1f; <20 %d, 20-35 %d, 35-50 %d, 50-70 %d, more %d); "
+                   "delay grew %d times (most %.1f ms); clock adjusted %d times (%.2f ms); timer %.2f ms",
+                   g_dg.batches, g_dg.batches ? g_dg.batchMin : 0, g_dg.batchMax,
+                   g_dg.batches ? (double)g_dg.batchSum / g_dg.batches : 0.0,
+                   g_dg.bucket[0], g_dg.bucket[1], g_dg.bucket[2], g_dg.bucket[3], g_dg.bucket[4],
+                   g_dg.delayUps, g_dg.delayUpMax, g_dg.offsetMoves, g_dg.offsetSum, timer_res_ms());
+        diag_reset();
         g_statStart = q;
         g_statFrames = 0;
         g_statWorst = g_statRender = g_statSwap = 0;
@@ -351,8 +428,19 @@ static void __cdecl wait_hook(void)
                 if (g_batch[i] > mx) mx = g_batch[i];
             /* far enough behind to always lie between two states; grow at once, shrink slowly */
             g_delayMin = mx + 4;
-            if (g_delayMin > g_delay)
+            if (g_delayMin > g_delay) {
+                double up = g_delayMin - g_delay;
+                g_dg.delayUps++;
+                if (up > g_dg.delayUpMax) g_dg.delayUpMax = up;
+                g_dg.lastDelayUp = up;
                 g_delay = g_delayMin;
+            }
+            g_dg.batches++;
+            g_dg.batchSum += batch;
+            if (batch < g_dg.batchMin) g_dg.batchMin = batch;
+            if (batch > g_dg.batchMax) g_dg.batchMax = batch;
+            g_dg.bucket[batch < 20 ? 0 : batch < 35 ? 1 : batch < 50 ? 2 : batch < 70 ? 3 : 4]++;
+            g_dg.lastBatch = batch;
         }
         g_lastFrame = FRAME_COUNTER;
         capture(clk);
@@ -361,8 +449,14 @@ static void __cdecl wait_hook(void)
         {
             /* line the QPC clock up with GetTickCount (coarse, so only ever move it later) */
             double d = (double)GetTickCount() - (now_ms() - g_msOffset);
-            if (d > g_msOffset)
+            if (d > g_msOffset) {
+                if (g_msOffset > -1e17) {
+                    g_dg.offsetMoves++;
+                    g_dg.offsetSum += d - g_msOffset;
+                    g_dg.lastOffset = d - g_msOffset;
+                }
                 g_msOffset = d;
+            }
         }
     }
     g_inv_skipframe = allowed();
@@ -393,6 +487,11 @@ static void __cdecl wait_hook(void)
     if (!g_nsnap)
         return;
     t = B->clk > A->clk ? (show - A->clk) / (double)(B->clk - A->clk) : 1.0;
+    g_dg.rawT = t;
+    if (show > g_snap[g_head].clk) g_dg.starved++;
+    if (t < 0) g_dg.early++;
+    g_dg.show = show;
+    g_dg.haveShow = 1;
     if (t < 0) t = 0;
     if (t > 1) t = 1;
 
