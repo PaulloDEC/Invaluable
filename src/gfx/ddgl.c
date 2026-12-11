@@ -150,6 +150,9 @@ void gl_window_to_game(float wx, float wy, float *gx, float *gy)
     *gx = (wx - g_viewX) / g_viewW * g_modeW;
     *gy = (wy - (g_winH - g_viewY - g_viewH)) / g_viewH * g_modeH;
 }
+static int g_cross;             /* draw a crosshair at (g_crossX, g_crossY), window pixels */
+static float g_crossX, g_crossY;
+void gl_set_crosshair(int on, float x, float y) { g_cross = on; g_crossX = x; g_crossY = y; }
 static int g_extraFrame;       /* the frame being presented is an in-between one (interp.c) */
 void gl_extra_frame(int on) { g_extraFrame = on; }
 static int g_keep2d = 1;       /* 2D-only screens (menus, videos) shown 4:3, not stretched */
@@ -644,6 +647,31 @@ static void present(int screen2d)
     glUniform1i(u2_layer, 0);
     glBindVertexArray(g_vao);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    if (g_cross) {
+        /* the modern mouse controls' crosshair: white lines with a dark outline, scaled to the window */
+        float s = wh / 60.0f, x = g_crossX, y = wh - g_crossY, g = s * 0.35f;
+        int pass;
+        glUseProgram(0);
+        glBindVertexArray(0);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        glViewport(0, 0, ww, wh);
+        glMatrixMode(GL_PROJECTION);
+        glLoadIdentity();
+        glOrtho(0, ww, 0, wh, -1, 1);
+        glMatrixMode(GL_MODELVIEW);
+        glLoadIdentity();
+        glDisable(GL_TEXTURE_2D);
+        for (pass = 0; pass < 2; pass++) {
+            glLineWidth(pass ? s * 0.08f + 1.0f : s * 0.08f + 4.0f);
+            if (pass) glColor3f(1, 1, 1); else glColor3f(0, 0, 0);
+            glBegin(GL_LINES);
+            glVertex2f(x - s, y); glVertex2f(x - g, y);
+            glVertex2f(x + g, y); glVertex2f(x + s, y);
+            glVertex2f(x, y - s); glVertex2f(x, y - g);
+            glVertex2f(x, y + g); glVertex2f(x, y + s);
+            glEnd();
+        }
+    }
     if (g_shot) {
         /* what the window shows, at the window's size */
         unsigned char *rgb = (unsigned char *)malloc((size_t)ww * wh * 3);

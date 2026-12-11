@@ -1697,6 +1697,7 @@ LAB_0041f92d:
         *(undefined4 *)((int)&DAT_01c6eb6c + iVar20) = 2;
       }
       pfVar1 = (float *)((int)&DAT_01c6ea80 + iVar20);
+      if (g_moveHook) g_moveHook((int)puVar29, 0); /* invaluable.exe: modern controls set the forward speed */
       vec_MoveByAngles(pfVar1,(uint16_t *)&DAT_01c6eab0 + (int)puVar29 * 0x107,
                        *(float *)((int)&DAT_01c6eac0 + iVar20));
       MOV4(cVar14, DAT_00531a20);
@@ -1773,6 +1774,7 @@ LAB_0041fac8:
       (*(short *)(frame_48 + 22)) = (&DAT_01c6eab2)[(int)puVar29 * 0x107] + 0x4000;
       (*(ushort *)(frame_48 + 20)) = 0;
       (*(undefined2 *)(frame_48 + 24)) = 0;
+      if (g_moveHook) g_moveHook((int)puVar29, 1); /* invaluable.exe: ... and the sidestep speed */
       vec_MoveByAngles(pfVar1,((ushort *)(frame_48 + 20)),FILD(*(int *)((int)&DAT_01c6eb48 + iVar20)));
       (&DAT_01c6eab2)[(int)puVar29 * 0x107] =
            (&DAT_01c6eab2)[(int)puVar29 * 0x107] + *(short *)((int)&DAT_01c6eb44 + iVar20);

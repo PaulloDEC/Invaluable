@@ -21,7 +21,8 @@ void gl_init(const char *game_dir);
 void gl_shutdown(void);
 void gl_request_screenshot(void); /* F12 */
 void gl_extra_frame(int on);
-void gl_window_to_game(float wx, float wy, float *gx, float *gy);      /* interp.c: the next Flip shows an in-between frame */
+void gl_window_to_game(float wx, float wy, float *gx, float *gy);
+void gl_set_crosshair(int on, float x, float y); /* window pixels, top-left origin */      /* interp.c: the next Flip shows an in-between frame */
 void __cdecl gl_menu_present(void); /* replaces 0x424EC0 in invaluable.exe */
 
 #endif

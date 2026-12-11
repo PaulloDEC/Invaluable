@@ -80,6 +80,7 @@ static int g_lastPad;            /* the last thing pressed was on a controller *
 static int g_wheel;              /* mouse wheel turns not yet used (modern controls: next weapon) */
 static int g_modern = 1;         /* [input] controls=modern */
 static int g_swapStart = 1;      /* [input] swap_players */
+static int g_autofire;           /* [input] autofire: fire while the right stick aims */
 static DWORD g_lastControls;     /* when the modern controls last ran (a level is being played) */
 static int g_kbmPlaying;         /* a player on the keyboard and mouse is in the level */
 
@@ -309,21 +310,12 @@ void in_update(void)
     }
     pad_menu();
     {
-        /* modern mouse controls: a crosshair pointer while a level is played */
-        static int shown;
-        static SDL_Cursor *cross;
+        /* modern mouse controls: a crosshair at the pointer while a level is played (drawn by the
+           renderer: the game sets its own blank cursor every frame) */
         int want = g_modern && g_lastControls && GetTickCount() - g_lastControls < 300 && g_kbmPlaying;
-        if (want != shown && g_win) {
-            if (want) {
-                if (!cross)
-                    cross = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_CROSSHAIR);
-                SDL_SetCursor(cross);
-                SDL_ShowCursor();
-            } else {
-                SDL_HideCursor();
-            }
-            shown = want;
-        }
+        float wx, wy;
+        SDL_GetMouseState(&wx, &wy);
+        gl_set_crosshair(want, wx, wy);
     }
 }
 
@@ -367,6 +359,7 @@ void in_init(const char *game_dir)
     GetPrivateProfileStringA("input", "controls", "modern", rend, sizeof rend, ini);
     g_modern = _stricmp(rend, "original") != 0;
     g_swapStart = (int)GetPrivateProfileIntA("input", "swap_players", 1, ini);
+    g_autofire = (int)GetPrivateProfileIntA("input", "autofire", 0, ini);
 }
 
 /* SDL starts when the game first uses DirectInput (the log is open by then). */
@@ -913,6 +906,19 @@ static WORD dir_angle(float x, float y) /* x right, y up (screen) -> world facin
     return (WORD)(CAM_YAW + (int)(atan2f(x, y) * (65536.0f / 6.2831853f)));
 }
 
+static int g_moveSet[2];         /* the speeds below replace the game's this step */
+static float g_moveFwd[2], g_moveSide[2];
+
+static void __cdecl move_hook(int p, int which)
+{
+    if (p < 0 || p > 1 || !g_moveSet[p])
+        return;
+    if (which == 0)
+        *(volatile float *)(REC(p) + 0x40) = g_moveFwd[p];
+    else
+        *(volatile int *)(REC(p) + 0xC8) = (int)(g_moveSide[p] + (g_moveSide[p] < 0 ? -0.5f : 0.5f));
+}
+
 static void __cdecl player_controls(int p)
 {
     int dev = set_device(*(volatile int *)(REC(p) + 0xD8));
@@ -938,6 +944,8 @@ static void __cdecl player_controls(int p)
         ay = -SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTY) / 32767.0f;
         aim = ax * ax + ay * ay > 0.35f * 0.35f;
         fire = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 12000;
+        if (g_autofire && ax * ax + ay * ay > 0.6f * 0.6f)
+            fire = 1; /* classic twin-stick: aiming fires */
         gren = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 12000;
         swb = SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_NORTH) || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
         sw = swb && !prevSw[dev & 1]; /* a press, not a hold */
@@ -979,16 +987,26 @@ static void __cdecl player_controls(int p)
     FLAG(p, F_LEFT) = 0;
     FLAG(p, F_RIGHT) = 0;
     FLAG(p, F_STRAFE) = 0;
+    g_moveSet[p & 1] = 0;
     if (mx != 0 || my != 0) {
-        /* the move direction relative to the facing: forward/back and sidestep */
+        /* the move direction relative to the facing: forward/back and sidestep. The flags keep the
+           game's own animation and sound starting; the speeds are set exactly (move_hook), the same
+           in every direction and in proportion to how far the stick is pushed. */
         float d = (float)(short)(dir_angle(mx, my) - facing) * (6.2831853f / 65536.0f);
-        float fwd = cosf(d), side = sinf(d);
+        float fwd = cosf(d), side = sinf(d), m = sqrtf(mx * mx + my * my);
+        if (m > 1)
+            m = 1;
         FLAG(p, F_UP) = fwd > 0.38f;
         FLAG(p, F_DOWN) = fwd < -0.38f;
         FLAG(p, F_SIDER) = side > 0.38f;
         FLAG(p, F_SIDEL) = side < -0.38f;
+        g_moveFwd[p & 1] = 30.0f * m * fwd;
+        g_moveSide[p & 1] = 30.0f * m * side;
+        g_moveSet[p & 1] = 1;
     } else if (dev >= 0) {
         FLAG(p, F_UP) = FLAG(p, F_DOWN) = FLAG(p, F_SIDEL) = FLAG(p, F_SIDER) = 0;
+        g_moveFwd[p & 1] = g_moveSide[p & 1] = 0; /* let go: stop */
+        g_moveSet[p & 1] = 1;
     }
     if (fire) FLAG(p, F_FIRE) = 1;
     if (gren) FLAG(p, F_GRENADE) = 1;
@@ -1001,4 +1019,8 @@ void in_controls_install(void)
     extern void (__cdecl *g_levelStartHook)(void);
     g_controlsHook = player_controls;
     g_levelStartHook = level_start;
+    {
+        extern void (__cdecl *g_moveHook)(int, int);
+        g_moveHook = move_hook;
+    }
 }
