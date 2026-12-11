@@ -5,11 +5,12 @@
  * for the next pass (the wait loop, 0x422CBx; g_waitHook is called there). So the screen shows a new
  * state about 33 times a second (FrameScaling on) or 66 (off).
  *
- * In that wait this draws extra frames: the camera, the two players and every live object are set
- * to positions between the state shown by the last frame (prev) and the state the logic has just
- * reached (cur), the game renders the frame itself (frame render 0x4219A0, end scene, flip), and the
- * real values are put back. The next ordinary frame then shows cur, so the motion is continuous.
- * Logic, timing and randomness are untouched: the extra frames read the state and restore it.
+ * During play every frame is drawn from that wait instead (the pass's own frame is skipped,
+ * g_inv_skipframe), one per call, which vsync paces to the monitor's refresh. Each frame puts the
+ * camera, the two players and every live object at their positions for a moment slightly in the
+ * past, between the last two states the logic produced (prev, cur), using the logic's own clock
+ * (0x1C2BF24, ms): the game renders it (frame render 0x4219A0, end scene, flip) and the real values
+ * are put back. Logic, timing and randomness are untouched.
  *
  * Interpolated: camera position/angles (0x1F27530 / 0x1F27680, and the scripted camera 0x1D09700 /
  * 0x1C6C5A8), players (0x1C6EA80, 2 x 0x20E: position +0, angles +0x30), live objects (pointers at
@@ -21,6 +22,7 @@
 #include "../hook/log.h"
 
 extern void (__cdecl *g_waitHook)(void);
+extern int g_inv_skipframe;
 
 #define G(type, a) (*(volatile type *)(UINT_PTR)(a))
 #define FRAME_COUNTER G(int, 0x53207C)     /* +1 every pass of game_RunLevel's loop */
@@ -47,9 +49,7 @@ static struct {
 static Pose g_prevCam, g_prevCam2, g_prevPl[2];
 static int g_havePrev;
 static int g_lastFrame = -1;
-static LARGE_INTEGER g_t0, g_freq;
-static double g_interval = 1.0 / 33.0; /* seconds between the game's own frames (smoothed) */
-static LARGE_INTEGER g_lastExtra;
+static LARGE_INTEGER g_lastExtra, g_freq;
 static double g_minGap;     /* least time between in-between frames */
 
 static void get_pose(Pose *o, UINT_PTR p, UINT_PTR a)
@@ -140,53 +140,73 @@ static int allowed(void)
     return DEMO_MODE == 0 && NETWORK == 0 && TWO_PASS == 0 && PAUSED == 0;
 }
 
+#define LOGIC_CLOCK G(int, 0x1C2BF24) /* ms (GetTickCount's), the time the logic has reached */
+static int g_clkPrev, g_clkCur;
+static double g_msOffset;           /* GetTickCount ms - QPC ms */
+
+static double now_ms(void)
+{
+    LARGE_INTEGER q;
+    QueryPerformanceCounter(&q);
+    return (double)q.QuadPart * 1000.0 / g_freq.QuadPart + g_msOffset;
+}
+
 static void __cdecl wait_hook(void)
 {
-    LARGE_INTEGER now;
-    double since, t;
+    double t, show;
     Pose save[4], tmp;
     static Pose objSave[MAXOBJ];
     int i, n;
-    QueryPerformanceCounter(&now);
     if (FRAME_COUNTER != g_lastFrame) {
-        /* first call after a new frame and its logic steps */
-        if (g_lastFrame >= 0 && g_t0.QuadPart) {
-            double iv = (double)(now.QuadPart - g_t0.QuadPart) / g_freq.QuadPart;
-            if (iv > 0.005 && iv < 0.2)
-                g_interval = g_interval * 0.8 + iv * 0.2;
-        }
+        /* first call after a new pass and its logic steps */
         g_havePrev = FRAME_COUNTER == g_lastFrame + 1;
         g_lastFrame = FRAME_COUNTER;
-        g_t0 = now;
         capture();
-        g_lastExtra = now;
-        return; /* the frame showing prev was just flipped */
+        g_clkPrev = g_clkCur;
+        g_clkCur = LOGIC_CLOCK;
+        {
+            /* keep the QPC clock lined up with GetTickCount (coarse, so only ever move it later) */
+            double d = (double)GetTickCount() - (now_ms() - g_msOffset);
+            if (d > g_msOffset)
+                g_msOffset = d;
+        }
     }
-    if (!g_havePrev || !allowed())
+    g_inv_skipframe = allowed();
+    if (!g_inv_skipframe)
         return;
-    if ((double)(now.QuadPart - g_lastExtra.QuadPart) / g_freq.QuadPart < g_minGap)
-        return;
-    since = (double)(now.QuadPart - g_t0.QuadPart) / g_freq.QuadPart;
-    t = since / g_interval;
-    if (t > 0.98)
-        return; /* the game's own frame is due */
+    if (g_minGap > 0) {
+        LARGE_INTEGER q;
+        QueryPerformanceCounter(&q);
+        if ((double)(q.QuadPart - g_lastExtra.QuadPart) / g_freq.QuadPart < g_minGap)
+            return;
+    }
+    /* show the moment one logic batch ago: always between prev and cur */
+    show = now_ms() - (double)(g_clkCur - g_clkPrev) - 1.0;
+    if (!g_havePrev || g_clkCur <= g_clkPrev)
+        t = 1.0;
+    else
+        t = (show - g_clkPrev) / (double)(g_clkCur - g_clkPrev);
     if (t < 0)
         t = 0;
+    if (t > 1)
+        t = 1;
 
     /* put the in-between poses in, render, put the real ones back */
     get_pose(&save[0], CAM_P, CAM_A);
     get_pose(&save[1], CAM2_P, CAM2_A);
     get_pose(&save[2], PL_P(0), PL_A(0));
     get_pose(&save[3], PL_P(1), PL_A(1));
-    lerp_pose(&tmp, &g_prevCam, &g_s.cam, (float)t);
-    put_pose(&tmp, CAM_P, CAM_A);
-    lerp_pose(&tmp, &g_prevCam2, &g_s.cam2, (float)t);
-    put_pose(&tmp, CAM2_P, CAM2_A);
-    for (i = 0; i < 2; i++) {
-        lerp_pose(&tmp, &g_prevPl[i], &g_s.pl[i], (float)t);
-        put_pose(&tmp, PL_P(i), PL_A(i));
+    if (g_havePrev) {
+        lerp_pose(&tmp, &g_prevCam, &g_s.cam, (float)t);
+        put_pose(&tmp, CAM_P, CAM_A);
+        lerp_pose(&tmp, &g_prevCam2, &g_s.cam2, (float)t);
+        put_pose(&tmp, CAM2_P, CAM2_A);
+        for (i = 0; i < 2; i++) {
+            lerp_pose(&tmp, &g_prevPl[i], &g_s.pl[i], (float)t);
+            put_pose(&tmp, PL_P(i), PL_A(i));
+        }
     }
-    n = g_s.nobj;
+    n = g_havePrev ? g_s.nobj : 0;
     for (i = 0; i < n; i++) {
         ObjPose *o = &g_s.obj[i];
         if (!o->at || !o->hasPrev || OBJ_LIST[i] != o->at)
@@ -218,6 +238,7 @@ static void __cdecl wait_hook(void)
 void interp_install(int max_fps)
 {
     QueryPerformanceFrequency(&g_freq);
+    g_msOffset = -1e18;
     g_minGap = max_fps > 0 ? 1.0 / max_fps : 0.0;
     g_waitHook = wait_hook;
     log_printf("gfx: in-between frames on ([gfx] interpolate)%s", max_fps > 0 ? "" : ", paced by vsync");

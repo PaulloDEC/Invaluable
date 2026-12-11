@@ -3876,6 +3876,7 @@ void __cdecl game_RunLevel_dc(void)
           MOV4(DAT_00532084, DAT_01c6ea64);
         }
       }
+      g_inv_skipframe = 0; /* the wait hook (invaluable.exe) may take over this pass's frame */
       if (DAT_005465ac == '\0') {
         do {
           while( true ) {
@@ -4035,8 +4036,10 @@ LAB_00423219:
         goto LAB_0042325a;
       }
 LAB_00423263:
-      dbg_MemoryReport(2);
-      DAT_01d143fc = d3d_EndScene();
+      if (!g_inv_skipframe) {
+        dbg_MemoryReport(2);
+        DAT_01d143fc = d3d_EndScene();
+      }
     }
     else {
 LAB_004230ce:
@@ -4447,7 +4450,7 @@ LAB_00423475:
       iVar22 = FUN_0040a3c0();
     }
     smk_NextFrame();
-    if (iVar22 == 0) {
+    if (iVar22 == 0 && !g_inv_skipframe) {
       dd_Flip();
     }
     FUN_00457300();

@@ -497,6 +497,7 @@ void scr_op439(void);
 /* stage 14: the per-tick app_PumpMessages call in game_RunLevel (test.c hooks it) */
 extern void (__cdecl *g_tickPumpHook)(void);
 extern void (__cdecl *g_waitHook)(void);
+extern int g_inv_skipframe;
 extern void (__cdecl *g_levelExitHook)(int reason);
 /* 0x43A150 entry stack snapshot (esp-0x104 .. esp+0x10), see game_b14_hand.c */
 extern uint8_t g_43a150_entry[0x114];
