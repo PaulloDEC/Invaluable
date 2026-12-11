@@ -392,6 +392,12 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
             snprintf(ini, sizeof ini, "%sinvaluable.ini", g_dir);
             if (GetPrivateProfileIntA("gfx", "keep_2d_aspect", 1, ini))
                 hud2d_install();
+            {
+                extern int g_inv_projFix; /* core_math.c */
+                char v[16];
+                GetPrivateProfileStringA("gfx", "perspective", "original", v, sizeof v, ini);
+                g_inv_projFix = _stricmp(v, "screen") != 0;
+            }
             if (GetPrivateProfileIntA("gfx", "interpolate", 1, ini))
                 interp_install((int)GetPrivateProfileIntA("gfx", "max_fps", 0, ini));
         }

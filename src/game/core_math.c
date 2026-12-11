@@ -305,11 +305,20 @@ void cam_SetView(const float *pos, const short *angles)
     t = m[7]; m[7] = m[5]; m[5] = t;
 }
 
+/* Invaluable (set by invaluable.exe, [gfx] perspective=original): build the projection as at
+ * 640x480, scaled by screen height / 480. The original puts the eye half the screen width behind the
+ * view (depth z projects by cx / (z + cx)), so at higher resolutions the perspective got much flatter
+ * than the original's, and the per-vertex depth the game gives the hardware for texture perspective
+ * (1 / (0.018 + z / 16000), an eye about 288 units back) stopped matching it. At 640x480 the two
+ * are the same. */
+int g_inv_projFix;
+
 /* 0x401980, 402 bytes. Builds the sin/cos tables and the per-depth projection tables for
  * the current screen size. */
 void math_InitTables(void)
 {
     int i;
+    double k = D(g_screenH) / 480.0; /* g_inv_projFix: the 640x480 projection, this much larger */
 
     g_viewCentreX = (float)(D(g_screenW) * k_half);
     g_viewCentreY = (float)(D(g_screenH) * k_half);
@@ -323,10 +332,14 @@ void math_InitTables(void)
     for (i = 0; i < 0xFFFF; i++) {
         g_projScale[0xFFFE - i] = (float)((D(i) / g_viewCentreX - k_minus1) * k_projNear);
         g_projScale640[0xFFFE - i] = (float)((D(i) * k_1over320 - k_minus1) * k_projNear);
+        if (g_inv_projFix)
+            g_projScale[0xFFFE - i] = (float)(((D(i) * k_1over320 - k_minus1) * k_projNear) * k);
     }
     for (i = 0; i < 0xF82F; i++) {
         g_projScale[0xFFFF + i] = (float)(D(k_projNear) / (D(i) / g_viewCentreX - k_minus1));
         g_projScale640[0xFFFF + i] = (float)(D(k_projNear) / (D(i) * k_1over320 - k_minus1));
+        if (g_inv_projFix)
+            g_projScale[0xFFFF + i] = (float)((D(k_projNear) / (D(i) * k_1over320 - k_minus1)) * k);
     }
     for (i = 0; i < 0xFFFF; i++)
         g_projScaleY[0xFFFF + i] = (float)(D(k_projNear) / (D(i) / g_viewCentreY - k_minus1));
