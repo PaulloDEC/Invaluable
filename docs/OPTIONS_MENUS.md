@@ -78,3 +78,7 @@ Several aspects of the control settings will need a rethink. There's a few group
 	5) Controller (modern twin-stick controls)
 
 Controls are currently handled in two areas; the rebinding pages ("Player 1 Controls" and "Player 2 Controls") and the "Setup Controllers" page. The latter only has a few entries at present, which is good as that gives us room to add new entries if necessary. The rebinding pages only offer straightforward "assign this key to this action" functionality, and we'll have to consider how those pages will present when the player wants to use modern twin-stick controls. Will that be enabled with a toggle in the "Setup Controllers" page? If it is enabled, how will rebinding work? We'll need to consider these things.
+## Settings already in invaluable.ini that should become menu options
+
+- Perspective ([gfx] perspective): "original" (the 640x480 look at any resolution, the default) or "screen" (the game's own behaviour: flatter and wider at high resolutions). Paul: the original is probably wide enough, but a wider view would appeal to some players.
+- Resolution, fullscreen/windowed, supersampling (scale), anti-aliasing, texture filtering, vsync, frame cap, in-between frames (interpolate), 4:3 menus/HUD (keep_2d_aspect), smoothing of the 640x480 screens (smooth_2d).

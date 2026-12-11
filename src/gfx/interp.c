@@ -44,6 +44,12 @@ typedef struct { float p[3]; short a[3]; } Pose;
  * meshes (+0xE0, +0xE4, indices into 0x1B31660) and how far between them it is (+0x3C, 0..1). */
 typedef struct { BYTE *st; int k0, k1; float f; } Anim;
 typedef struct { BYTE *at; DWORD sig; Pose pose; Anim anim; } ObjPose; /* sig: the record's +0x20 */
+/* Players (drawn by 0x41B7C0): in mode 7 (record +0xF4) the record points (+0x94) into a list of
+ * keyframes, the current and next being the two it points at, and +0x50 is the blend between them. */
+typedef struct { int mode; int *seq; float f; } PlAnim;
+#define PL_MODE(i) G(int, 0x1C6EA80 + (i) * 0x20E + 0xF4)
+#define PL_SEQ(i) G(int *, 0x1C6EA80 + (i) * 0x20E + 0x94)
+#define PL_BLEND(i) G(float, 0x1C6EA80 + (i) * 0x20E + 0x50)
 /* Fixed tables of things that move (their records stay in place): shots and effects drawn by
  * 0x46A9D0, and models with glows drawn by 0x455CC0 (debris, pickups). */
 typedef struct { UINT_PTR base; int count, stride, ang, live, livesize, sig, sigsize; float maxstep; } PoolDef;
@@ -59,6 +65,7 @@ typedef struct { DWORD sig; BYTE live; Pose pose; } PoolPose;
 typedef struct {
     int clk;                /* the logic clock (ms) this state belongs to */
     Pose cam, cam2, pl[2];
+    PlAnim plAnim[2];
     int nobj;
     ObjPose obj[MAXOBJ];
     PoolPose pool[NPOOLS][POOLMAX];
@@ -158,8 +165,12 @@ static void capture(int clk)
     s->clk = clk;
     get_pose(&s->cam, CAM_P, CAM_A);
     get_pose(&s->cam2, CAM2_P, CAM2_A);
-    for (i = 0; i < 2; i++)
+    for (i = 0; i < 2; i++) {
         get_pose(&s->pl[i], PL_P(i), PL_A(i));
+        s->plAnim[i].mode = PL_MODE(i);
+        s->plAnim[i].seq = (int *)PL_SEQ(i);
+        s->plAnim[i].f = PL_BLEND(i);
+    }
     n = OBJ_COUNT;
     if (n > MAXOBJ) n = MAXOBJ;
     if (n < 0) n = 0;
@@ -277,6 +288,9 @@ static void __cdecl wait_hook(void)
     double show, t;
     const Snap *A, *B;
     Pose save[4], tmp;
+    int *plSeq[2];
+    float plBlend[2];
+    int plSet[2];
     static Pose objSave[MAXOBJ];
     static BYTE *objAt[MAXOBJ];  /* the records changed, for putting the real poses back */
     static Anim animSave[MAXOBJ];
@@ -347,8 +361,25 @@ static void __cdecl wait_hook(void)
     lerp_pose(&tmp, &A->cam2, &B->cam2, (float)t);
     put_pose(&tmp, CAM2_P, CAM2_A);
     for (i = 0; i < 2; i++) {
+        const PlAnim *aa = &A->plAnim[i], *ab = &B->plAnim[i];
         lerp_pose(&tmp, &A->pl[i], &B->pl[i], (float)t);
         put_pose(&tmp, PL_P(i), PL_A(i));
+        plSeq[i] = (int *)PL_SEQ(i);
+        plBlend[i] = PL_BLEND(i);
+        plSet[i] = 0;
+        if (aa->mode == 7 && ab->mode == 7 && PL_MODE(i) == 7 && aa->seq && ab->seq &&
+            aa->f >= 0 && aa->f <= 1 && ab->f >= 0 && ab->f <= 1) {
+            if (ab->seq == aa->seq && ab->f >= aa->f) {
+                PL_BLEND(i) = aa->f + (ab->f - aa->f) * (float)t;
+                PL_SEQ(i) = ab->seq;
+                plSet[i] = 1;
+            } else if (ab->seq == aa->seq + 1) { /* moved on one keyframe */
+                float g = aa->f + (ab->f + 1.0f - aa->f) * (float)t;
+                PL_SEQ(i) = g < 1.0f ? aa->seq : ab->seq;
+                PL_BLEND(i) = g < 1.0f ? g : g - 1.0f;
+                plSet[i] = 1;
+            }
+        }
     }
     n = OBJ_COUNT;
     if (n > MAXOBJ) n = MAXOBJ;
@@ -459,6 +490,11 @@ static void __cdecl wait_hook(void)
     put_pose(&save[1], CAM2_P, CAM2_A);
     put_pose(&save[2], PL_P(0), PL_A(0));
     put_pose(&save[3], PL_P(1), PL_A(1));
+    for (i = 0; i < 2; i++)
+        if (plSet[i]) {
+            PL_SEQ(i) = plSeq[i];
+            PL_BLEND(i) = plBlend[i];
+        }
     QueryPerformanceCounter(&g_lastExtra);
 }
 
