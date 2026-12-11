@@ -82,7 +82,8 @@ static int g_modern = 1;         /* [input] controls=modern */
 static int g_swapStart = 1;      /* [input] swap_players */
 static int g_autofire;           /* [input] autofire: fire while the right stick aims */
 static DWORD g_lastControls;     /* when the modern controls last ran (a level is being played) */
-static int g_kbmPlaying;         /* a player on the keyboard and mouse is in the level */
+static DWORD g_kbmTick;          /* when a player on the keyboard and mouse was last updated in a level */
+static DWORD g_padTick[4];       /* the same for a player on each controller */
 
 /* menu buttons on a controller: what the game's virtual-key table got from them */
 static int g_padVk[256];
@@ -266,6 +267,12 @@ void in_update(void)
         }
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
             g_lastPad = 1;
+            /* the game's "a key was pressed" byte (its window procedure sets it on WM_KEYDOWN): what
+               skips the intro movies and other waits for any key */
+            if (e.gbutton.button == SDL_GAMEPAD_BUTTON_SOUTH)
+                *(volatile BYTE *)0x536A78 = VK_RETURN;
+            else if (e.gbutton.button == SDL_GAMEPAD_BUTTON_EAST || e.gbutton.button == SDL_GAMEPAD_BUTTON_START)
+                *(volatile BYTE *)0x536A78 = VK_ESCAPE;
             break;
         case SDL_EVENT_GAMEPAD_AXIS_MOTION:
             if (e.gaxis.value > 20000 || e.gaxis.value < -20000)
@@ -312,7 +319,7 @@ void in_update(void)
     {
         /* modern mouse controls: a crosshair at the pointer while a level is played (drawn by the
            renderer: the game sets its own blank cursor every frame) */
-        int want = g_modern && g_lastControls && GetTickCount() - g_lastControls < 300 && g_kbmPlaying;
+        int want = g_modern && g_kbmTick && GetTickCount() - g_kbmTick < 300;
         float wx, wy;
         SDL_GetMouseState(&wx, &wy);
         gl_set_crosshair(want, wx, wy);
@@ -752,6 +759,16 @@ static void eff_rumble(Eff *e)
     int w = e->which % 11;
     if (!p)
         return;
+    if (e->pad < 4) {
+        /* in a level, only a controller that a player is using rumbles */
+        DWORD now = GetTickCount(), last = g_kbmTick;
+        int i;
+        for (i = 0; i < 4; i++)
+            if (g_padTick[i] && (!last || (int)(g_padTick[i] - last) > 0))
+                last = g_padTick[i];
+        if (last && now - last < 500 && (!g_padTick[e->pad] || now - g_padTick[e->pad] >= 500))
+            return;
+    }
     SDL_RumbleGamepad(p, (Uint16)(k_rumble[w].lo * g * 65535), (Uint16)(k_rumble[w].hi * g * 65535), k_rumble[w].ms);
 }
 
@@ -925,7 +942,13 @@ static void __cdecl player_controls(int p)
     float mx = 0, my = 0, ax = 0, ay = 0;
     int aim = 0, fire = 0, gren = 0, sw = 0;
     WORD facing;
-    if (!g_modern || DEMO_MODE != 0)
+    if (DEMO_MODE != 0)
+        return;
+    if (dev >= 0 && dev < 4)
+        g_padTick[dev] = GetTickCount();
+    else if (dev < 0)
+        g_kbmTick = GetTickCount();
+    if (!g_modern)
         return;
     g_lastControls = GetTickCount();
     if (dev >= 0) {
@@ -956,7 +979,6 @@ static void __cdecl player_controls(int p)
         SDL_MouseButtonFlags b = SDL_GetMouseState(&wx, &wy);
         static int prevQ;
         int q = k[SDL_SCANCODE_Q];
-        g_kbmPlaying = 1;
         mx = (float)(k[SDL_SCANCODE_D] - k[SDL_SCANCODE_A]);
         my = (float)(k[SDL_SCANCODE_W] - k[SDL_SCANCODE_S]);
         /* aim at the mouse pointer: from the player's place on the screen */
