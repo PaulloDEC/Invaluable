@@ -77,3 +77,5 @@ Under Proton, invaluable.exe stops at once with "Could not reserve the game's me
 - give invaluable.exe itself an image base of 0x400000 and a large uninitialised section covering the game's range, so the loader reserves it for us (no second process needed), then release it and map go_start.exe in its place;
 - or, if Wine only uses part of the range briefly, retry the reservation a few times / reserve it piece by piece.
 A native Linux build would avoid it, but only once none of go_start.exe's own code is needed (SDL3 and OpenGL are already in place for the rest).
+
+**First step taken (2026-12-12):** when the reservation fails, invaluable.exe now starts the game process anyway ([host] reserve_fallback=1, the default; 0 restores the old error). The game process takes the range itself once running (map_game), logs "could not be reserved in advance" if so, and if the range is still taken its error lists the regions in the way (VirtualQuery). On Windows nothing changes: the fallback only runs where the old error appeared. To undo it completely, revert the commit "Proton: start the game process even when the range can't be reserved in advance".

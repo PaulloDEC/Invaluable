@@ -41,6 +41,29 @@ static void fail(const char *msg)
     ExitProcess(1);
 }
 
+/* What occupies the game's range in a process (for error messages): up to 8 regions. */
+static void describe_range(HANDLE proc, char *out, size_t n)
+{
+    MEMORY_BASIC_INFORMATION mbi;
+    BYTE *p = (BYTE *)(uintptr_t)GAME_BASE, *end = p + GAME_SIZE;
+    int k = 0;
+    size_t used = 0;
+    out[0] = 0;
+    while (p < end && k < 8 && VirtualQueryEx(proc, p, &mbi, sizeof mbi) == sizeof mbi) {
+        if (mbi.State != MEM_FREE && used < n) {
+            used += (size_t)snprintf(out + used, n - used, "\n%08lX-%08lX %s%s",
+                                     (unsigned long)(uintptr_t)mbi.BaseAddress,
+                                     (unsigned long)((uintptr_t)mbi.BaseAddress + mbi.RegionSize),
+                                     mbi.State == MEM_RESERVE ? "reserved" : "in use",
+                                     mbi.Type == MEM_IMAGE ? " (a module)" : mbi.Type == MEM_MAPPED ? " (a mapped file)" : "");
+            k++;
+        }
+        p = (BYTE *)mbi.BaseAddress + mbi.RegionSize;
+    }
+    if (!k)
+        snprintf(out, n, "\n(nothing listed)");
+}
+
 /* ---- first process: start the real one with the game's address range reserved ---- */
 
 static int relaunch(void)
@@ -57,8 +80,23 @@ static int relaunch(void)
     if (!CreateProcessA(exe, GetCommandLineA(), NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &si, &pi))
         fail("Could not start the game process.");
     if (!VirtualAllocEx(pi.hProcess, (void *)GAME_BASE, GAME_SIZE, MEM_RESERVE, PAGE_NOACCESS)) {
-        TerminateProcess(pi.hProcess, 1);
-        fail("Could not reserve the game's memory (0x400000-0x216D000) in the new process.");
+        /* Under Proton (Wine) part of the range is still taken in a new process that hasn't run
+           yet. Unless [host] reserve_fallback=0, start it anyway: the game process tries to take
+           the range itself once it is running (map_game), and says what is in the way if it can't. */
+        char ini[MAX_PATH], *slash;
+        DWORD err = GetLastError();
+        snprintf(ini, sizeof ini, "%s", exe);
+        slash = strrchr(ini, '\\');
+        if (slash)
+            snprintf(slash + 1, sizeof ini - (size_t)(slash + 1 - ini), "invaluable.ini");
+        if (!GetPrivateProfileIntA("host", "reserve_fallback", 1, ini)) {
+            char msg[600], what[400];
+            describe_range(pi.hProcess, what, sizeof what);
+            TerminateProcess(pi.hProcess, 1);
+            snprintf(msg, sizeof msg, "Could not reserve the game's memory (0x400000-0x216D000) in the new process "
+                     "(error %lu). In the way:%s", err, what);
+            fail(msg);
+        }
     }
     /* This process was started by the user (Explorer), so it may bring a window to the front; the
      * game process, started by this one, may not unless allowed. Without it the game's window may not
@@ -273,9 +311,11 @@ static HMODULE load_import(const char *name)
     return LoadLibraryA(name);
 }
 
+static int g_reservedByParent = 1;
+
 static void map_game(void)
 {
-    char path[MAX_PATH], msg[400];
+    char path[MAX_PATH], msg[800];
     HANDLE f;
     DWORD got, n, i;
     BYTE *file, *base;
@@ -297,11 +337,16 @@ static void map_game(void)
     if (nt->OptionalHeader.ImageBase != GAME_BASE || nt->OptionalHeader.SizeOfImage != GAME_SIZE)
         fail("go_start.exe is not the expected version.");
 
-    /* the parent reserved the range; free it and take it for the image */
-    VirtualFree((void *)GAME_BASE, 0, MEM_RELEASE);
+    /* the parent reserved the range; free it and take it for the image. If it couldn't (Proton),
+       there is nothing to free and the range is taken directly, if it is free now. */
+    g_reservedByParent = VirtualFree((void *)GAME_BASE, 0, MEM_RELEASE) != 0;
     base = (BYTE *)VirtualAlloc((void *)GAME_BASE, GAME_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
     if (base != (BYTE *)GAME_BASE) {
-        snprintf(msg, sizeof msg, "Could not map the game at 0x400000 (error %lu).", GetLastError());
+        char what[400];
+        DWORD err = GetLastError();
+        describe_range(GetCurrentProcess(), what, sizeof what);
+        snprintf(msg, sizeof msg, "Could not map the game at 0x400000 (error %lu)%s. In the way:%s", err,
+                 g_reservedByParent ? "" : " (the range could not be reserved in advance)", what);
         fail(msg);
     }
     memcpy(base, file, nt->OptionalHeader.SizeOfHeaders);
@@ -464,6 +509,8 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     map_game();
     inv_startup(inst); /* log, ini, patches, hooks, test mode: as the DLL */
     log_printf("host: go_start.exe mapped at 0x400000 by invaluable.exe; starting the game");
+    if (!g_reservedByParent)
+        log_printf("host: the game's memory range could not be reserved in advance (Proton/Wine?); it was free once the game process ran");
     {
         /* the movies: the key or button that skips one is still waiting in the game's key table
            afterwards, and the next menu took it as a selection. Calls to the movie player go
