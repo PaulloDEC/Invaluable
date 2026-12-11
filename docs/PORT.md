@@ -76,4 +76,4 @@ Under Proton, invaluable.exe stops at once with "Could not reserve the game's me
 - log what is there (VirtualQueryEx over the range) to see what Wine puts in it;
 - give invaluable.exe itself an image base of 0x400000 and a large uninitialised section covering the game's range, so the loader reserves it for us (no second process needed), then release it and map go_start.exe in its place;
 - or, if Wine only uses part of the range briefly, retry the reservation a few times / reserve it piece by piece.
-A native Linux build (SDL3 + OpenGL already in place) is the other way round it.
+A native Linux build would avoid it, but only once none of go_start.exe's own code is needed (SDL3 and OpenGL are already in place for the rest).
