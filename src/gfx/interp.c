@@ -52,15 +52,19 @@ typedef struct { int mode; int *seq; float f; } PlAnim;
 #define PL_BLEND(i) G(float, 0x1C6EA80 + (i) * 0x20E + 0x50)
 /* Fixed tables of things that move (their records stay in place): shots and effects drawn by
  * 0x46A9D0, and models with glows drawn by 0x455CC0 (debris, pickups). */
-typedef struct { UINT_PTR base; int count, stride, ang, live, livesize, sig, sigsize; float maxstep; } PoolDef;
+/* pos: position (3 floats); ang: angles (3 shorts, 0 = none); live: non-zero when in use; sig: must
+ * stay the same while it's the same thing; ex/nex: more floats to blend (shard corners). */
+typedef struct { UINT_PTR base; int count, stride, pos, ang, live, livesize, sig, sigsize; float maxstep; int ex, nex; } PoolDef;
 static const PoolDef k_pools[] = {
-    { 0x1186BC0, 256, 0x118, 0x78, 0x82, 4, 0x82, 4, 4000.0f }, /* shots, effects */
-    { 0x11E0360, 256, 0x48, 0x28, 0x32, 2, 0x30, 2, 1500.0f },  /* debris, pickups */
-    { 0x11AE700, 512, 0x46, 0, 0x32, 2, 0x3A, 4, 1500.0f },     /* sprite particles (0x460760), no angles */
+    { 0x1186BC0, 256, 0x118, 0, 0x78, 0x82, 4, 0x82, 4, 4000.0f, 0, 0 },    /* shots, effects (0x46A9D0) */
+    { 0x11E0360, 256, 0x48, 0, 0x28, 0x32, 2, 0x30, 2, 1500.0f, 0, 0 },     /* models with glows (0x455CC0) */
+    { 0x11AE700, 512, 0x46, 0, 0, 0x32, 2, 0x3A, 4, 1500.0f, 0, 0 },        /* sprite particles (0x460760) */
+    { 0x11EC040, 64, 0x114, 0x14, 0x26, 0, 2, 0x106, 4, 3000.0f, 0, 0 },    /* chunks with trails, gibs (0x44C870) */
+    { 0x125DDA0, 512, 0xB3, 0x95, 0, 0xB1, 2, 0x50, 4, 3000.0f, 0, 12 },    /* polygon shards (0x443350): corners +0 */
 };
-#define NPOOLS 3
+#define NPOOLS 5
 #define POOLMAX 512
-typedef struct { DWORD sig; BYTE live; Pose pose; } PoolPose;
+typedef struct { DWORD sig; BYTE live; Pose pose; float ex[12]; } PoolPose;
 
 typedef struct {
     int clk;                /* the logic clock (ms) this state belongs to */
@@ -73,21 +77,25 @@ typedef struct {
 
 static DWORD rd(UINT_PTR a, int size) { return size == 2 ? *(WORD *)a : *(DWORD *)a; }
 
-/* a pool record's pose (ang 0: no angles) */
-static void pool_get(Pose *o, UINT_PTR r, int ang)
+/* a pool record's pose and extra floats */
+static void pool_get(PoolPose *o, UINT_PTR r, const PoolDef *d)
 {
-    memcpy(o->p, (void *)r, 12);
-    if (ang)
-        memcpy(o->a, (void *)(r + ang), 6);
+    memcpy(o->pose.p, (void *)(r + d->pos), 12);
+    if (d->ang)
+        memcpy(o->pose.a, (void *)(r + d->ang), 6);
     else
-        memset(o->a, 0, 6);
+        memset(o->pose.a, 0, 6);
+    if (d->nex)
+        memcpy(o->ex, (void *)(r + d->ex), 4 * d->nex);
 }
 
-static void pool_put(const Pose *o, UINT_PTR r, int ang)
+static void pool_put(const PoolPose *o, UINT_PTR r, const PoolDef *d)
 {
-    memcpy((void *)r, o->p, 12);
-    if (ang)
-        memcpy((void *)(r + ang), o->a, 6);
+    memcpy((void *)(r + d->pos), o->pose.p, 12);
+    if (d->ang)
+        memcpy((void *)(r + d->ang), o->pose.a, 6);
+    if (d->nex)
+        memcpy((void *)(r + d->ex), o->ex, 4 * d->nex);
 }
 
 static Snap g_snap[NSNAP];  /* ring of recent states */
@@ -199,7 +207,7 @@ static void capture(int clk)
             pp->live = rd(r + d->live, d->livesize) != 0;
             if (pp->live) {
                 pp->sig = rd(r + d->sig, d->sigsize);
-                pool_get(&pp->pose, r, d->ang);
+                pool_get(pp, r, d);
             }
         }
     }
@@ -431,7 +439,8 @@ static void __cdecl wait_hook(void)
 
     /* the fixed tables: the same thing must be in the slot in both states and now */
     {
-        static Pose poolSave[NPOOLS][POOLMAX];
+        static PoolPose poolSave[NPOOLS][POOLMAX];
+        PoolPose cur;
         static BYTE poolSet[NPOOLS][POOLMAX];
         int pi, k;
         for (pi = 0; pi < NPOOLS; pi++) {
@@ -446,9 +455,15 @@ static void __cdecl wait_hook(void)
                 sig = rd(r + d->sig, d->sigsize);
                 if (pa->sig != sig || pb->sig != sig)
                     continue;
-                pool_get(&poolSave[pi][k], r, d->ang);
-                lerp_far(&tmp, &pa->pose, &pb->pose, (float)t, d->maxstep);
-                pool_put(&tmp, r, d->ang);
+                pool_get(&poolSave[pi][k], r, d);
+                cur = poolSave[pi][k];
+                lerp_far(&cur.pose, &pa->pose, &pb->pose, (float)t, d->maxstep);
+                {
+                    int e;
+                    for (e = 0; e < d->nex; e++)
+                        cur.ex[e] = pa->ex[e] + (pb->ex[e] - pa->ex[e]) * (float)t;
+                }
+                pool_put(&cur, r, d);
                 poolSet[pi][k] = 1;
             }
         }
@@ -464,7 +479,7 @@ static void __cdecl wait_hook(void)
             for (k = 0; k < d->count; k++)
                 if (poolSet[pi][k]) {
                     UINT_PTR r = d->base + (UINT_PTR)k * d->stride;
-                    pool_put(&poolSave[pi][k], r, d->ang);
+                    pool_put(&poolSave[pi][k], r, d);
                 }
         }
     }
