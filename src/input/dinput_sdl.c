@@ -7,8 +7,11 @@
  *  - joysticks (DirectInput 5, 0x42E630): every attached one, up to 9, as IDirectInputDevice2;
  *    Poll + GetDeviceState (DIJOYSTATE) when a control bound to a joystick is read (0x42EA10).
  *    Bindable: X/Y directions, rotation-Z directions, 32 buttons.
- *  - force feedback (0x40DB20): a joystick enumerated with DIEDFL_FORCEFEEDBACK. None is offered
- *    here (rumble through SDL can come later).
+ *  - force feedback (0x40DB20, when switched on in the options): a joystick enumerated with
+ *    DIEDFL_FORCEFEEDBACK; ff_LoadEffects (0x40DEE0) creates one effect per forcefeedback\*.frc file
+ *    (Immersion I-Force data, effect GUID E84CD1C7-...), in a fixed order; 0x40DF70 plays one: Stop,
+ *    Start, then SetParameters with its gain (and direction). Here controller 1 offers it, and each
+ *    effect becomes a rumble pattern chosen by which file it is.
  * The menus read the keyboard from window messages (0x441400 keeps a table of virtual keys at
  * 0x1297920), not from DirectInput; SDL passes those messages on unchanged.
  *
@@ -475,9 +478,9 @@ static HRESULT __stdcall di_EnumDevices(DI *self, DWORD type, ENUMCB cb, void *r
     BYTE inst[0x244];
     int k;
     (void)self;
-    if (flags & 0x100) /* DIEDFL_FORCEFEEDBACK: none */
-        return DI_OK;
     for (k = D_KEYBOARD; k < D_PAD0 + NPADS; k++) {
+        if ((flags & 0x100) && k != D_PAD0) /* DIEDFL_FORCEFEEDBACK: controller 1 */
+            continue;
         DWORD t = k == D_KEYBOARD ? 3 : k == D_MOUSE ? 2 : 4;
         if (type && (type & 0xFF) != t)
             continue;
@@ -526,7 +529,7 @@ static HRESULT __stdcall dev_GetCapabilities(Dev *self, DWORD *caps)
     DWORD size = caps[0] ? caps[0] : 0x2C;
     memset(caps, 0, size);
     caps[0] = size;
-    caps[1] = 1; /* DIDC_ATTACHED, no force feedback */
+    caps[1] = self->kind == D_PAD0 ? 1 | 0x100 : 1; /* DIDC_ATTACHED; controller 1: DIDC_FORCEFEEDBACK */
     if (self->kind == D_KEYBOARD) {
         caps[2] = 3 | (4 << 8);
         caps[4] = 128;
@@ -690,11 +693,102 @@ static HRESULT __stdcall dev_GetDeviceInfo(Dev *self, BYTE *inst)
 }
 static HRESULT __stdcall dev_RunControlPanel(Dev *self, HWND h, DWORD f) { (void)self; (void)h; (void)f; return DI_OK; }
 static HRESULT __stdcall dev_Initialize(Dev *self, HINSTANCE i, DWORD v, const GUID *g) { (void)self; (void)i; (void)v; (void)g; return DI_OK; }
-static HRESULT __stdcall dev_CreateEffect(Dev *self, const GUID *g, const void *e, void **out, void *outer) { (void)self; (void)g; (void)e; (void)outer; if (out) *out = NULL; once("CreateEffect: no force feedback"); return DIERR_UNSUPPORTED; }
+/* ---- force feedback as rumble ---- */
+
+typedef struct Eff {
+    void **vtbl;
+    LONG ref;
+    int pad;        /* controller slot */
+    int which;      /* the effect file, in ff_LoadEffects' order */
+    DWORD gain;     /* 0..10000 */
+} Eff;
+
+/* low (heavy) motor, high (light) motor, 0..1, and milliseconds: chainsaw, dribble1, machineg,
+ * wsheer2, wall, missile, landhard, laser1, wsheer1, pistol, laser2 */
+static const struct { float lo, hi; int ms; } k_rumble[11] = {
+    { 0.55f, 0.35f, 160 }, { 0.30f, 0.25f, 120 }, { 0.25f, 0.60f, 70 }, { 0.40f, 0.20f, 220 },
+    { 0.60f, 0.20f, 120 }, { 0.65f, 0.40f, 250 }, { 0.85f, 0.30f, 220 }, { 0.10f, 0.45f, 90 },
+    { 0.30f, 0.20f, 200 }, { 0.35f, 0.55f, 80 },  { 0.15f, 0.50f, 110 } };
+static int g_effNext;
+
+static void eff_rumble(Eff *e)
+{
+    SDL_Gamepad *p = e->pad >= 0 && e->pad < NPADS ? g_pad[e->pad] : NULL;
+    float g = e->gain / 10000.0f;
+    int w = e->which % 11;
+    if (!p)
+        return;
+    SDL_RumbleGamepad(p, (Uint16)(k_rumble[w].lo * g * 65535), (Uint16)(k_rumble[w].hi * g * 65535), k_rumble[w].ms);
+}
+
+extern void *g_vt_eff[];
+static HRESULT __stdcall eff_QueryInterface(Eff *self, const GUID *iid, void **out) { (void)iid; self->ref++; *out = self; return DI_OK; }
+static ULONG __stdcall eff_AddRef(Eff *self) { return ++self->ref; }
+static ULONG __stdcall eff_Release(Eff *self)
+{
+    LONG r = --self->ref;
+    if (r <= 0) {
+        HeapFree(GetProcessHeap(), 0, self);
+        return 0;
+    }
+    return r;
+}
+static HRESULT __stdcall eff_Initialize(Eff *self, HINSTANCE i, DWORD v, const GUID *g) { (void)self; (void)i; (void)v; (void)g; return DI_OK; }
+static HRESULT __stdcall eff_GetEffectGuid(Eff *self, GUID *g) { (void)self; if (g) memset(g, 0, sizeof *g); return DI_OK; }
+static HRESULT __stdcall eff_GetParameters(Eff *self, DWORD *e, DWORD flags) { (void)flags; if (e && e[0] >= 0x14) e[4] = self->gain; return DI_OK; }
+static HRESULT __stdcall eff_SetParameters(Eff *self, const DWORD *e, DWORD flags)
+{
+    if (e && (flags & 4)) { /* DIEP_GAIN: the game sets it right after Start */
+        self->gain = e[4] > 10000 ? 10000 : e[4];
+        eff_rumble(self);
+    }
+    return DI_OK;
+}
+static HRESULT __stdcall eff_Start(Eff *self, DWORD n, DWORD flags) { (void)n; (void)flags; eff_rumble(self); return DI_OK; }
+static HRESULT __stdcall eff_Stop(Eff *self) { (void)self; return DI_OK; }
+static HRESULT __stdcall eff_GetEffectStatus(Eff *self, DWORD *st) { (void)self; if (st) *st = 0; return DI_OK; }
+static HRESULT __stdcall eff_Download(Eff *self) { (void)self; return DI_OK; }
+static HRESULT __stdcall eff_Unload(Eff *self) { (void)self; return DI_OK; }
+static HRESULT __stdcall eff_Escape(Eff *self, void *e) { (void)self; (void)e; return DIERR_UNSUPPORTED; }
+
+void *g_vt_eff[] = { (void *)eff_QueryInterface, (void *)eff_AddRef, (void *)eff_Release, (void *)eff_Initialize,
+                     (void *)eff_GetEffectGuid, (void *)eff_GetParameters, (void *)eff_SetParameters,
+                     (void *)eff_Start, (void *)eff_Stop, (void *)eff_GetEffectStatus, (void *)eff_Download,
+                     (void *)eff_Unload, (void *)eff_Escape };
+
+static HRESULT __stdcall dev_CreateEffect(Dev *self, const GUID *g, const void *e, void **out, void *outer)
+{
+    Eff *f;
+    (void)g; (void)outer;
+    if (!out)
+        return DIERR_INVALIDPARAM;
+    if (self->kind < D_PAD0) {
+        *out = NULL;
+        return DIERR_UNSUPPORTED;
+    }
+    f = (Eff *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof *f);
+    f->vtbl = g_vt_eff;
+    f->ref = 1;
+    f->pad = self->kind - D_PAD0;
+    f->which = g_effNext++ % 11;
+    f->gain = e && ((const DWORD *)e)[0] >= 0x14 ? ((const DWORD *)e)[4] : 10000;
+    if (f->gain > 10000)
+        f->gain = 10000;
+    *out = f;
+    if (f->which == 10)
+        log_printf("input: force feedback effects loaded: controller rumble");
+    return DI_OK;
+}
 static HRESULT __stdcall dev_EnumEffects(Dev *self, void *cb, void *ref, DWORD t) { (void)self; (void)cb; (void)ref; (void)t; return DI_OK; }
 static HRESULT __stdcall dev_GetEffectInfo(Dev *self, void *i, const GUID *g) { (void)self; (void)i; (void)g; return DIERR_UNSUPPORTED; }
-static HRESULT __stdcall dev_GetForceFeedbackState(Dev *self, DWORD *s) { (void)self; if (s) *s = 0; return DIERR_UNSUPPORTED; }
-static HRESULT __stdcall dev_SendForceFeedbackCommand(Dev *self, DWORD c) { (void)self; (void)c; return DIERR_UNSUPPORTED; }
+static HRESULT __stdcall dev_GetForceFeedbackState(Dev *self, DWORD *s) { (void)self; if (s) *s = 0x200 | 0x10; return DI_OK; } /* POWERON, ACTUATORSON */
+static HRESULT __stdcall dev_SendForceFeedbackCommand(Dev *self, DWORD c)
+{
+    /* DISFFC_RESET 1, STOPALL 2: quiet the motors */
+    if ((c & 3) && self->kind >= D_PAD0 && g_pad[self->kind - D_PAD0])
+        SDL_RumbleGamepad(g_pad[self->kind - D_PAD0], 0, 0, 0);
+    return DI_OK;
+}
 static HRESULT __stdcall dev_EnumCreatedEffectObjects(Dev *self, void *cb, void *ref, DWORD f) { (void)self; (void)cb; (void)ref; (void)f; return DI_OK; }
 static HRESULT __stdcall dev_Escape(Dev *self, void *e) { (void)self; (void)e; return DIERR_UNSUPPORTED; }
 static HRESULT __stdcall dev_Poll(Dev *self) { (void)self; in_update(); return DI_OK; }
