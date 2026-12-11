@@ -15,6 +15,7 @@
 #include "gfx/ddwrap.h"
 #include "gfx/ddgl.h"
 #include "input/dinput_sdl.h"
+void hud2d_install(void); /* gfx/hud2d.c */
 #include <stdio.h>
 #include <string.h>
 #include <wctype.h>
@@ -385,6 +386,12 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
         at[0] = 0xE9;
         *(DWORD *)(at + 1) = (DWORD)((UINT_PTR)gl_menu_present - (UINT_PTR)(at + 5));
         FlushInstructionCache(GetCurrentProcess(), at, 5);
+        {
+            char ini[MAX_PATH];
+            snprintf(ini, sizeof ini, "%sinvaluable.ini", g_dir);
+            if (GetPrivateProfileIntA("gfx", "keep_2d_aspect", 1, ini))
+                hud2d_install();
+        }
         choose_resolution();
         if (g_resW)
             log_printf("host: display resolution %dx%d ([gfx] resolution)", g_resW, g_resH);

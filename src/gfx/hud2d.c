@@ -1,0 +1,111 @@
+/* Invaluable - the HUD kept in proportion on wide screens (invaluable.exe, OpenGL renderer).
+ *
+ * The game lays its 2D out on a 640x480 grid scaled to the display: x x width/640, y x height/480,
+ * so on a wide display everything 2D is stretched sideways. During play the 2D is drawn by three
+ * functions that queue screen-space quads (0x458E70) into the polygon queue (triangles of 0x8C bytes
+ * at 0x559CE8, count at 0x5465C0):
+ *   0x462720 text (flag 0x10 in the 6th argument: the position is already in screen pixels,
+ *            e.g. score popups over the world; the letters are still scaled),
+ *   0x462BC0 filled rectangles, 0x4624D0 sprites/icons.
+ * Each is wrapped here: the triangles it adds have their x pulled in towards the middle of the
+ * screen by 4:3 / display aspect, so the 2D layout becomes a centred 4:3 area. For text placed in
+ * screen pixels only the letters are narrowed, about the text's own centre.
+ * Only while the frame render (0x4219A0) builds a frame with the 3D world; 2D-only screens are
+ * shown at 4:3 by the renderer instead (ddgl.c, keep_2d_aspect). */
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <string.h>
+#include "../hook/log.h"
+
+extern int g_inv_frame3d; /* game_m2.c */
+
+#define TRI_COUNT (*(volatile int *)0x5465C0)
+#define TRI_X(i, v) (*(float *)(0x559CE8 + (i) * 0x8C + (v) * 0x20))
+#define SCREEN_W (*(volatile float *)0x49B7B8)
+#define SCREEN_H (*(volatile float *)0x49B7BC)
+
+static void *make_trampoline(DWORD addr, int len)
+{
+    BYTE *t = (BYTE *)VirtualAlloc(NULL, 32, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    memcpy(t, (void *)addr, len);
+    t[len] = 0xE9;
+    *(DWORD *)(t + len + 1) = (DWORD)(addr + len) - (DWORD)(t + len + 5);
+    return t;
+}
+
+static void jump(DWORD from, void *to)
+{
+    BYTE *at = (BYTE *)from;
+    at[0] = 0xE9;
+    *(DWORD *)(at + 1) = (DWORD)to - (DWORD)(at + 5);
+    FlushInstructionCache(GetCurrentProcess(), at, 5);
+}
+
+/* x' = centre + (x - centre) x k for the triangles added since `from` */
+static void squeeze(int from, int about_own_centre)
+{
+    int n = TRI_COUNT, i, v;
+    float w = SCREEN_W, h = SCREEN_H, k, c;
+    if (n <= from || w <= 0 || h <= 0)
+        return;
+    k = (h * 4.0f / 3.0f) / w;
+    if (k >= 0.999f)
+        return; /* 4:3 or narrower: nothing to do */
+    c = w * 0.5f;
+    if (about_own_centre) {
+        float lo = 1e30f, hi = -1e30f;
+        for (i = from; i < n; i++)
+            for (v = 0; v < 3; v++) {
+                float x = TRI_X(i, v);
+                if (x < lo) lo = x;
+                if (x > hi) hi = x;
+            }
+        c = (lo + hi) * 0.5f;
+    }
+    for (i = from; i < n; i++)
+        for (v = 0; v < 3; v++)
+            TRI_X(i, v) = c + (TRI_X(i, v) - c) * k;
+}
+
+typedef void (__cdecl *TEXTFN)(float, float, void *, float, float, unsigned);
+typedef void (__cdecl *RECTFN)(float, float, float, float, unsigned);
+typedef void (__cdecl *SPRFN)(float, float, int, unsigned, float, unsigned char);
+static TEXTFN o_text;
+static RECTFN o_rect;
+static SPRFN o_spr;
+
+static void __cdecl w_text(float x, float y, void *s, float colour, float scale, unsigned flags)
+{
+    int from = TRI_COUNT;
+    o_text(x, y, s, colour, scale, flags);
+    if (g_inv_frame3d && TRI_COUNT >= from)
+        squeeze(from, (flags & 0x10) != 0);
+}
+
+static void __cdecl w_rect(float x, float y, float w, float h, unsigned c)
+{
+    int from = TRI_COUNT;
+    o_rect(x, y, w, h, c);
+    if (g_inv_frame3d && TRI_COUNT >= from)
+        squeeze(from, 0);
+}
+
+static void __cdecl w_spr(float x, float y, int n, unsigned c, float a, unsigned char b)
+{
+    int from = TRI_COUNT;
+    o_spr(x, y, n, c, a, b);
+    if (g_inv_frame3d && TRI_COUNT >= from)
+        squeeze(from, 0);
+}
+
+void hud2d_install(void)
+{
+    /* prologue lengths: whole instructions, no relative addresses */
+    o_text = (TEXTFN)make_trampoline(0x462720, 13);
+    o_rect = (RECTFN)make_trampoline(0x462BC0, 6);
+    o_spr = (SPRFN)make_trampoline(0x4624D0, 9);
+    jump(0x462720, (void *)w_text);
+    jump(0x462BC0, (void *)w_rect);
+    jump(0x4624D0, (void *)w_spr);
+    log_printf("gfx: HUD kept at 4:3 on wide screens ([gfx] keep_2d_aspect)");
+}

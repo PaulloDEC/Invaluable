@@ -703,6 +703,10 @@ void __cdecl hud_DrawPlayerLabel_dc(void)
 /* 0x4219A0 dbg_MemoryReport */
 /* [guess] "%d AT %f", "%d BYTES" */
 
+/* Invaluable: set while the frame render queues the frame's polygons (read by invaluable.exe's 2D
+   aspect correction, src/gfx/hud2d.c) */
+int g_inv_frame3d;
+
 void __cdecl dbg_MemoryReport_dc(int param_1)
 
 {
@@ -725,6 +729,7 @@ void __cdecl dbg_MemoryReport_dc(int param_1)
     DAT_004b0fa4 = 1;
   }
   SetCursor(DAT_012978fc);
+  g_inv_frame3d = 1;
   DAT_0125ca44 = 0;
   FUN_00432010();
   if (DAT_00532170 == 0) {
@@ -856,6 +861,7 @@ LAB_00421caf:
   if ((DAT_0053211c == 0) && (DAT_00532088 == 0)) {
     dbg_DrawStatusOverlay();
   }
+  g_inv_frame3d = 0;
   DAT_01d1625c = FUN_00459050();
   FUN_00462050();
   return;
