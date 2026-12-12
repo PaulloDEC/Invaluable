@@ -18,6 +18,7 @@ void in_shutdown(void);
 void in_after_movie(void);
 void in_set_fullscreen(int full);       /* the options menu */
 int in_is_fullscreen(void);
+void in_set_window_size(int w, int h);
 void in_set_modern(int on);
 int in_get_modern(void);
 void in_set_autofire(int on);

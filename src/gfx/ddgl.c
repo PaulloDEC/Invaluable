@@ -131,7 +131,9 @@ typedef BOOL (WINAPI *PFN_wglSwapIntervalEXT)(int);
 
 /* ---- settings ([gfx] in invaluable.ini) --------------------------------------------------- */
 
-static int g_scale = 1;        /* canvas = display mode x scale */
+static int g_renderScale = 100; /* [gfx] render_scale: the 3D is drawn at the picture's size in the
+                                   window x this percent (the game's own screen size is separate) */
+static int g_direct;            /* 1: this frame's picture is the menu screen, drawn straight to the window */
 static int g_msaa = 0;         /* 0, 2, 4, 8 */
 static int g_filter = 0;       /* 0 as the game asks, 1 nearest, 2 linear (trilinear), 3 anisotropic */
 static int g_aniso = 16;
@@ -373,13 +375,15 @@ static const char *k_fs2 =
     "out vec4 oColor;\n"
     "void main() {\n"
     "    if (uLayer == 0) { vec4 c = texture(uTex, vUV); oColor = vec4(pow(c.rgb, vec3(uGamma)), c.a); return; }\n"
-    "    if (uLayer == 2) {\n"
+    "    if (uLayer == 2 || uLayer == 3) {\n"
     "        vec2 uv = vec2(vUV.x, 1.0 - vUV.y);\n"
     "        if (uSharp.x > 0.0) {\n"
     "            vec2 t = uv * uTexSize, c = fract(t) - 0.5, r = 0.5 - 0.5 / uSharp;\n"
     "            uv = (floor(t) + 0.5 + (c - clamp(c, -r, r)) * uSharp) / uTexSize;\n"
     "        }\n"
-    "        oColor = texture(uTex, uv); return;\n"
+    "        oColor = texture(uTex, uv);\n"
+    "        if (uLayer == 3) oColor.rgb = pow(oColor.rgb, vec3(uGamma));\n"
+    "        return;\n"
     "    }\n"
     "    uint p = texture(uLayerTex, vec2(vUV.x, 1.0 - vUV.y)).r;\n"
     "    if (uMarker >= 0 && int(p) == uMarker) discard;\n"
@@ -414,10 +418,41 @@ static GLuint compile(const char *vs, const char *fs)
     return p;
 }
 
+/* The canvas (what the game draws into) is the size of the picture in the window x render scale:
+ * the picture has the game's screen shape, fitted into the window (or the whole window with
+ * [gfx] stretch=1). The game draws in its own screen coordinates, which the renderer maps onto the
+ * canvas whatever its size, so the canvas can follow the window while the game runs. */
+static HWND g_hwnd;
+static void canvas_size(int *w, int *h)
+{
+    RECT rc;
+    int ww = 0, wh = 0;
+    double aspect = g_modeH > 0 ? (double)g_modeW / g_modeH : 4.0 / 3.0;
+    if (g_hwnd && GetClientRect(g_hwnd, &rc)) {
+        ww = rc.right - rc.left;
+        wh = rc.bottom - rc.top;
+    }
+    if (ww < 64 || wh < 64) { /* no window yet (or minimised): the game's size */
+        ww = g_modeW;
+        wh = g_modeH;
+    }
+    if (!g_stretch) {
+        if ((double)ww / wh > aspect)
+            ww = (int)(wh * aspect + 0.5);
+        else
+            wh = (int)(ww / aspect + 0.5);
+    }
+    *w = (int)((double)ww * g_renderScale / 100.0 + 0.5);
+    *h = (int)((double)wh * g_renderScale / 100.0 + 0.5);
+    if (*w < 160) *w = 160;
+    if (*h < 120) *h = 120;
+    if (*w > 16384) *w = 16384;
+    if (*h > 16384) *h = 16384;
+}
+
 static void make_canvas(void)
 {
-    g_canvasW = g_modeW * g_scale;
-    g_canvasH = g_modeH * g_scale;
+    canvas_size(&g_canvasW, &g_canvasH);
     if (!g_canvasFbo) {
         glGenFramebuffers(1, &g_canvasFbo);
         glGenTextures(1, &g_canvasTex);
@@ -458,8 +493,8 @@ static void make_canvas(void)
     glViewport(0, 0, g_canvasW, g_canvasH);
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    log_printf("gl: canvas %dx%d (mode %dx%d x %d), anti-aliasing %dx", g_canvasW, g_canvasH, g_modeW,
-               g_modeH, g_scale, g_msaa);
+    log_printf("gl: canvas %dx%d (game screen %dx%d, render scale %d%%), anti-aliasing %dx", g_canvasW, g_canvasH,
+               g_modeW, g_modeH, g_renderScale, g_msaa);
 }
 
 static void gl_start(void)
@@ -542,6 +577,7 @@ static void layer_fill_marker(void)
 
 static void bind_canvas(void)
 {
+    g_direct = 0; /* something else is drawn into this frame: show the canvas */
     glBindFramebuffer(GL_FRAMEBUFFER, g_msaa > 1 ? g_msFbo : g_canvasFbo);
     glViewport(0, 0, g_canvasW, g_canvasH);
 }
@@ -574,10 +610,11 @@ static void movie_seen(const char *where);
  * back buffer through per-column tables (0x424D90: 0x1D0C740, 0x1C70B80) that only have room for
  * screens up to about 2,500 pixels wide, so wider ones crashed. Here it becomes a texture stretched
  * over the whole picture by the graphics card, as the original stretched it. */
+static GLuint g_menuTex;
 void __cdecl gl_menu_present(void)
 {
     static DWORD rgba[640 * 480];
-    static GLuint tex;
+    GLuint tex;
     const WORD *src = *(const WORD *const *)0x536A80;
     const WORD *conv = (const WORD *)0x1EE5CC0; /* game format -> the display's RGB565 */
     int i;
@@ -615,8 +652,9 @@ void __cdecl gl_menu_present(void)
         rgba[i] = ((DWORD)((p >> 11) * 255 / 31)) | ((DWORD)(((p >> 5) & 63) * 255 / 63) << 8) |
                   ((DWORD)((p & 31) * 255 / 31) << 16) | 0xFF000000u;
     }
-    if (!tex)
-        glGenTextures(1, &tex);
+    if (!g_menuTex)
+        glGenTextures(1, &g_menuTex);
+    tex = g_menuTex;
     bind_canvas();
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_BLEND);
@@ -634,6 +672,9 @@ void __cdecl gl_menu_present(void)
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glDepthMask(GL_TRUE);
     glEnable(GL_DEPTH_TEST);
+    /* Also drawn straight to the window when the frame is shown (present), at the window's own
+       resolution, unless something else is drawn into the canvas first (bind_canvas clears it). */
+    g_direct = 1;
 }
 
 /* Draws the pixels of the layer that the game changed into the canvas. */
@@ -813,14 +854,17 @@ static int movie_frame(void)
     glDisable(GL_SCISSOR_TEST);
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
-    glViewport((int)(rx * g_scale + 0.5f), (int)((g_modeH - ry - rh) * g_scale + 0.5f),
-               (int)(rw * g_scale + 0.5f), (int)(rh * g_scale + 0.5f));
+    {
+        float sx = (float)g_canvasW / g_modeW, sy = (float)g_canvasH / g_modeH;
+        glViewport((int)(rx * sx + 0.5f), (int)((g_modeH - ry - rh) * sy + 0.5f), (int)(rw * sx + 0.5f),
+                   (int)(rh * sy + 0.5f));
+    }
     glUseProgram(g_prog2d);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, tex);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, g_mvW, g_mvH, 0, GL_RGBA, GL_UNSIGNED_BYTE, g_mvOut);
-    set_2d_scaling(g_mvW, g_mvH, rw * g_scale, rh * g_scale);
+    set_2d_scaling(g_mvW, g_mvH, rw * (float)g_canvasW / g_modeW, rh * (float)g_canvasH / g_modeH);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glUniform1i(u2_layer, 2);
@@ -912,9 +956,16 @@ static void present(int screen2d)
     glDisable(GL_BLEND);
     glUseProgram(g_prog2d);
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, g_canvasTex);
-    glUniform1i(u2_layer, 0);
     glUniform1f(u2_gamma, g_brightness > 0 ? 100.0f / (float)g_brightness : 1.0f); /* brightness as gamma */
+    if (g_direct && g_menuTex) {
+        /* the menu screen at the window's resolution (sharp at any render scale) */
+        glBindTexture(GL_TEXTURE_2D, g_menuTex);
+        set_2d_scaling(640, 480, (float)vw, (float)vh);
+        glUniform1i(u2_layer, 3);
+    } else {
+        glBindTexture(GL_TEXTURE_2D, g_canvasTex);
+        glUniform1i(u2_layer, 0);
+    }
     glBindVertexArray(g_vao);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     if (g_cross) {
@@ -954,6 +1005,16 @@ static void present(int screen2d)
         }
     }
     SwapBuffers(g_hdc);
+    g_direct = 0;
+    {
+        /* the window changed size (or the render scale changed): a new canvas for the next frame */
+        int cw, ch;
+        canvas_size(&cw, &ch);
+        if (cw != g_canvasW || ch != g_canvasH) {
+            make_canvas();
+            bind_canvas();
+        }
+    }
     if (g_fpslimit > 0 && !g_extraFrame) {
         /* the game's own frames only (menus and videos count frames); in-between frames are paced
            by vsync */
@@ -1362,7 +1423,7 @@ HRESULT __stdcall G_DirectDraw4_SetCooperativeLevel(void *self, DWORD hwnd, DWOR
 HRESULT __stdcall G_DirectDraw_SetDisplayMode(void *self, DWORD w, DWORD h, DWORD bpp)
 {
     (void)self;
-    log_printf("gl: SetDisplayMode(%lu, %lu, %lu): the canvas is %lux%lu x %d", w, h, bpp, w, h, g_scale);
+    log_printf("gl: SetDisplayMode(%lu, %lu, %lu)", w, h, bpp);
     g_modeW = (int)w;
     g_modeH = (int)h;
     if (g_glok)
@@ -1989,7 +2050,8 @@ HRESULT __stdcall G_Viewport3_Clear2(void *self, DWORD count, DWORD rects, DWORD
         /* D3DRECT x1 y1 x2 y2, in mode pixels; the canvas is upside down and scaled */
         const LONG *r = (const LONG *)rects;
         glEnable(GL_SCISSOR_TEST);
-        glScissor(r[0] * g_scale, (g_modeH - r[3]) * g_scale, (r[2] - r[0]) * g_scale, (r[3] - r[1]) * g_scale);
+        double sx = (double)g_canvasW / g_modeW, sy = (double)g_canvasH / g_modeH;
+        glScissor((int)(r[0] * sx), (int)((g_modeH - r[3]) * sy), (int)((r[2] - r[0]) * sx + 0.5), (int)((r[3] - r[1]) * sy + 0.5));
     }
     if (flags & 1) {
         glClearColor(((colour >> 16) & 255) / 255.0f, ((colour >> 8) & 255) / 255.0f, (colour & 255) / 255.0f, 1.0f);
@@ -2250,9 +2312,14 @@ void gl_init(const char *game_dir)
     char ini[MAX_PATH];
     snprintf(ini, sizeof ini, "%sinvaluable.ini", game_dir);
     snprintf(g_gameDir, sizeof g_gameDir, "%s", game_dir);
-    g_scale = (int)GetPrivateProfileIntA("gfx", "scale", 1, ini);
-    if (g_scale < 1) g_scale = 1;
-    if (g_scale > 8) g_scale = 8;
+    {
+        /* [gfx] render_scale (percent); the older [gfx] scale (supersampling, 2 = twice the size) when
+           render_scale isn't set */
+        int sc = (int)GetPrivateProfileIntA("gfx", "scale", 1, ini);
+        g_renderScale = (int)GetPrivateProfileIntA("gfx", "render_scale", sc > 1 ? sc * 100 : 100, ini);
+        if (g_renderScale < 25) g_renderScale = 25;
+        if (g_renderScale > 400) g_renderScale = 400;
+    }
     g_msaa = (int)GetPrivateProfileIntA("gfx", "msaa", 0, ini);
     g_filter = (int)GetPrivateProfileIntA("gfx", "filter", 0, ini);
     g_aniso = (int)GetPrivateProfileIntA("gfx", "anisotropy", 16, ini);
@@ -2267,7 +2334,7 @@ void gl_init(const char *game_dir)
     g_brightness = (int)GetPrivateProfileIntA("gfx", "brightness", 100, ini);
     if (g_brightness < 50) g_brightness = 50;
     if (g_brightness > 200) g_brightness = 200;
-    log_printf("gl: OpenGL renderer: scale %d, msaa %d, filter %d, vsync %d, fps limit %d", g_scale, g_msaa,
+    log_printf("gl: OpenGL renderer: render scale %d%%, msaa %d, filter %d, vsync %d, fps limit %d", g_renderScale, g_msaa,
                g_filter, g_vsync, g_fpslimit);
 }
 
@@ -2313,6 +2380,15 @@ int gl_set_option(const char *name, int v)
     if (!strcmp(name, "movie_scanlines")) { g_movieScan = v; return 1; }
     if (!strcmp(name, "brightness")) { g_brightness = v; return 1; }
     if (!strcmp(name, "fps_limit")) { g_fpslimit = v; return 1; }
+    if (!strcmp(name, "render_scale") || !strcmp(name, "msaa")) {
+        /* a new canvas (and multisample buffers) at the next frame shown */
+        if (name[0] == 'r') g_renderScale = v; else g_msaa = v;
+        if (g_glok) {
+            make_canvas();
+            bind_canvas();
+        }
+        return 1;
+    }
     if (!strcmp(name, "vsync")) {
         typedef BOOL (WINAPI *SI)(int);
         SI si = (SI)(void *)wglGetProcAddress("wglSwapIntervalEXT");

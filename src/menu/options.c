@@ -72,39 +72,54 @@ static const int v_window[] = { 0, 1 };
 static const char *const n_window[] = { "FULLSCREEN", "WINDOWED" };
 static const int v_fps[] = { 0, 30, 60, 120, 144, 165, 240 };
 static const char *const n_fps[] = { "OFF", "30", "60", "120", "144", "165", "240" };
-static const int v_aa[] = { 0, 2, 4, 8, 100 };     /* 100: supersampling (scale 2, no msaa) */
-static const char *const n_aa[] = { "OFF", "2X", "4X", "8X", "SUPERSAMPLING" };
+static const int v_aa[] = { 0, 2, 4, 8 };
+static const char *const n_aa[] = { "OFF", "2X", "4X", "8X" };
 static const int v_filter[] = { 0, 2, 3, 1 };
 static const char *const n_filter[] = { "AS THE GAME ASKS", "SMOOTH", "ANISOTROPIC", "SHARP PIXELS" };
 static const int v_persp[] = { 0, 1 };             /* 0 original, 1 screen */
 static const char *const n_persp[] = { "ORIGINAL", "WIDE" };
 static const int v_aspect[] = { 1, 0 };
 static const char *const n_aspect[] = { "4 BY 3", "STRETCHED" };
+static const int v_ratio[] = { 0, 403, 1609, 1610, 2109 };  /* w * 100 + h */
+static const char *const n_ratio[] = { "AUTO", "4 BY 3", "16 BY 9", "16 BY 10", "21 BY 9" };
+static const int v_rscale[] = { 50, 75, 100, 125, 150, 200 };
+static const char *const n_rscale[] = { "50 PERCENT", "75 PERCENT", "100 PERCENT", "125 PERCENT", "150 PERCENT",
+                                        "200 PERCENT" };
 static int v_bright[31];
 static char n_brightbuf[31][8];
 static const char *n_bright[31];
-static int v_res[24];
-static char n_resbuf[24][16];
-static const char *n_res[24];
+static int v_wsize[24];
+static char n_wsizebuf[24][16];
+static const char *n_wsize[24];
 
-enum { O_SCALING, O_RES, O_WINDOW, O_VSYNC, O_FPS, O_SMOOTH, O_AA, O_FILTER, O_PERSP, O_ASPECT, O_BRIGHT,
-       O_SCAN, O_INTRO, O_COUNT };
+enum { O_WINDOW, O_WSIZE, O_RATIO, O_RSCALE, O_VSYNC, O_FPS, O_SMOOTH, O_AA, O_PERSP, O_ASPECT, O_BRIGHT,
+       O_SCALING, O_FILTER, O_SCAN, O_INTRO, O_COUNT };
 
 static Opt g_opt[O_COUNT] = {
-    { "MENU SCALING", "gfx", "smooth_2d", 3, v_scaling, n_scaling, 1, 2, 0 },
-    { "RESOLUTION", "gfx", "resolution", 0, v_res, n_res, 0, 0, 0 },
     { "DISPLAY", "window", "windowed", 2, v_window, n_window, 1, 0, 0 },
+    { "WINDOW SIZE", "window", "width", 0, v_wsize, n_wsize, 1, 0, 0 },
+    { "ASPECT RATIO", "gfx", "aspect", 5, v_ratio, n_ratio, 0, 0, 0 },
+    { "RENDER SCALE", "gfx", "render_scale", 6, v_rscale, n_rscale, 1, 100, 0 },
     { "VSYNC", "gfx", "vsync", 2, v_onoff, n_onoff, 1, 1, 0 },
     { "FRAME RATE LIMIT", "gfx", "max_fps", 7, v_fps, n_fps, 1, 0, 0 },
     { "MOTION SMOOTHING", "gfx", "interpolate", 2, v_onoff, n_onoff, 1, 1, 0 },
-    { "ANTI ALIASING", "gfx", "msaa", 5, v_aa, n_aa, 0, 0, 0 },
-    { "TEXTURES", "gfx", "filter", 4, v_filter, n_filter, 1, 0, 0 },
+    { "ANTI ALIASING", "gfx", "msaa", 4, v_aa, n_aa, 1, 0, 0 },
     { "PERSPECTIVE", "gfx", "perspective", 2, v_persp, n_persp, 0, 0, 0 },
     { "MENUS AND HUD", "gfx", "keep_2d_aspect", 2, v_aspect, n_aspect, 1, 1, 0 },
     { "BRIGHTNESS", "gfx", "brightness", 31, v_bright, n_bright, 1, 100, 0 },
+    { "MENU SCALING", "gfx", "smooth_2d", 3, v_scaling, n_scaling, 1, 2, 0 },
+    { "TEXTURES", "gfx", "filter", 4, v_filter, n_filter, 1, 0, 0 },
     { "MOVIE SCANLINES", "gfx", "movie_scanlines", 2, v_onoff, n_onoff, 1, 0, 0 },
     { "INTRO MOVIES", "gfx", "intro_movies", 2, v_onoff, n_onoff, 1, 1, 0 },
 };
+
+/* the Display Options page; Textures, Movie Scanlines and Intro Movies are on Graphics Options */
+static const int g_displayList[] = { O_WINDOW, O_WSIZE, O_RATIO, O_RSCALE, O_VSYNC, O_FPS, O_SMOOTH, O_AA,
+                                     O_PERSP, O_ASPECT, O_BRIGHT, O_SCALING };
+#define D_COUNT ((int)(sizeof g_displayList / sizeof g_displayList[0]))
+
+static int g_startRatio, g_startPersp;   /* as the game started (restart-only settings) */
+static int g_declinedRatio = -1, g_declinedPersp = -1;
 
 static int index_of(const Opt *o, int v)
 {
@@ -115,14 +130,13 @@ static int index_of(const Opt *o, int v)
     return -1;
 }
 
-/* Resolutions: auto (the screen or the window), then common sizes up to the screen's. The ini
- * holds "auto", "registry" or "WxH"; here they are numbered: 0 auto, W * 10000 + H otherwise. */
-static void build_resolutions(void)
+/* Window sizes up to the screen's: wide and 4:3 ones. Numbered W * 10000 + H. */
+static void build_window_sizes(void)
 {
-    static const int sizes[][2] = { { 1024, 768 }, { 1280, 720 }, { 1280, 960 }, { 1366, 768 }, { 1600, 900 },
-                                    { 1600, 1200 }, { 1920, 1080 }, { 1920, 1200 }, { 2560, 1080 },
-                                    { 2560, 1440 }, { 2560, 1600 }, { 3440, 1440 }, { 3840, 1600 },
-                                    { 3840, 2160 }, { 5120, 1440 }, { 5120, 2160 } };
+    static const int sizes[][2] = { { 800, 600 }, { 1024, 768 }, { 1280, 720 }, { 1280, 960 }, { 1366, 768 },
+                                    { 1600, 900 }, { 1600, 1200 }, { 1920, 1080 }, { 1920, 1440 },
+                                    { 2560, 1080 }, { 2560, 1440 }, { 2880, 2160 }, { 3440, 1440 },
+                                    { 3840, 2160 } };
     int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN), n = 0;
     DEVMODEA dm;
     size_t i;
@@ -132,35 +146,29 @@ static void build_resolutions(void)
         sw = (int)dm.dmPelsWidth;
         sh = (int)dm.dmPelsHeight;
     }
-    v_res[n] = 0;
-    n_res[n++] = "AUTO";
     for (i = 0; i < sizeof sizes / sizeof sizes[0] && n < 23; i++) {
         if (sizes[i][0] > sw || sizes[i][1] > sh)
             continue;
-        v_res[n] = sizes[i][0] * 10000 + sizes[i][1];
-        snprintf(n_resbuf[n], sizeof n_resbuf[n], "%dX%d", sizes[i][0], sizes[i][1]);
-        n_res[n] = n_resbuf[n];
+        v_wsize[n] = sizes[i][0] * 10000 + sizes[i][1];
+        snprintf(n_wsizebuf[n], sizeof n_wsizebuf[n], "%dX%d", sizes[i][0], sizes[i][1]);
+        n_wsize[n] = n_wsizebuf[n];
         n++;
     }
-    g_opt[O_RES].nvals = n;
+    g_opt[O_WSIZE].nvals = n;
 }
 
-static int read_res(void)
+static int read_wsize(void)
 {
-    char v[32];
-    int w, h, k;
-    GetPrivateProfileStringA("gfx", "resolution", "auto", v, sizeof v, g_ini);
-    if (sscanf(v, "%dx%d", &w, &h) == 2 || sscanf(v, "%dX%d", &w, &h) == 2) {
-        k = index_of(&g_opt[O_RES], w * 10000 + h);
-        if (k < 0 && g_opt[O_RES].nvals < 23) { /* a size not in the list: add it */
-            k = g_opt[O_RES].nvals++;
-            v_res[k] = w * 10000 + h;
-            snprintf(n_resbuf[k], sizeof n_resbuf[k], "%dX%d", w, h);
-            n_res[k] = n_resbuf[k];
-        }
-        return k < 0 ? 0 : k;
+    int w = (int)GetPrivateProfileIntA("window", "width", 1280, g_ini);
+    int h = (int)GetPrivateProfileIntA("window", "height", 720, g_ini);
+    int k = index_of(&g_opt[O_WSIZE], w * 10000 + h);
+    if (k < 0 && g_opt[O_WSIZE].nvals < 23) { /* a size not in the list: add it */
+        k = g_opt[O_WSIZE].nvals++;
+        v_wsize[k] = w * 10000 + h;
+        snprintf(n_wsizebuf[k], sizeof n_wsizebuf[k], "%dX%d", w, h);
+        n_wsize[k] = n_wsizebuf[k];
     }
-    return 0;
+    return k < 0 ? 0 : k;
 }
 
 static void load_settings(void)
@@ -172,34 +180,42 @@ static void load_settings(void)
         snprintf(n_brightbuf[i], sizeof n_brightbuf[i], "%d", v_bright[i]);
         n_bright[i] = n_brightbuf[i];
     }
-    build_resolutions();
+    build_window_sizes();
     for (i = 0; i < O_COUNT; i++) {
         Opt *o = &g_opt[i];
-        if (i == O_RES) {
-            o->cur = read_res();
+        switch (i) {
+        case O_WSIZE:
+            o->cur = read_wsize();
             continue;
-        }
-        if (i == O_PERSP) {
+        case O_PERSP:
             GetPrivateProfileStringA("gfx", "perspective", "original", s, sizeof s, g_ini);
             o->cur = _stricmp(s, "screen") == 0 ? 1 : 0;
             continue;
+        case O_RATIO: {
+            int a = 0, b = 0;
+            GetPrivateProfileStringA("gfx", "aspect", "auto", s, sizeof s, g_ini);
+            o->cur = sscanf(s, "%d:%d", &a, &b) == 2 ? index_of(o, a * 100 + b) : 0;
+            if (o->cur < 0)
+                o->cur = 0;
+            continue;
         }
-        if (i == O_AA) {
-            v = (int)GetPrivateProfileIntA("gfx", "scale", 1, g_ini) >= 2 ? 100
-                : (int)GetPrivateProfileIntA("gfx", "msaa", 0, g_ini);
-            o->cur = index_of(o, v);
-        } else if (i == O_WINDOW) {
+        case O_WINDOW:
             o->cur = in_is_fullscreen() ? 0 : 1;
             continue;
-        } else {
+        case O_RSCALE:
+            v = (int)GetPrivateProfileIntA("gfx", "scale", 1, g_ini);
+            v = (int)GetPrivateProfileIntA("gfx", "render_scale", v > 1 ? v * 100 : 100, g_ini);
+            break;
+        default:
             v = (int)GetPrivateProfileIntA(o->section, o->key, o->def, g_ini);
-            o->cur = index_of(o, v);
-            if (o->cur < 0 && i == O_FPS) { /* a cap not in the list: the nearest above */
-                int k;
-                for (k = 1; k < o->nvals && o->vals[k] < v; k++)
-                    ;
-                o->cur = k < o->nvals ? k : o->nvals - 1;
-            }
+            break;
+        }
+        o->cur = index_of(o, v);
+        if (o->cur < 0 && (i == O_FPS || i == O_RSCALE)) { /* not in the list: the nearest above */
+            int k;
+            for (k = 0; k < o->nvals - 1 && o->vals[k] < v; k++)
+                ;
+            o->cur = k;
         }
         if (o->cur < 0)
             o->cur = index_of(o, o->def) < 0 ? 0 : index_of(o, o->def);
@@ -220,19 +236,29 @@ static void apply(int i)
     int v = o->vals[o->cur];
     char s[32];
     switch (i) {
-    case O_RES:
+    case O_WSIZE:
+        write_int("window", "width", v / 10000);
+        write_int("window", "height", v % 10000);
+        in_set_window_size(v / 10000, v % 10000);
+        break;
+    case O_RATIO:
         if (v == 0)
             strcpy(s, "auto");
         else
-            snprintf(s, sizeof s, "%dx%d", v / 10000, v % 10000);
-        WritePrivateProfileStringA("gfx", "resolution", s, g_ini);
+            snprintf(s, sizeof s, "%d:%d", v / 100, v % 100);
+        WritePrivateProfileStringA("gfx", "aspect", s, g_ini);
         break;
     case O_PERSP:
         WritePrivateProfileStringA("gfx", "perspective", v ? "screen" : "original", g_ini);
         break;
+    case O_RSCALE:
+        write_int("gfx", "render_scale", v);
+        write_int("gfx", "scale", 1); /* the older setting: replaced by render_scale */
+        gl_set_option("render_scale", v);
+        break;
     case O_AA:
-        write_int("gfx", "msaa", v == 100 ? 0 : v);
-        write_int("gfx", "scale", v == 100 ? 2 : 1);
+        write_int("gfx", "msaa", v);
+        gl_set_option("msaa", v);
         break;
     case O_WINDOW:
         write_int("window", "windowed", v);
@@ -261,6 +287,20 @@ static void apply(int i)
         gl_set_option(o->key, v);
         break;
     }
+}
+
+/* left/right (or select) on a setting */
+static void step(int i, unsigned p)
+{
+    Opt *o = &g_opt[i];
+    int slider = i == O_BRIGHT;
+    if (o->nvals <= 0)
+        return;
+    if (p & P_RIGHT)
+        o->cur = o->cur + 1 < o->nvals ? o->cur + 1 : (slider ? o->cur : 0);
+    else
+        o->cur = o->cur > 0 ? o->cur - 1 : (slider ? 0 : o->nvals - 1);
+    apply(i);
 }
 
 /* [gfx] intro_movies=0: the Rage logo and intro movies at start-up are skipped (host.c). */
@@ -333,64 +373,125 @@ static void __cdecl top_input(void)
 
 /* ---- Display Options ------------------------------------------------------------------------ */
 
-#define D_BACK (O_COUNT + 1)
+static void move(unsigned p, int count, const int *grey);
+#define D_BACK (D_COUNT + 1)
+
+static int greyed(int i)
+{
+    return i == O_WSIZE && g_opt[O_WINDOW].vals[g_opt[O_WINDOW].cur] == 0; /* window size: windowed only */
+}
 
 static void __cdecl display_draw(void)
 {
     char line[96];
-    int i;
+    int k;
     ALIGN = 3;
     txt_DrawString("DISPLAY OPTIONS", 200, 0x78, COL_TITLE);
-    for (i = 0; i < O_COUNT; i++) {
-        const Opt *o = &g_opt[i];
+    for (k = 0; k < D_COUNT; k++) {
+        const Opt *o = &g_opt[g_displayList[k]];
         snprintf(line, sizeof line, "%s  %s", o->label, o->nvals ? o->names[o->cur] : "");
         ALIGN = 0;
         TXTFLAG = 1;
-        txt_DrawString(line, 200, (short)(0xA0 + i * 0x14), SEL == i + 1 ? COL_SEL : COL_NORM);
+        txt_DrawString(line, 200, (short)(0xA0 + k * 0x14),
+                       greyed(g_displayList[k]) ? COL_GREY : SEL == k + 1 ? COL_SEL : COL_NORM);
     }
     ALIGN = 0;
-    txt_DrawString(str_Get(0xB9), 200, (short)(0xA0 + O_COUNT * 0x14), SEL == D_BACK ? COL_SEL : COL_NORM);
-    if (SEL >= 1 && SEL <= O_COUNT && !g_opt[SEL - 1].live) {
+    txt_DrawString(str_Get(0xB9), 200, (short)(0xA0 + D_COUNT * 0x14), SEL == D_BACK ? COL_SEL : COL_NORM);
+    if (SEL >= 1 && SEL <= D_COUNT && !g_opt[g_displayList[SEL - 1]].live) {
         ALIGN = 0; /* the small font, short: it must not wrap */
-        txt_DrawString("APPLIES AFTER A RESTART", 200, (short)(0xA0 + (O_COUNT + 1) * 0x14 + 8), COL_TITLE);
+        txt_DrawString("APPLIES AFTER A RESTART", 200, (short)(0xA0 + (D_COUNT + 1) * 0x14 + 8), COL_TITLE);
+    }
+}
+
+/* Leaving Display Options: a restart-only setting changed (and not already put off at this value)? */
+static int restart_wanted(void)
+{
+    int r = g_opt[O_RATIO].cur, p = g_opt[O_PERSP].cur;
+    if (r == g_startRatio && p == g_startPersp)
+        return 0;
+    return !(r == g_declinedRatio && p == g_declinedPersp);
+}
+
+static void leave_display(void)
+{
+    if (restart_wanted()) {
+        g_sub = 2;
+        SEL = 1;
+    } else {
+        g_sub = 0;
+        SEL = 2;
     }
 }
 
 static void __cdecl display_input(void)
 {
     unsigned p = PRESS;
+    int grey[D_COUNT + 2] = { 0 }, k;
+    for (k = 0; k < D_COUNT; k++)
+        grey[k + 1] = greyed(g_displayList[k]);
     REPEAT1 = 200;
     REPEAT2 = 500;
     if (SEL < 1 || SEL > D_BACK)
         SEL = 1;
-    if (SEL == O_BRIGHT + 1) { /* a slider: quick repeat, as the original sliders */
+    if (SEL <= D_COUNT && g_displayList[SEL - 1] == O_BRIGHT) { /* a slider: quick repeat */
         REPEAT1 = 60;
         REPEAT2 = 60;
     }
-    if (p & P_UP)
-        SEL = SEL == 1 ? D_BACK : SEL - 1;
-    if (p & P_DOWN)
-        SEL = SEL == D_BACK ? 1 : SEL + 1;
+    move(p, D_BACK, grey);
     if (SEL == D_BACK) {
-        if (p & P_RIGHT) {
-            g_sub = 0;
-            SEL = 2;
-        }
-    } else if (p & (P_RIGHT | P_LEFT)) {
-        Opt *o = &g_opt[SEL - 1];
-        if (o->nvals > 0) {
-            int slider = SEL == O_BRIGHT + 1;
-            if (p & P_RIGHT)
-                o->cur = o->cur + 1 < o->nvals ? o->cur + 1 : (slider ? o->cur : 0);
-            else
-                o->cur = o->cur > 0 ? o->cur - 1 : (slider ? 0 : o->nvals - 1);
-            apply(SEL - 1);
-        }
+        if (p & P_RIGHT)
+            leave_display();
+    } else if ((p & (P_RIGHT | P_LEFT)) && !grey[SEL]) {
+        step(g_displayList[SEL - 1], p);
     }
     if (p & P_ESC) {
+        PRESS = p & ~P_ESC;
+        leave_display();
+    }
+}
+
+/* ---- the restart prompt ------------------------------------------------------------------- */
+
+static int g_inGame; /* the options were opened from the in-game menu */
+void menu_set_in_game(int on) { g_inGame = on; }
+
+static void __cdecl prompt_draw(void)
+{
+    ALIGN = 3;
+    txt_DrawString("RESTART NEEDED", 200, 0xA0, COL_TITLE);
+    ALIGN = 0;
+    TXTFLAG = 1;
+    txt_DrawString("SOME CHANGES APPLY AFTER A RESTART", 200, 0xC8, COL_NORM);
+    if (g_inGame) {
+        ALIGN = 0;
+        txt_DrawString("THE CURRENT GAME WILL END", 200, 0xDC, COL_NORM);
+    }
+    ALIGN = 3;
+    txt_DrawString("RESTART NOW", 200, 0x118, SEL == 1 ? COL_SEL : COL_NORM);
+    ALIGN = 3;
+    txt_DrawString("LATER", 200, 0x140, SEL == 2 ? COL_SEL : COL_NORM);
+}
+
+static void __cdecl prompt_input(void)
+{
+    unsigned p = PRESS;
+    move(p, 2, NULL);
+    if (p & P_RIGHT) {
+        if (SEL == 1) {
+            host_restart(); /* doesn't return */
+            return;
+        }
+        g_declinedRatio = g_opt[O_RATIO].cur;
+        g_declinedPersp = g_opt[O_PERSP].cur;
         g_sub = 0;
         SEL = 2;
+    }
+    if (p & P_ESC) {
         PRESS = p & ~P_ESC;
+        g_declinedRatio = g_opt[O_RATIO].cur;
+        g_declinedPersp = g_opt[O_PERSP].cur;
+        g_sub = 0;
+        SEL = 2;
     }
 }
 
@@ -451,13 +552,23 @@ static void __cdecl gfx_draw(void)
     entry(5, str_Get(VIDTEX ? 0x232 : 0x233), 0, 0xF0);
     entry(6, str_Get(BUMP && BUMP_OK() ? 0x234 : 0x235), !BUMP_OK(), 0x104);
     entry(7, str_Get(0x236 + (DETAIL >= 0 && DETAIL <= 2 ? DETAIL : 1)), 0, 0x118);
-    entry(8, str_Get(0x239), 0, 0x140); /* BACK */
+    {
+        static const int more[3] = { O_FILTER, O_SCAN, O_INTRO };
+        char line[96];
+        int k;
+        for (k = 0; k < 3; k++) {
+            const Opt *o = &g_opt[more[k]];
+            snprintf(line, sizeof line, "%s  %s", o->label, o->names[o->cur]);
+            entry(8 + k, line, 0, (short)(0x12C + k * 0x14));
+        }
+    }
+    entry(11, str_Get(0x239), 0, 0x168); /* BACK */
 }
 
 static void __cdecl gfx_input(void)
 {
     unsigned p = PRESS;
-    int grey[9] = { 0 };
+    int grey[12] = { 0 };
     grey[1] = CENSORED != 0;
     grey[6] = !BUMP_OK();
     REPEAT1 = 200;
@@ -466,7 +577,7 @@ static void __cdecl gfx_input(void)
         BUMP = 0;
     if (CENSORED)
         GORE = 0;
-    move(p, 8, grey);
+    move(p, 11, grey);
     if (p & (P_RIGHT | P_LEFT)) {
         switch (SEL) {
         case 1: if (!CENSORED) toggle(&GORE); break;
@@ -478,7 +589,10 @@ static void __cdecl gfx_input(void)
         case 7:
             DETAIL = (p & P_RIGHT) ? (DETAIL + 1) % 3 : (DETAIL + 2) % 3;
             break;
-        case 8:
+        case 8: step(O_FILTER, p); break;
+        case 9: step(O_SCAN, p); break;
+        case 10: step(O_INTRO, p); break;
+        case 11:
             if (p & P_RIGHT) { PAGE = 0; SEL = 1; }
             break;
         }
@@ -700,9 +814,19 @@ static void __cdecl setup_input(void)
 
 /* ---- page 0 ------------------------------------------------------------------------------- */
 
+static int g_autoOpen; /* started again by "restart now": open Display Options */
+
 static void __cdecl page0_draw(void)
 {
-    if (g_sub)
+    if (g_autoOpen) {
+        g_autoOpen = 0;
+        load_settings();
+        g_sub = 1;
+        SEL = 1;
+    }
+    if (g_sub == 2)
+        prompt_draw();
+    else if (g_sub)
         display_draw();
     else
         top_draw();
@@ -710,10 +834,23 @@ static void __cdecl page0_draw(void)
 
 static void __cdecl page0_input(void)
 {
-    if (g_sub)
+    if (g_sub == 2)
+        prompt_input();
+    else if (g_sub)
         display_input();
     else
         top_input();
+}
+
+/* The main menu's presses (fn_004252d0, through g_menuPressHook): after a restart, select Options
+   once (entry 2 of the main menu, whose loop calls fn_004252d0 from 0x42A056). */
+static unsigned __cdecl press_hook(unsigned presses, void *ret)
+{
+    if (g_autoOpen && (DWORD)(UINT_PTR)ret == 0x42A05B) {
+        SEL = 2;
+        return 0x10;
+    }
+    return presses;
 }
 
 static void patch_call(DWORD at, void *to, DWORD expect)
@@ -727,10 +864,15 @@ static void patch_call(DWORD at, void *to, DWORD expect)
     FlushInstructionCache(GetCurrentProcess(), p, 5);
 }
 
-void menu_install(const char *game_dir)
+void menu_install(const char *game_dir, int restarted)
 {
+    extern unsigned (__cdecl *g_menuPressHook)(unsigned, void *);
     snprintf(g_ini, sizeof g_ini, "%sinvaluable.ini", game_dir);
     load_settings();
+    g_startRatio = g_opt[O_RATIO].cur;
+    g_startPersp = g_opt[O_PERSP].cur;
+    g_autoOpen = restarted;
+    g_menuPressHook = press_hook;
     if (*(BYTE *)0x4297E5 != 0xE8 || *(BYTE *)0x4297EA != 0xE8) {
         log_printf("menu: unexpected code in the options loop; options menu left as it was");
         return;

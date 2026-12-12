@@ -501,7 +501,14 @@ extern int g_inv_skipframe;
 extern void (__cdecl *g_controlsHook)(int player);
 extern void (__cdecl *g_levelStartHook)(void);
 extern void (__cdecl *g_movieHook)(int);
-extern float (__cdecl *g_wideHook)(void); /* invaluable.exe: how much wider than 4:3 the view is (1 = not) */ /* 1/2 a movie starts (Bink / other player), 0 it ended */
+extern float (__cdecl *g_wideHook)(void);
+extern unsigned (__cdecl *g_menuPressHook)(unsigned presses, void *ret); /* fn_004252d0's result */
+#ifdef _MSC_VER
+#include <intrin.h>
+#define INV_RETURN_ADDRESS() _ReturnAddress()
+#else
+#define INV_RETURN_ADDRESS() __builtin_return_address(0)
+#endif /* invaluable.exe: how much wider than 4:3 the view is (1 = not) */ /* 1/2 a movie starts (Bink / other player), 0 it ended */
 extern void (__cdecl *g_moveHook)(int player, int which);
 extern void (__cdecl *g_levelExitHook)(int reason);
 /* 0x43A150 entry stack snapshot (esp-0x104 .. esp+0x10), see game_b14_hand.c */

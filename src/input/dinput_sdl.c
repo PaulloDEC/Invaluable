@@ -160,6 +160,17 @@ int in_is_fullscreen(void)
     return g_full != 0;
 }
 
+/* The options menu: the window's size (inside, in screen pixels), now if windowed. */
+void in_set_window_size(int w, int h)
+{
+    g_winW = w;
+    g_winH = h;
+    if (g_win && g_glrend && !g_full) {
+        SDL_SetWindowSize(g_win, w, h);
+        SDL_SetWindowPosition(g_win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+    }
+}
+
 /* The options menu: control style and autofire. */
 void in_set_modern(int on) { g_modern = on != 0; }
 int in_get_modern(void) { return g_modern; }

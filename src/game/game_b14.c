@@ -18175,6 +18175,8 @@ LAB_004255a7:
       FUN_0040a890();
     } while (DAT_0129793b != '\0');
   }
+  if (g_menuPressHook) /* invaluable.exe: the options menu (src/menu/options.c) */
+    uVar5 = g_menuPressHook(uVar5, INV_RETURN_ADDRESS());
   return uVar5;
 }
 

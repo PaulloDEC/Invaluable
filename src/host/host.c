@@ -69,7 +69,19 @@ static void describe_range(HANDLE proc, char *out, size_t n)
 
 /* ---- first process: start the real one with the game's address range reserved ---- */
 
+#define RESTART_CODE 0x1A5 /* the game process asks to be started again (options menu) */
+#define RESTARTED_ENV "INVALUABLE_RESTARTED"
+
+static int relaunch_once(void);
 static int relaunch(void)
+{
+    int code;
+    while ((code = relaunch_once()) == RESTART_CODE)
+        SetEnvironmentVariableA(RESTARTED_ENV, "1"); /* the new one skips the intro, opens the options */
+    return code;
+}
+
+static int relaunch_once(void)
 {
     char exe[MAX_PATH];
     STARTUPINFOA si;
@@ -250,6 +262,17 @@ static void choose_resolution(void)
             h = GetSystemMetrics(SM_CYSCREEN);
         }
     }
+    {
+        /* [gfx] aspect (auto, or e.g. 4:3): the largest size of that shape that fits */
+        int aw = 0, ah = 0;
+        GetPrivateProfileStringA("gfx", "aspect", "auto", v, sizeof v, ini);
+        if (sscanf(v, "%d:%d", &aw, &ah) == 2 && aw > 0 && ah > 0) {
+            if ((double)w / h > (double)aw / ah)
+                w = (int)((double)h * aw / ah + 0.5) & ~1;
+            else
+                h = (int)((double)w * ah / aw + 0.5) & ~1;
+        }
+    }
     g_resW = w;
     g_resH = h;
     *(volatile int *)0x4A19BC = w; /* used when the registry has no settings */
@@ -315,6 +338,7 @@ static HMODULE load_import(const char *name)
 }
 
 static int g_reservedByParent = 1;
+static int g_restarted; /* started again by the options menu */
 
 static void map_game(void)
 {
@@ -417,7 +441,13 @@ static int skip_intro(const char *name)
 {
     char low[MAX_PATH];
     size_t i;
-    if (menu_intro_movies() || !name)
+    if (!name)
+        return 0;
+    if (g_restarted && (strstr(name, "ragelogo") || strstr(name, "RAGELOGO") || strstr(name, "intro.") || strstr(name, "INTRO."))) {
+        log_printf("host: movie %s skipped (restarting)", name);
+        return 1;
+    }
+    if (menu_intro_movies())
         return 0;
     for (i = 0; name[i] && i < sizeof low - 1; i++)
         low[i] = (char)tolower((unsigned char)name[i]);
@@ -427,6 +457,24 @@ static int skip_intro(const char *name)
         return 1;
     }
     return 0;
+}
+
+/* The options menu's "restart now": settings saved, then this process ends with RESTART_CODE and
+   the first process (relaunch) starts the game again. */
+void cfg_WriteConfigTxt(void); /* game/core_config.c */
+void host_restart(void)
+{
+    log_printf("host: restarting to apply settings");
+    cfg_WriteConfigTxt();
+    host_ExitProcess(RESTART_CODE);
+}
+
+/* The in-game menu's call to the options loop (0x42D965): the options know a game is running. */
+static void __cdecl options_in_game(void)
+{
+    menu_set_in_game(1);
+    ((void (__cdecl *)(void))0x429560)();
+    menu_set_in_game(0);
 }
 
 static void __cdecl movie_then_flush(const char *name)
@@ -510,6 +558,8 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     if (!GetEnvironmentVariableA(CHILD_ENV, flag, sizeof flag))
         return relaunch();
     SetEnvironmentVariableA(CHILD_ENV, NULL); /* not passed on to anything the game starts */
+    g_restarted = GetEnvironmentVariableA(RESTARTED_ENV, flag, sizeof flag) != 0;
+    SetEnvironmentVariableA(RESTARTED_ENV, NULL);
 
     GetModuleFileNameA(NULL, g_dir, MAX_PATH);
     slash = strrchr(g_dir, '\\');
@@ -595,7 +645,15 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
             if (GetPrivateProfileIntA("gfx", "interpolate", 1, ini))
                 interp_install((int)GetPrivateProfileIntA("gfx", "max_fps", 0, ini));
         }
-        menu_install(g_dir);
+        menu_install(g_dir, g_restarted);
+        {
+            /* the in-game menu's call to the options loop */
+            BYTE *at = (BYTE *)0x42D965;
+            if (at[0] == 0xE8 && (DWORD)(at + 5) + *(DWORD *)(at + 1) == 0x429560) {
+                *(DWORD *)(at + 1) = (DWORD)((UINT_PTR)options_in_game - (UINT_PTR)(at + 5));
+                FlushInstructionCache(GetCurrentProcess(), at, 5);
+            }
+        }
         choose_resolution();
         if (g_resW)
             log_printf("host: display resolution %dx%d ([gfx] resolution)", g_resW, g_resH);
