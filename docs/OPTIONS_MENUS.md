@@ -99,3 +99,19 @@ Notes for the menu design:
 - With menu_fps in place, the original "Frame Locking" option may not be needed; check what it does before removing it.
 - Settings that are for development or diagnosis stay in the ini only: renderer, backend, ddlog, log, hidpi, reserve_fallback, background_monitor, probes, hooks.
 - Settings that need a restart (renderer, backend, hidpi, msaa? scale?) should say so in the menu, or be applied live where possible.
+
+## Proposed sort (12 December 2026; Paul: drop redundant options and ones no reasonable user would turn off; those stay in the ini)
+
+In the menus (new):
+- Display: Resolution; Fullscreen/Windowed; Vsync; Frame rate limit (one choice for fps_limit + max_fps); Motion smoothing (interpolate: it adds about 34 ms of delay, so some players may want it off); Anti-aliasing (one choice: Off, 2x/4x/8x MSAA, 2x supersampling: msaa + scale); Texture filtering (as the game asks / sharp pixels / smooth / anisotropic); Perspective (Original / Wide); Menus and HUD (4:3 / stretched: keep_2d_aspect + stretch); Movie scanlines (purists may want them).
+- Controls: Control style (modern twin-stick / original); Autofire (modern only).
+
+ini only (always on for nearly everyone, or for tinkerers): wide_view, menu_fps, movie_fill, smooth_2d, shadow_distance, anisotropy strength, swap_players, window width/height (the window can be resized), hidpi, and the development settings (renderer, backend, ddlog, log, reserve_fallback, background_monitor, probes, hooks).
+
+Original options to check before keeping:
+- Frame Locking: probably redundant (menu_fps, frame rate limit); find what it does.
+- Mipmapping: off only makes distant textures shimmer; likely redundant with texture filtering.
+- Red/Green/Blue Gamma: greyed out on Paul's PC (DirectDraw gamma ramps); could become one Brightness setting done by the renderer, or go.
+- Joystick Panel: drop.
+- Audio: 3D Sound Effects, Speaker Type, Speaker Geometry (Miles Sound System settings): check what they do on modern Windows.
+- Setup Controllers: Force Feedback -> Rumble (on/off, strength); Joystick and Mouse Sensitivity only matter with original controls.
