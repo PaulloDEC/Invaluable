@@ -67,7 +67,7 @@ typedef struct {
 static const int v_scaling[] = { 2, 1, 0 };
 static const char *const n_scaling[] = { "SHARP", "SMOOTH", "SHARP PIXELS" };
 static const int v_downs[] = { 0, 480, 600 };
-static const char *const n_downs[] = { "OFF", "640 BY 480", "800 BY 600" };
+static const char *const n_downs[] = { "OFF", "480P", "600P" };
 static const int v_onoff[] = { 1, 0 };
 static const char *const n_onoff[] = { "ON", "OFF" };
 static const int v_window[] = { 0, 1 };
@@ -81,9 +81,9 @@ static const char *const n_filter[] = { "AS THE GAME ASKS", "SMOOTH", "ANISOTROP
 static const int v_persp[] = { 0, 1 };             /* 0 original, 1 screen */
 static const char *const n_persp[] = { "ORIGINAL", "WIDE" };
 static const int v_aspect[] = { 1, 0 };
-static const char *const n_aspect[] = { "4 BY 3", "STRETCHED" };
+static const char *const n_aspect[] = { "4:3", "STRETCHED" };
 static const int v_ratio[] = { 0, 403, 1609, 1610, 2109 };  /* w * 100 + h */
-static const char *const n_ratio[] = { "AUTO", "4 BY 3", "16 BY 9", "16 BY 10", "21 BY 9" };
+static const char *const n_ratio[] = { "AUTO", "4:3", "16:9", "16:10", "21:9" };
 static const int v_rscale[] = { 50, 75, 100, 125, 150, 200 };
 static const char *const n_rscale[] = { "50 PERCENT", "75 PERCENT", "100 PERCENT", "125 PERCENT", "150 PERCENT",
                                         "200 PERCENT" };
@@ -962,6 +962,16 @@ static void patch_call(DWORD at, void *to, DWORD expect)
     FlushInstructionCache(GetCurrentProcess(), p, 5);
 }
 
+/* Renamed entries (English only: the original text is checked, so other languages keep theirs). */
+static char *__cdecl str_hook(int n, char *s)
+{
+    if (n == 0xB2 && !strcmp(s, "EXIT TO WINDOWS"))
+        return (char *)"EXIT GAME";
+    if (n == 0xBC && !strcmp(s, "SETUP CONTROLLERS"))
+        return (char *)"MORE SETTINGS";
+    return s;
+}
+
 void menu_install(const char *game_dir, int restarted)
 {
     extern unsigned (__cdecl *g_menuPressHook)(unsigned, void *);
@@ -971,6 +981,7 @@ void menu_install(const char *game_dir, int restarted)
     g_startPersp = g_opt[O_PERSP].cur;
     g_autoOpen = restarted;
     g_menuPressHook = press_hook;
+    g_strHook = str_hook;
     if (*(BYTE *)0x4297E5 != 0xE8 || *(BYTE *)0x4297EA != 0xE8) {
         log_printf("menu: unexpected code in the options loop; options menu left as it was");
         return;

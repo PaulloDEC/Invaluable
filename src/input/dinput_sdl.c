@@ -1306,6 +1306,12 @@ static void __cdecl player_controls(int p)
         FLAG(p, F_UP) = FLAG(p, F_DOWN) = FLAG(p, F_SIDEL) = FLAG(p, F_SIDER) = 0;
         g_moveFwd[p & 1] = g_moveSide[p & 1] = 0; /* let go: stop */
         g_moveSet[p & 1] = 1;
+    } else if (!FLAG(p, F_UP) && !FLAG(p, F_DOWN) && !FLAG(p, F_SIDEL) && !FLAG(p, F_SIDER)) {
+        /* keyboard and mouse, no movement key held (neither the modern ones nor the game's own
+           bindings): stand still. Left to the game, the speed it had kept from the last steps
+           crept backwards relative to the facing, which follows the mouse every step. */
+        g_moveFwd[p & 1] = g_moveSide[p & 1] = 0;
+        g_moveSet[p & 1] = 1;
     }
     if (fire) FLAG(p, F_FIRE) = 1;
     if (gren) FLAG(p, F_GRENADE) = 1;

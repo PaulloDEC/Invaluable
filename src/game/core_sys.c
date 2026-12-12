@@ -197,9 +197,11 @@ int file_Exists(const char *name)
 /* ---- strings, debug output, timing -------------------------------------------------------- */
 
 /* 0x4096B0, 17 bytes. Language string number n (from the misc*.lbf file). */
+char *(__cdecl *g_strHook)(int n, char *s); /* invaluable.exe: renamed menu entries (NULL in the DLL) */
 char *str_Get(int n)
 {
-    return g_strPool + g_strOffsets[n];
+    char *s = g_strPool + g_strOffsets[n];
+    return g_strHook ? g_strHook(n, s) : s;
 }
 
 /* 0x4096D0, 26 bytes. Debug message sink. In the shipped game it does nothing (the code

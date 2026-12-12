@@ -503,6 +503,7 @@ extern void (__cdecl *g_levelStartHook)(void);
 extern void (__cdecl *g_movieHook)(int);
 extern float (__cdecl *g_wideHook)(void);
 extern unsigned (__cdecl *g_menuPressHook)(unsigned presses, void *ret); /* fn_004252d0's result */
+extern char *(__cdecl *g_strHook)(int n, char *s); /* str_Get's result (invaluable.exe) */
 #ifdef _MSC_VER
 #include <intrin.h>
 #define INV_RETURN_ADDRESS() _ReturnAddress()
