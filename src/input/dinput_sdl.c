@@ -148,6 +148,18 @@ static void toggle_fullscreen(void)
     log_printf("input: %s", g_full ? "fullscreen" : "windowed");
 }
 
+/* The options menu: fullscreen (1) or windowed (0). */
+void in_set_fullscreen(int full)
+{
+    if (g_win && g_glrend && (full != 0) != (g_full != 0))
+        toggle_fullscreen();
+}
+
+int in_is_fullscreen(void)
+{
+    return g_full != 0;
+}
+
 static int pad_slot(SDL_JoystickID id)
 {
     int i;

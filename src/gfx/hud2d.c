@@ -48,6 +48,7 @@ static void jump(DWORD from, void *to)
  * works out every corner itself. Text placed in screen pixels keeps its position: only its letters
  * get the 4:3 width. */
 static int g_depth;
+static int g_on = 1; /* hud2d_enable: [gfx] keep_2d_aspect, changed from the options menu */
 static float g_saveW;
 static float g_shift; /* in 640-grid units */
 
@@ -55,7 +56,7 @@ static int begin(int pixel_placed)
 {
     float w = SCREEN_W, w43 = SCREEN_H * 4.0f / 3.0f;
     g_shift = 0;
-    if (g_depth++ || !g_inv_frame3d || w43 >= w * 0.999f)
+    if (g_depth++ || !g_on || !g_inv_frame3d || w43 >= w * 0.999f)
         return 0;
     g_saveW = w;
     SCREEN_W = w43;
@@ -121,5 +122,10 @@ void hud2d_install(void)
     jump(0x462720, (void *)w_text);
     jump(0x462BC0, (void *)w_rect);
     jump(0x4624D0, (void *)w_spr);
-    log_printf("gfx: HUD kept at 4:3 on wide screens ([gfx] keep_2d_aspect)");
+    log_printf("gfx: HUD 4:3 wrappers installed (on or off with [gfx] keep_2d_aspect and the options menu)");
+}
+
+void hud2d_enable(int on)
+{
+    g_on = on;
 }

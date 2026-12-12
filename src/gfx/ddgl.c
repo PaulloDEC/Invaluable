@@ -157,6 +157,7 @@ void gl_window_to_game(float wx, float wy, float *gx, float *gy)
 static int g_cross;             /* draw a crosshair at (g_crossX, g_crossY), window pixels */
 static float g_crossX, g_crossY;
 void gl_set_crosshair(int on, float x, float y) { g_cross = on; g_crossX = x; g_crossY = y; }
+
 static int g_extraFrame;       /* the frame being presented is an in-between one (interp.c) */
 void gl_extra_frame(int on) { g_extraFrame = on; }
 static int g_keep2d = 1;       /* 2D-only screens (menus, videos) shown 4:3, not stretched */
@@ -269,7 +270,7 @@ static LARGE_INTEGER g_lastFlip, g_freq;
 
 static GLint u3_mode, u3_tex0, u3_tex1, u3_has, u3_s0, u3_s0b, u3_s1, u3_s1b, u3_misc, u3_fogc, u3_aref;
 static GLint u2_tex, u2_marker, u2_layer;
-static GLint u2_sharp = -1, u2_texsize = -1;
+static GLint u2_sharp = -1, u2_texsize = -1, u2_gamma = -1;
 
 static const char *k_vs3 =
     "#version 330\n"
@@ -368,10 +369,10 @@ static const char *k_fs2 =
     "in vec2 vUV;\n"
     "uniform sampler2D uTex; uniform usampler2D uLayerTex;\n"
     "uniform int uLayer; uniform int uMarker;\n"
-    "uniform vec2 uSharp; uniform vec2 uTexSize;\n" /* sharp bilinear: whole-number scale per axis (0 = off) */
+    "uniform vec2 uSharp; uniform vec2 uTexSize; uniform float uGamma;\n" /* sharp bilinear: whole-number scale per axis (0 = off) */
     "out vec4 oColor;\n"
     "void main() {\n"
-    "    if (uLayer == 0) { oColor = texture(uTex, vUV); return; }\n"
+    "    if (uLayer == 0) { vec4 c = texture(uTex, vUV); oColor = vec4(pow(c.rgb, vec3(uGamma)), c.a); return; }\n"
     "    if (uLayer == 2) {\n"
     "        vec2 uv = vec2(vUV.x, 1.0 - vUV.y);\n"
     "        if (uSharp.x > 0.0) {\n"
@@ -508,6 +509,7 @@ static void gl_start(void)
     u2_layer = glGetUniformLocation(g_prog2d, "uLayer");
     u2_marker = glGetUniformLocation(g_prog2d, "uMarker");
     u2_sharp = glGetUniformLocation(g_prog2d, "uSharp");
+    u2_gamma = glGetUniformLocation(g_prog2d, "uGamma");
     u2_texsize = glGetUniformLocation(g_prog2d, "uTexSize");
     glUseProgram(g_prog2d);
     glUniform1i(u2_tex, 0);
@@ -563,7 +565,8 @@ static void set_2d_scaling(int tw, int th, float w, float h)
 }
 
 static int g_movie;
-static int g_menuFps = 60;        /* [gfx] menu_fps */
+static int g_menuFps = 60;
+static int g_brightness = 100;    /* [gfx] brightness, percent (a gamma curve: 100 = unchanged) */        /* [gfx] menu_fps */
 static void movie_seen(const char *where);
 
 /* The menus' 640x480 screen (0x424EC0, replaced in invaluable.exe by gl_menu_present). The
@@ -911,6 +914,7 @@ static void present(int screen2d)
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, g_canvasTex);
     glUniform1i(u2_layer, 0);
+    glUniform1f(u2_gamma, g_brightness > 0 ? 100.0f / (float)g_brightness : 1.0f); /* brightness as gamma */
     glBindVertexArray(g_vao);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     if (g_cross) {
@@ -2260,6 +2264,9 @@ void gl_init(const char *game_dir)
     g_menuFps = (int)GetPrivateProfileIntA("gfx", "menu_fps", 60, ini);
     g_movieScan = (int)GetPrivateProfileIntA("gfx", "movie_scanlines", 0, ini);
     g_keep2d = (int)GetPrivateProfileIntA("gfx", "keep_2d_aspect", 1, ini);
+    g_brightness = (int)GetPrivateProfileIntA("gfx", "brightness", 100, ini);
+    if (g_brightness < 50) g_brightness = 50;
+    if (g_brightness > 200) g_brightness = 200;
     log_printf("gl: OpenGL renderer: scale %d, msaa %d, filter %d, vsync %d, fps limit %d", g_scale, g_msaa,
                g_filter, g_vsync, g_fpslimit);
 }
@@ -2294,4 +2301,25 @@ HRESULT __stdcall G_Direct3D3_EnumDevices(void *self, DWORD cb, DWORD ctx)
     fill_devdesc(e);
     ((DEVCB)cb)(&hal, "Invaluable OpenGL", "Direct3D HAL", h, e, (void *)ctx);
     return DD_OK;
+}
+
+/* The options menu (src/menu/options.c) changing a renderer setting while the game runs. Returns 1
+ * if it took effect now, 0 if it needs a restart (or isn't a renderer setting). */
+int gl_set_option(const char *name, int v)
+{
+    if (!strcmp(name, "smooth_2d")) { g_smooth2d = v; return 1; }
+    if (!strcmp(name, "filter")) { g_filter = v; return 1; }          /* applied as textures are bound */
+    if (!strcmp(name, "keep_2d_aspect")) { g_keep2d = v; return 1; }
+    if (!strcmp(name, "movie_scanlines")) { g_movieScan = v; return 1; }
+    if (!strcmp(name, "brightness")) { g_brightness = v; return 1; }
+    if (!strcmp(name, "fps_limit")) { g_fpslimit = v; return 1; }
+    if (!strcmp(name, "vsync")) {
+        typedef BOOL (WINAPI *SI)(int);
+        SI si = (SI)(void *)wglGetProcAddress("wglSwapIntervalEXT");
+        g_vsync = v;
+        if (si && g_glrc)
+            si(v ? 1 : 0);
+        return 1;
+    }
+    return 0;
 }

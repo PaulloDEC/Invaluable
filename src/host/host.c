@@ -14,9 +14,11 @@
  */
 #include "gfx/ddwrap.h"
 #include "gfx/ddgl.h"
+#include "menu/options.h"
 #include "input/dinput_sdl.h"
 void hud2d_install(void); /* gfx/hud2d.c */
 void interp_install(int max_fps); /* gfx/interp.c */
+void hud2d_enable(int on); /* gfx/hud2d.c */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -560,8 +562,8 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
         {
             char ini[MAX_PATH];
             snprintf(ini, sizeof ini, "%sinvaluable.ini", g_dir);
-            if (GetPrivateProfileIntA("gfx", "keep_2d_aspect", 1, ini))
-                hud2d_install();
+            hud2d_install(); /* always: the options menu can switch it on and off */
+            hud2d_enable((int)GetPrivateProfileIntA("gfx", "keep_2d_aspect", 1, ini));
             {
                 extern int g_inv_projFix; /* core_math.c */
                 char v[16];
@@ -571,6 +573,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
             if (GetPrivateProfileIntA("gfx", "interpolate", 1, ini))
                 interp_install((int)GetPrivateProfileIntA("gfx", "max_fps", 0, ini));
         }
+        menu_install(g_dir);
         choose_resolution();
         if (g_resW)
             log_printf("host: display resolution %dx%d ([gfx] resolution)", g_resW, g_resH);

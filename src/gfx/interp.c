@@ -745,3 +745,22 @@ void interp_install(int max_fps)
     g_waitHook = wait_hook;
     log_printf("gfx: in-between frames on ([gfx] interpolate)%s", max_fps > 0 ? "" : ", paced by vsync");
 }
+
+/* The options menu: motion smoothing on or off, and the frame rate cap, while the game runs. */
+void interp_enable(int on)
+{
+    if (on && !g_waitHook) {
+        if (!g_freq.QuadPart)
+            QueryPerformanceFrequency(&g_freq);
+        g_msOffset = -1e18;
+        g_waitHook = wait_hook;
+    } else if (!on) {
+        g_waitHook = NULL;
+    }
+    log_printf("gfx: in-between frames %s (options menu)", on ? "on" : "off");
+}
+
+void interp_set_max_fps(int max_fps)
+{
+    g_minGap = max_fps > 0 ? 1.0 / max_fps : 0.0;
+}

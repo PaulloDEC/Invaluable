@@ -24,6 +24,7 @@ void gl_extra_frame(int on);
 void gl_window_to_game(float wx, float wy, float *gx, float *gy);
 void gl_movie(int on);          /* a movie is playing: [gfx] movie_fill / movie_scanlines */
 void gl_set_crosshair(int on, float x, float y); /* window pixels, top-left origin */      /* interp.c: the next Flip shows an in-between frame */
+int gl_set_option(const char *name, int value); /* the options menu: 1 = applied now, 0 = after a restart */
 void __cdecl gl_menu_present(void); /* replaces 0x424EC0 in invaluable.exe */
 
 #endif
