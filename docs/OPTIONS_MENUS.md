@@ -82,3 +82,20 @@ Controls are currently handled in two areas; the rebinding pages ("Player 1 Cont
 
 - Perspective ([gfx] perspective): "original" (the 640x480 look at any resolution, the default) or "screen" (the game's own behaviour: flatter and wider at high resolutions). Paul: the original is probably wide enough, but a wider view would appeal to some players.
 - Resolution, fullscreen/windowed, supersampling (scale), anti-aliasing, texture filtering, vsync, frame cap, in-between frames (interpolate), 4:3 menus/HUD (keep_2d_aspect), smoothing of the 640x480 screens (smooth_2d).
+
+## Added to invaluable.ini since these notes (8-12 December 2026)
+
+Candidates for menu options, by where they would naturally sit:
+
+- Display: **wide_view** (draw terrain and objects at the sides of wide screens; on by default), **menu_fps** (menu screens held to 60 so their animations run at the original speed), **max_fps** (a cap on all frames with in-between frames on; overlaps fps_limit, see below), **stretch** (4:3 screens stretched to fill instead of black bars), window **width/height** (the windowed size).
+- Graphics: **shadow_distance** (how far projected shadows reach, x1-x10, default x2; sits naturally next to the original "Shadows (Disk Style/Projected)"), **anisotropy** (strength for texture filtering 3).
+- Movies (new, or under Display/Graphics): **movie_fill** (scaled to fill the screen) and **movie_scanlines** (keep the intro movies' black lines).
+- Controls: **controls** (modern twin-stick / original), **autofire** (fire by pushing the right stick, modern controls), **swap_players** (whoever starts with the controller is player 1).
+
+Notes for the menu design:
+
+- fps_limit (cap on the game's own frames) and max_fps (cap on all frames with interpolation) overlap and confuse; a menu could offer one "Frame rate limit" (Off / 30 / 60 / 120 / 144 / ...) mapped onto both.
+- keep_2d_aspect (4:3 HUD and screens) and stretch (stretch them to fill) could be one three-way choice: 4:3 with bars / stretched / (HUD only at 4:3).
+- With menu_fps in place, the original "Frame Locking" option may not be needed; check what it does before removing it.
+- Settings that are for development or diagnosis stay in the ini only: renderer, backend, ddlog, log, hidpi, perspective? (Paul: worth a menu option), reserve_fallback, background_monitor, probes, hooks.
+- Settings that need a restart (renderer, backend, hidpi, msaa? scale?) should say so in the menu, or be applied live where possible.
