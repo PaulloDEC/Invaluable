@@ -184,3 +184,22 @@ Presses are ignored for 250 ms after the wait ends. Bindings live in dinput_sdl.
 saved to [bindings] by name (SDL scancode names, Mouse1-5, SDL gamepad button strings,
 lefttrigger/righttrigger). Fixed: moving with the left stick / D-pad, aiming (right stick, mouse),
 the wheel as next weapon. Next weapon on a controller is now Y only by default (was Y or RB).
+
+## Remaining tasks (12 Dec)
+
+1. **Camera smoothing** (docs/CAMERA.md, option A): the drawn camera follows the game's camera
+   with a critically damped spring (position and angles), cuts jump; mouse aim must use the drawn
+   camera. Setting Off / Light / Strong.
+2. **Game Options page** (Paul): a new page; Options order becomes Display, Graphics, Game, Audio,
+   Controls. Holds Camera Smoothing, Intro Movies, Movie Scanlines (and others, after Paul goes
+   through the settings one by one).
+3. **Translations** (on hold): the new menu text is English only (~60-80 strings). The game has 8
+   languages (misc/*.LBF: English, German, French, Spanish, Italian, Dutch, Swedish, Portuguese;
+   japanese.lbf is a copy of the Spanish). Plan: a string table per language chosen with the game's
+   language; use only characters each LBF already uses (accented capitals); watch widths (German).
+   First find how the game picks its language (not known yet).
+4. **Demo checks** on the final build (`--all` and `--all --host`).
+
+Dropped: mouse-aim ground projection (the current aim works well); movies drawn at the window's
+resolution (movies look right as they are; it only mattered at low render scales).
+Parked: Steam Deck / Proton (memory reservation rework).
