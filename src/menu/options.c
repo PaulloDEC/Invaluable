@@ -27,7 +27,9 @@ void hud2d_enable(int on);           /* gfx/hud2d.c */
 #define SEL G(int, 0x1C6C64C)           /* the selected entry, from 1 */
 #define PRESS G(unsigned, 0x1C73420)    /* this pass's presses (fn_004252d0) */
 #define LEAVE G(int, 0x532060)          /* set: leave the options */
-#define ALIGN G(BYTE, 0x12978C8)        /* text placement: 3 centred, 0 from x */
+#define ALIGN G(BYTE, 0x12978C8)        /* the font: 3 the large one (titles, the Options page), 0 the small one.
+                                           Text running past the right edge wraps to the next line,
+                                           so long text near the bottom writes past the screen. */
 #define TXTFLAG G(BYTE, 0x1297862)
 #define COL_SEL ((short)G(int, 0x49D4A8))
 #define COL_NORM ((short)G(int, 0x49D4AC))
@@ -337,10 +339,10 @@ static void __cdecl display_draw(void)
         txt_DrawString(line, 200, (short)(0xA0 + i * 0x14), SEL == i + 1 ? COL_SEL : COL_NORM);
     }
     ALIGN = 0;
-    txt_DrawString(str_Get(0xB9), 200, (short)(0xA0 + O_COUNT * 0x14 + 8), SEL == D_BACK ? COL_SEL : COL_NORM);
+    txt_DrawString(str_Get(0xB9), 200, (short)(0xA0 + O_COUNT * 0x14), SEL == D_BACK ? COL_SEL : COL_NORM);
     if (SEL >= 1 && SEL <= O_COUNT && !g_opt[SEL - 1].live) {
-        ALIGN = 3;
-        txt_DrawString("CHANGES APPLY WHEN THE GAME IS RESTARTED", 200, 0x1C0, COL_GREY);
+        ALIGN = 0; /* the small font, short: it must not wrap */
+        txt_DrawString("APPLIES AFTER A RESTART", 200, (short)(0xA0 + (O_COUNT + 1) * 0x14 + 8), COL_GREY);
     }
 }
 
