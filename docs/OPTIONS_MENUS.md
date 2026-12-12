@@ -131,3 +131,24 @@ Original options to check before keeping:
 - The config.txt names of the Graphics options: ApplePieMode (Gore), FilterMode (probably Mipmapping), LensflareMode, CoronaMode, ShadowStyle, VideoTexture, BumpMapping, DetailLevel (the menu labels still to be matched one by one).
 - Confirmed (Paul): Frame Locking ON = FrameScaling 1 (a pass at least every 32 ms, 2-7 steps), OFF = 0 (15 ms passes). Decision: the port fixes it at 0 (the smaller delay for in-between frames) and the option leaves the menu.
 - Decisions (Paul): gamma becomes one Brightness setting done by the renderer. 3D sound left to Claude: plan is one "3D Sound" on/off (Miles Fast 2D vs DirectSound3D software, the only ones that work on modern Windows), with Speaker Type and Speaker Geometry dropped unless testing shows they change anything.
+
+## How the options menus work (12 December 2026)
+
+- **The options loop is 0x429560** (1434 bytes, original code; not converted). Both the front end (0x42A0EB) and the in-game Esc menu (0x42D965) call it, so the same pages serve both. Each pass it draws the background, then runs the current page's draw function and input function, then presents (0x424EC0, our gl_menu_present) and flips. The page is 0x1C2BFCC: 0 Options (draw 0x426A70, input 0x427E20), 1 Video (0x426BE0 / 0x427330), 2 Audio (0x4277E0 / 0x427BE0), 3 Control Options (0x428450 / 0x428610), 4 and 5 Player 1/2 Controls (0x428B00 / 0x429380, with the bindings copied in and out), 6 Setup Controllers (0x428040 / 0x4282A0).
+- **Pages are hard-coded**: each draw function writes its entries with txt_DrawString(str_Get(n), x = 200, y, colour) at y = 0xA0, 0xB4, ... (20 pixels apart) on the 640x480 screen; the selected entry is 0x1C6C64C (1-based), drawn in 0x49D4A8 (cycling highlight), others 0x49D4AC, greyed 0x49D4B0, titles 0x49D4B4. Each input function moves the selection on up/down (skipping greyed entries) and changes the selected setting on left/right/select.
+- **Input**: fn_004252d0 (C, ours) returns the presses: 1 up, 2 down, 0x10 right or select (Enter/Space/joystick), 0x20 left, 0x40 Escape. It waits inside for select/right/left and Escape to be let go (why the menus freeze while a key is held, and act on release). Left/right repeat with a delay set per entry (0x49D4EC / 0x49D4F4: 200/500 ms, 10 for sliders).
+- **Strings**: misc\<language>.lbf; 2000 offsets, then the strings (str_Get). Unused in the shipped menus: GENERAL OPTIONS (184), POLY BACKBUFFER CLEARING (198/199), MIST DETAIL (200/201), S3TC, SOUND/GRAPHIC DETAIL.
+
+## Proposal
+
+1. **Take over the options loop in C** (convert 0x429560 and hook it, invaluable.exe only), keeping its drawing and flow, so pages can be added and changed. The DLL build keeps the original.
+2. **Pages are written as small tables** (label, current value, the values to step through, greyed or not, what to do when changed), drawn with the game's own txt_DrawString in the same positions and colours, so they look like the originals. New labels are English text in our code (the font is upper case only); other languages fall back to English for the new entries.
+3. **Options (page 0)**: GRAPHICS OPTIONS (the Video page, renamed), DISPLAY OPTIONS (new), AUDIO OPTIONS, CONTROL OPTIONS, BACK.
+4. **Display Options (new page)**: menu scaling, resolution, fullscreen/windowed, vsync, frame rate limit, motion smoothing, anti-aliasing, texture filtering, perspective, menus and HUD (4:3 / stretched), brightness, movie scanlines. Applied live through the renderer (resolution and anti-aliasing rebuild its buffers); written to invaluable.ini.
+5. **Graphics Options**: Gore, Lensflare, Corona, Shadows, Video Texturing, Bumpmapping, Detail Level (the original code for each). Frame Locking, Mipmapping and the three gamma entries go.
+6. **Audio Options**: Master and Music volume, Sound Effects, 3D Sound (on/off); Speaker Type and Geometry go.
+7. **Control Options / Setup Controllers**: Control Style (modern/original) and Autofire added; Force Feedback renamed Rumble (on/off, strength); joystick and mouse sensitivity greyed with modern controls; Joystick Panel goes.
+8. **Act on press**: fn_004252d0 reports select and Escape when pressed (once per press) instead of waiting for release; holding left/right still repeats.
+9. **Modern rebinding (pages 4/5)**: later, as its own step: modern actions need configurable bindings in dinput_sdl first.
+
+Order: 1+2+3+4 (the framework and the page with the most new settings), then 5-7, then 8, then 9.
