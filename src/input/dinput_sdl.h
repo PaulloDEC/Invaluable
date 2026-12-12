@@ -24,4 +24,13 @@ int in_get_modern(void);
 void in_set_autofire(int on);
 int in_get_autofire(void);          /* keys and buttons held as a movie ends do nothing until let go */
 
+/* modern controls' bindings (the options menu) */
+enum { IN_KBM_UP, IN_KBM_DOWN, IN_KBM_LEFT, IN_KBM_RIGHT, IN_KBM_FIRE, IN_KBM_GRENADE, IN_KBM_NEXT, IN_KBM_COUNT };
+enum { IN_PAD_FIRE, IN_PAD_GRENADE, IN_PAD_NEXT, IN_PAD_COUNT };
+int in_bind_count(int pad);
+void in_bind_name(int pad, int action, char *buf, int n);
+void in_bind_defaults(int pad);
+void in_capture_reset(void);
+int in_capture(int pad, int action);  /* 1 bound, -1 cancelled, 0 waiting */
+
 #endif

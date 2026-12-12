@@ -172,3 +172,15 @@ counts once per press (edge against the last call; keys already held when a menu
 already pressed). After Select/Back, inv_menu_hold (= in_after_movie) hides what's held from the game
 until let go. Slider pages (0x49D4EC == 10) repeat Left/Right while held, after 300 ms. The key-binding
 pages (0x1C2BFCC 4/5) keep the original release behaviour, since they read the next key straight away.
+
+### Modern rebinding pages (12 Dec)
+
+With modern controls, Control Options shows Keyboard and Mouse / Controller instead of Player 1 /
+Player 2 Controls (those open the game's own pages 4/5 with original controls). Our pages are a
+sub-state of page 3 (options.c g_bind): one entry per action with its binding, Defaults, Back.
+Selecting an action waits for everything to be let go, then takes the first key/mouse button (or
+controller button/trigger); Escape (or Start/B) cancels; an input already on another action swaps.
+Presses are ignored for 250 ms after the wait ends. Bindings live in dinput_sdl.c (g_kbm, g_padb),
+saved to [bindings] by name (SDL scancode names, Mouse1-5, SDL gamepad button strings,
+lefttrigger/righttrigger). Fixed: moving with the left stick / D-pad, aiming (right stick, mouse),
+the wheel as next weapon. Next weapon on a controller is now Y only by default (was Y or RB).

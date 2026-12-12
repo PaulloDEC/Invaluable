@@ -79,6 +79,9 @@ static BYTE g_mbtn[4];
 static int g_lastPad;            /* the last thing pressed was on a controller */
 static int g_wheel;              /* mouse wheel turns not yet used (modern controls: next weapon) */
 static int g_modern = 1;         /* [input] controls=modern */
+static char g_iniPath[MAX_PATH];
+static int g_bindLoad;
+static void bind_load(void);
 static int g_swapStart = 1;      /* [input] swap_players */
 static int g_autofire;           /* [input] autofire: fire while the right stick aims */
 static DWORD g_lastControls;     /* when the modern controls last ran (a level is being played) */
@@ -434,6 +437,8 @@ void in_init(const char *game_dir)
     g_modern = _stricmp(rend, "original") != 0;
     g_swapStart = (int)GetPrivateProfileIntA("input", "swap_players", 1, ini);
     g_autofire = (int)GetPrivateProfileIntA("input", "autofire", 0, ini);
+    snprintf(g_iniPath, sizeof g_iniPath, "%s", ini);
+    g_bindLoad = 1; /* read when SDL is up (the names need it) */
 }
 
 /* SDL starts when the game first uses DirectInput (the log is open by then). */
@@ -452,6 +457,8 @@ static void in_start(void)
         return;
     }
     g_sdl = 1;
+    if (g_bindLoad)
+        bind_load();
     inv_menu_enable();
     inv_menu_set_hold(in_after_movie);
     ids = SDL_GetGamepads(&n);
@@ -944,6 +951,196 @@ HRESULT WINAPI in_DirectInputCreateA(HINSTANCE inst, DWORD version, void **out, 
     return DI_OK;
 }
 
+/* ---- modern controls' bindings ([bindings] in invaluable.ini, the options menu) -------------
+ * Keyboard and mouse: a key (SDL scancode) or a mouse button (1000 + SDL button number).
+ * Controller: a button (SDL_GamepadButton) or a trigger (PB_LT / PB_RT). Moving with the left
+ * stick / D-pad and aiming with the right stick or the mouse pointer aren't rebindable; the mouse
+ * wheel always changes weapon too. */
+#define PB_LT 100
+#define PB_RT 101
+static const int g_kbmDef[IN_KBM_COUNT] = { SDL_SCANCODE_W, SDL_SCANCODE_S, SDL_SCANCODE_A, SDL_SCANCODE_D,
+                                            1000 + SDL_BUTTON_LEFT, 1000 + SDL_BUTTON_RIGHT, SDL_SCANCODE_Q };
+static const int g_padDef[IN_PAD_COUNT] = { PB_RT, PB_LT, SDL_GAMEPAD_BUTTON_NORTH };
+static int g_kbm[IN_KBM_COUNT] = { SDL_SCANCODE_W, SDL_SCANCODE_S, SDL_SCANCODE_A, SDL_SCANCODE_D,
+                                  1000 + SDL_BUTTON_LEFT, 1000 + SDL_BUTTON_RIGHT, SDL_SCANCODE_Q };
+static int g_padb[IN_PAD_COUNT] = { PB_RT, PB_LT, SDL_GAMEPAD_BUTTON_NORTH };
+static const char *const g_kbmKey[IN_KBM_COUNT] = { "kbm_up", "kbm_down", "kbm_left", "kbm_right",
+                                                    "kbm_fire", "kbm_grenade", "kbm_next_weapon" };
+static const char *const g_padKey[IN_PAD_COUNT] = { "pad_fire", "pad_grenade", "pad_next_weapon" };
+
+static void code_to_ini(int pad, int code, char *buf, int n)
+{
+    if (pad)
+        snprintf(buf, n, "%s", code == PB_LT ? "lefttrigger" : code == PB_RT ? "righttrigger"
+                               : SDL_GetGamepadStringForButton((SDL_GamepadButton)code));
+    else if (code >= 1000)
+        snprintf(buf, n, "Mouse%d", code - 1000);
+    else
+        snprintf(buf, n, "%s", SDL_GetScancodeName((SDL_Scancode)code));
+}
+
+static int ini_to_code(int pad, const char *v)
+{
+    if (!v[0])
+        return -1;
+    if (pad) {
+        SDL_GamepadButton b;
+        if (!_stricmp(v, "lefttrigger")) return PB_LT;
+        if (!_stricmp(v, "righttrigger")) return PB_RT;
+        b = SDL_GetGamepadButtonFromString(v);
+        return b == SDL_GAMEPAD_BUTTON_INVALID ? -1 : (int)b;
+    }
+    if (!_strnicmp(v, "Mouse", 5) && v[5] >= '1' && v[5] <= '5' && !v[6])
+        return 1000 + (v[5] - '0');
+    {
+        SDL_Scancode sc = SDL_GetScancodeFromName(v);
+        return sc == SDL_SCANCODE_UNKNOWN ? -1 : (int)sc;
+    }
+}
+
+static void bind_load(void)
+{
+    char v[64];
+    int i;
+    for (i = 0; i < IN_KBM_COUNT; i++) {
+        GetPrivateProfileStringA("bindings", g_kbmKey[i], "", v, sizeof v, g_iniPath);
+        g_kbm[i] = ini_to_code(0, v);
+        if (g_kbm[i] < 0)
+            g_kbm[i] = g_kbmDef[i];
+    }
+    for (i = 0; i < IN_PAD_COUNT; i++) {
+        GetPrivateProfileStringA("bindings", g_padKey[i], "", v, sizeof v, g_iniPath);
+        g_padb[i] = ini_to_code(1, v);
+        if (g_padb[i] < 0)
+            g_padb[i] = g_padDef[i];
+    }
+    g_bindLoad = 0;
+}
+
+static void bind_save(void)
+{
+    char v[64];
+    int i;
+    for (i = 0; i < IN_KBM_COUNT; i++) {
+        code_to_ini(0, g_kbm[i], v, sizeof v);
+        WritePrivateProfileStringA("bindings", g_kbmKey[i], v, g_iniPath);
+    }
+    for (i = 0; i < IN_PAD_COUNT; i++) {
+        code_to_ini(1, g_padb[i], v, sizeof v);
+        WritePrivateProfileStringA("bindings", g_padKey[i], v, g_iniPath);
+    }
+}
+
+int in_bind_count(int pad) { return pad ? IN_PAD_COUNT : IN_KBM_COUNT; }
+
+/* the binding's name for the menu (upper case: the game's font has no lower case) */
+void in_bind_name(int pad, int action, char *buf, int n)
+{
+    static const char *const padName[] = { "A", "B", "X", "Y", "BACK", "GUIDE", "START", "L3", "R3", "LB", "RB",
+                                           "DPAD UP", "DPAD DOWN", "DPAD LEFT", "DPAD RIGHT", "MISC",
+                                           "PADDLE 1", "PADDLE 2", "PADDLE 3", "PADDLE 4", "TOUCHPAD" };
+    static const char *const mouseName[] = { "", "MOUSE LEFT", "MOUSE MIDDLE", "MOUSE RIGHT", "MOUSE 4", "MOUSE 5" };
+    int code, i;
+    if (g_bindLoad && g_sdl)
+        bind_load();
+    code = pad ? g_padb[action] : g_kbm[action];
+    if (pad)
+        snprintf(buf, n, "%s", code == PB_LT ? "LT" : code == PB_RT ? "RT"
+                               : code >= 0 && code < (int)(sizeof padName / sizeof *padName) ? padName[code] : "?");
+    else if (code >= 1001 && code <= 1005)
+        snprintf(buf, n, "%s", mouseName[code - 1000]);
+    else
+        snprintf(buf, n, "%s", SDL_GetScancodeName((SDL_Scancode)code));
+    for (i = 0; buf[i]; i++)
+        if (buf[i] >= 'a' && buf[i] <= 'z')
+            buf[i] -= 32;
+}
+
+void in_bind_defaults(int pad)
+{
+    if (pad)
+        memcpy(g_padb, g_padDef, sizeof g_padb);
+    else
+        memcpy(g_kbm, g_kbmDef, sizeof g_kbm);
+    bind_save();
+}
+
+static int kbm_down(int code)
+{
+    if (code >= 1000)
+        return (SDL_GetMouseState(NULL, NULL) & SDL_BUTTON_MASK(code - 1000)) != 0;
+    return code > 0 && code < SDL_SCANCODE_COUNT && SDL_GetKeyboardState(NULL)[code];
+}
+
+static int pad_down(SDL_Gamepad *g, int code)
+{
+    if (code == PB_LT) return SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 12000;
+    if (code == PB_RT) return SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 12000;
+    return code >= 0 && code < SDL_GAMEPAD_BUTTON_COUNT && SDL_GetGamepadButton(g, (SDL_GamepadButton)code);
+}
+
+/* Waiting for the new binding: first everything must be let go (the press that chose the entry),
+   then the first key/button pressed is taken. Escape (or a controller's Start, for controller
+   bindings) cancels. Returns 1 when bound, -1 when cancelled, 0 while waiting. */
+static int g_capArmed;
+void in_capture_reset(void) { g_capArmed = 0; }
+
+int in_capture(int pad, int action)
+{
+    const bool *k;
+    SDL_MouseButtonFlags mb;
+    int i, code = -1, any = 0, b;
+    in_update();
+    if (!g_sdl)
+        return -1;
+    SDL_PumpEvents();
+    k = SDL_GetKeyboardState(NULL);
+    mb = SDL_GetMouseState(NULL, NULL);
+    if (pad) {
+        for (i = 0; i < NPADS; i++) {
+            SDL_Gamepad *g = g_pad[i];
+            if (!g)
+                continue;
+            for (b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; b++)
+                if (pad_down(g, b)) { any = 1; if (code < 0) code = b; }
+            if (pad_down(g, PB_LT)) { any = 1; if (code < 0) code = PB_LT; }
+            if (pad_down(g, PB_RT)) { any = 1; if (code < 0) code = PB_RT; }
+        }
+        if (k[SDL_SCANCODE_ESCAPE]) { any = 1; code = -2; }
+        if (code == SDL_GAMEPAD_BUTTON_START) code = -2;
+    } else {
+        for (i = 1; i < SDL_SCANCODE_COUNT; i++)
+            if (k[i]) { any = 1; if (code < 0) code = i; }
+        for (i = 1; i <= 5; i++)
+            if (mb & SDL_BUTTON_MASK(i)) { any = 1; if (code < 0) code = 1000 + i; }
+        if (k[SDL_SCANCODE_ESCAPE]) code = -2;
+        /* (a controller's Start or B cancels too: the menus take them as Back) */
+        for (i = 0; i < NPADS; i++)
+            if (g_pad[i] && (SDL_GetGamepadButton(g_pad[i], SDL_GAMEPAD_BUTTON_START) ||
+                             SDL_GetGamepadButton(g_pad[i], SDL_GAMEPAD_BUTTON_EAST))) { any = 1; code = -2; }
+    }
+    if (!g_capArmed) {
+        if (!any)
+            g_capArmed = 1;
+        return 0;
+    }
+    if (code == -1)
+        return 0;
+    g_capArmed = 0;
+    if (code == -2)
+        return -1;
+    {
+        /* the same input on another action: they swap */
+        int *t = pad ? g_padb : g_kbm, n = pad ? IN_PAD_COUNT : IN_KBM_COUNT;
+        for (i = 0; i < n; i++)
+            if (i != action && t[i] == code)
+                t[i] = t[action];
+        t[action] = code;
+    }
+    bind_save();
+    return 1;
+}
+
 /* ---- modern controls ------------------------------------------------------------------------
  *
  * The game moves a player with three values driven by 10 on/off flags (in the player record from
@@ -1044,11 +1241,11 @@ static void __cdecl player_controls(int p)
         ax = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTX) / 32767.0f;
         ay = -SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTY) / 32767.0f;
         aim = ax * ax + ay * ay > 0.35f * 0.35f;
-        fire = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 12000;
+        fire = pad_down(g, g_padb[IN_PAD_FIRE]);
         if (g_autofire && ax * ax + ay * ay > 0.6f * 0.6f)
             fire = 1; /* classic twin-stick: aiming fires */
-        gren = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 12000;
-        swb = SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_NORTH) || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+        gren = pad_down(g, g_padb[IN_PAD_GRENADE]);
+        swb = pad_down(g, g_padb[IN_PAD_NEXT]);
         sw = swb && !prevSw[dev & 1]; /* a press, not a hold */
         prevSw[dev & 1] = swb;
     } else {
@@ -1056,9 +1253,10 @@ static void __cdecl player_controls(int p)
         float wx, wy, gx, gy, sp[3];
         SDL_MouseButtonFlags b = SDL_GetMouseState(&wx, &wy);
         static int prevQ;
-        int q = k[SDL_SCANCODE_Q];
-        mx = (float)(k[SDL_SCANCODE_D] - k[SDL_SCANCODE_A]);
-        my = (float)(k[SDL_SCANCODE_W] - k[SDL_SCANCODE_S]);
+        int q = kbm_down(g_kbm[IN_KBM_NEXT]);
+        (void)k;
+        mx = (float)(kbm_down(g_kbm[IN_KBM_RIGHT]) - kbm_down(g_kbm[IN_KBM_LEFT]));
+        my = (float)(kbm_down(g_kbm[IN_KBM_UP]) - kbm_down(g_kbm[IN_KBM_DOWN]));
         /* aim at the mouse pointer: from the player's place on the screen */
         gl_window_to_game(wx, wy, &gx, &gy);
         cam_WorldToView((const float *)REC(p), sp);
@@ -1067,8 +1265,9 @@ static void __cdecl player_controls(int p)
             ay = sp[1] - gy;
             aim = ax * ax + ay * ay > 16.0f;
         }
-        fire = (b & SDL_BUTTON_LMASK) != 0;
-        gren = (b & SDL_BUTTON_RMASK) != 0;
+        (void)b;
+        fire = kbm_down(g_kbm[IN_KBM_FIRE]);
+        gren = kbm_down(g_kbm[IN_KBM_GRENADE]);
         sw = (q && !prevQ) || g_wheel > 0;
         prevQ = q;
         g_wheel = 0;

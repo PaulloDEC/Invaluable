@@ -689,17 +689,93 @@ static void __cdecl audio_input(void)
 }
 
 /* ---- Control Options (page 3) -------------------------------------------------------------- */
-/* Player 1 Controls, Player 2 Controls, Setup Controllers, Back (Joystick Panel is gone). */
+/* Original controls: Player 1 Controls, Player 2 Controls (the game's key-binding pages 4 and 5),
+   Setup Controllers, Back (Joystick Panel is gone). Modern controls: Keyboard and Mouse,
+   Controller (our binding pages, below), Setup Controllers, Back. */
+
+static int g_bind;              /* 0 the Control Options entries, 1 keyboard and mouse, 2 controller */
+static int g_capturing;         /* waiting for the new key or button */
+static DWORD g_bindQuiet;       /* presses ignored until then (the key that ended the wait) */
+
+static const char *const g_kbmLabel[IN_KBM_COUNT] = { "MOVE UP", "MOVE DOWN", "MOVE LEFT", "MOVE RIGHT",
+                                                      "FIRE", "GRENADE", "NEXT WEAPON" };
+static const char *const g_padLabel[IN_PAD_COUNT] = { "FIRE", "GRENADE", "NEXT WEAPON" };
+
+static void __cdecl bind_draw(void)
+{
+    int pad = g_bind == 2, n = in_bind_count(pad), k;
+    short y;
+    char line[96], name[48];
+    title(pad ? "CONTROLLER" : "KEYBOARD AND MOUSE", 0x78);
+    for (k = 0; k < n; k++) {
+        if (g_capturing && SEL == k + 1)
+            snprintf(name, sizeof name, "%s", pad ? "PRESS A BUTTON" : "PRESS A KEY");
+        else
+            in_bind_name(pad, k, name, sizeof name);
+        snprintf(line, sizeof line, "%s  %s", pad ? g_padLabel[k] : g_kbmLabel[k], name);
+        entry(k + 1, line, 0, (short)(0xA0 + k * 0x14));
+    }
+    entry(n + 1, "DEFAULTS", 0, (short)(0xA0 + n * 0x14));
+    entry(n + 2, str_Get(0xB9), 0, (short)(0xA0 + (n + 1) * 0x14)); /* BACK */
+    y = (short)(0xA0 + (n + 2) * 0x14 + 8);
+    ALIGN = 0;
+    /* (short lines: the small font wraps at the right edge) */
+    if (g_capturing) {
+        txt_DrawString("ESCAPE TO CANCEL", 200, y, COL_TITLE);
+    } else {
+        txt_DrawString(pad ? "LEFT STICK MOVES." : "THE MOUSE AIMS.", 200, y, COL_TITLE);
+        ALIGN = 0;
+        txt_DrawString(pad ? "RIGHT STICK AIMS." : "THE WHEEL CHANGES WEAPON TOO.", 200, (short)(y + 0x10), COL_TITLE);
+    }
+}
+
+static void __cdecl bind_input(void)
+{
+    int pad = g_bind == 2, n = in_bind_count(pad);
+    unsigned p = PRESS;
+    if (g_capturing) {
+        int r = in_capture(pad, SEL - 1);
+        if (r != 0) {
+            g_capturing = 0;
+            g_bindQuiet = GetTickCount() + 250;
+        }
+        return;
+    }
+    if (GetTickCount() < g_bindQuiet)
+        return;
+    move(p, n + 2, NULL);
+    if (p & P_RIGHT) { /* (Right and Select) */
+        if (SEL >= 1 && SEL <= n) {
+            in_capture_reset();
+            g_capturing = 1;
+        } else if (SEL == n + 1) {
+            in_bind_defaults(pad);
+        } else {
+            g_bind = 0;
+            SEL = pad ? 2 : 1;
+        }
+        return;
+    }
+    if (p & P_ESC) {
+        g_bind = 0;
+        SEL = pad ? 2 : 1;
+    }
+}
 
 static void __cdecl controls_draw(void)
 {
+    int modern = in_get_modern();
+    if (g_bind) {
+        bind_draw();
+        return;
+    }
     title(str_Get(0xB7), 0xA0); /* CONTROL OPTIONS */
     G(int, 0x532134) = 0;
     G(int, 0x532094) = 0x1E;
     ALIGN = 3;
-    txt_DrawString(str_Get(0xBA), 200, 200, SEL == 1 ? COL_SEL : COL_NORM);
+    txt_DrawString(modern ? "KEYBOARD AND MOUSE" : str_Get(0xBA), 200, 200, SEL == 1 ? COL_SEL : COL_NORM);
     ALIGN = 3;
-    txt_DrawString(str_Get(0xBB), 200, 0xF0, SEL == 2 ? COL_SEL : COL_NORM);
+    txt_DrawString(modern ? "CONTROLLER" : str_Get(0xBB), 200, 0xF0, SEL == 2 ? COL_SEL : COL_NORM);
     ALIGN = 3;
     txt_DrawString(str_Get(0xBC), 200, 0x118, SEL == 3 ? COL_SEL : COL_NORM);
     ALIGN = 3;
@@ -708,12 +784,22 @@ static void __cdecl controls_draw(void)
 
 static void __cdecl controls_input(void)
 {
-    unsigned p = PRESS;
+    unsigned p;
+    if (g_bind) {
+        bind_input();
+        return;
+    }
+    p = PRESS;
     move(p, 4, NULL);
     if (p & P_RIGHT) {
         switch (SEL) {
         case 1:
         case 2:
+            if (in_get_modern()) {
+                g_bind = SEL;
+                SEL = 1;
+                return;
+            }
             PAGE = SEL == 1 ? 4 : 5;
             SEL = 1;
             PRESS = 0;
@@ -894,5 +980,7 @@ void menu_install(const char *game_dir, int restarted)
 void menu_reset(void)
 {
     g_sub = 0;
+    g_bind = 0;
+    g_capturing = 0;
     g_leftTo = 0;
 }
