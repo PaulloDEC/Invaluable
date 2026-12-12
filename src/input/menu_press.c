@@ -35,3 +35,7 @@ int inv_menu_take(int dir)
 
 void inv_menu_mark(void) { g_lastMenu = GetTickCount(); }
 int inv_menu_showing(void) { return g_lastMenu && GetTickCount() - g_lastMenu < 300; }
+
+static void (*g_hold)(void);
+void inv_menu_set_hold(void (*fn)(void)) { g_hold = fn; }
+void inv_menu_hold(void) { if (g_hold) g_hold(); }

@@ -16,5 +16,7 @@ void inv_menu_press(int dir);        /* a key or button press, as it happens */
 int inv_menu_take(int dir);          /* 1 if there was a press since the last take (consumed) */
 void inv_menu_mark(void);            /* the menu routine ran (menus are on screen) */
 int inv_menu_showing(void);          /* the menu routine ran in the last fraction of a second */
+void inv_menu_hold(void);            /* Select/Back acted: hide what's held from the game until let go */
+void inv_menu_set_hold(void (*fn)(void)); /* the input layer's way of doing that */
 
 #endif

@@ -453,6 +453,7 @@ static void in_start(void)
     }
     g_sdl = 1;
     inv_menu_enable();
+    inv_menu_set_hold(in_after_movie);
     ids = SDL_GetGamepads(&n);
     for (i = 0; ids && i < n; i++)
         pad_added(ids[i]);

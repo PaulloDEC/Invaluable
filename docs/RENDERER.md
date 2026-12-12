@@ -169,6 +169,10 @@ The OpenGL version draws everything into one framebuffer of the mode size x `sca
 - Projected shadows fade out with distance: allow a longer shadow draw distance.
 - (Paul, Dec 2026) Sometimes a session runs at about 60 fps instead of the monitor's 100 Hz, depending on the start; not investigated yet, waiting for more data (the frame statistics in invaluable.log may help).
 
+- (Paul, 12 Dec, research first) **Downsampling like DuckStation**: render the 3D at a high resolution and filter it down to a 480-line (640x480) or 600-line (800x600) picture, then scale that up to the window, keeping the 2D (HUD, menus) crisp at full resolution. Look at how DuckStation does it (its "downsampling" modes) and report viability/difficulty.
+- (Paul, 12 Dec, research first) **Camera following**: the camera follows the player in jerky steps around corners and on small adjustments instead of easing. Read the camera code (0x405140 and around) and see what can be smoothed.
+- (Paul, 12 Dec) **HUD filtering**: the in-game HUD with the same choice of scaling (sharp / smooth / sharp bilinear) as the menus.
+
 - Done: the menus' animations step once per screen drawn (no clock); menu screens are held to [gfx] menu_fps (60).
 - Done: the start-up exception is in RPCRT4.dll, handled there; faults outside the game and the DLL are now logged as "exception ... in another module", with the module name.
 - Note (Paul, 2026-12-11, intermittent, not actioned): at 1920x1080 and above, camera and object movement sometimes showed a small hitch about once a second; at 1280x720 it was always smooth. After many resolution and fullscreen/windowed changes it went away at every resolution. Cause unknown (the PC, background software, overlays?). If it comes back: log frame times (interp stats every 5 s) at both resolutions and compare.

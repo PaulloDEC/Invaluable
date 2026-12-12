@@ -18047,6 +18047,7 @@ void __cdecl fn_00425710(void)
 #undef _DAT_01c6ea60
 #define DAT_01c6ea60 GVAR(int, 0x1C6EA60)
 #define _DAT_01c6ea60 GVAR(int, 0x1C6EA60)
+static int g_menuFresh;
 /* 0x4252D0 FUN_004252d0 */
 uint __cdecl fn_004252d0(void)
 
@@ -18058,6 +18059,12 @@ uint __cdecl fn_004252d0(void)
   uint uVar5;
   
   uVar5 = 0;
+  {
+    /* (Invaluable: whether a menu was already on screen, for act_on_press below) */
+    static int wasShowing;
+    wasShowing = inv_menu_showing();
+    g_menuFresh = !wasShowing;
+  }
   inv_menu_mark();
   if (DAT_00532134 != 0) {
     return 0;
@@ -18090,6 +18097,47 @@ uint __cdecl fn_004252d0(void)
     if (inv_menu_take(MENU_DOWN)) {
       uVar5 = uVar5 | 2;
       FUN_0045e6a0(0x1b,0);
+    }
+    /* Invaluable: Select, Back and Left/Right act when pressed, not when let go. The original
+       waits here (spinning) until they are released and only then reports them. Each counts once
+       per press: a key already held when the menu appears, or still held from the last press,
+       does nothing. After Select or Back, what's held is hidden from the game until it's let go,
+       so the press that started a level doesn't also fire, and so on. Left/Right on the slider
+       pages (0x49D4EC == 10) still repeat while held, as before. */
+    /* (not on the key-binding pages, 4 and 5: they read the next key pressed straight after
+       Select, so Select must be let go first, as in the original) */
+    if (GVAR(int, 0x1C2BFCC) != 4 && GVAR(int, 0x1C2BFCC) != 5) {
+      static int pSel, pEsc, pLeft, pRight;
+      int sel = DAT_01297940 != '\0' || DAT_0129792d != '\0' || DAT_00531a24 != 0 || DAT_01b31638 != 0;
+      int esc = DAT_0129793b != '\0';
+      int left = DAT_01297945 != 0 || DAT_00531a1c != 0;
+      int right = DAT_01297947 != '\0' || DAT_00531a20 != 0;
+      int slider = DAT_0049d4ec == 10;
+      if (g_menuFresh) {
+        pSel = sel; pEsc = esc; pLeft = left; pRight = right;
+      }
+      if (sel && !pSel) {
+        uVar5 = uVar5 | 0x10;
+        FUN_0045e6a0(0x6e,1);
+      } else if (esc && !pEsc) {
+        uVar5 = uVar5 | 0x40;
+        FUN_0045e6a0(0x6e,1);
+      } else if ((right && !pRight) || (slider && right && (int)(DVar2 - DAT_01c6ea60) >= 2)) {
+        DAT_01c6ea60 = DVar2 + DAT_0049d4ec;
+        uVar5 = uVar5 | 0x10;
+        FUN_0045e6a0(0x6e,1);
+      } else if ((left && !pLeft) || (slider && left && (int)(DVar2 - DAT_01c6ea60) >= 2)) {
+        DAT_01c6ea60 = DVar2 + DAT_0049d4ec;
+        uVar5 = uVar5 | 0x20;
+        FUN_0045e6a0(0x6e,1);
+      }
+      if ((right && !pRight) || (left && !pLeft))
+        DAT_01c6ea60 = DVar2 + 300; /* a held slider starts repeating after a moment */
+      pSel = sel; pEsc = esc; pLeft = left; pRight = right;
+      if (uVar5 & 0x50)
+        inv_menu_hold(); /* (a key still seen as held stays "already pressed" above) */
+      DAT_00532028 = 0;
+      goto LAB_inv_done;
     }
   }
   else if (DAT_00532028 == 0) {
@@ -18175,6 +18223,7 @@ LAB_004255a7:
       FUN_0040a890();
     } while (DAT_0129793b != '\0');
   }
+LAB_inv_done:
   if (g_menuPressHook) /* invaluable.exe: the options menu (src/menu/options.c) */
     uVar5 = g_menuPressHook(uVar5, INV_RETURN_ADDRESS());
   return uVar5;

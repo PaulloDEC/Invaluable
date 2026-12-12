@@ -163,3 +163,12 @@ src/menu/options.c (invaluable.exe): the options loop's page calls are redirecte
 - Setup Controllers (page 6): Control Style, Autofire, Rumble (0x49B760), Rumble Strength (0x49B764), Joystick and Mouse Sensitivity (greyed with modern controls).
 - Display Options also has Intro Movies ([gfx] intro_movies; the movie wrappers skip ragelogo/intro).
 - The font register 0x12978C8 picks the font (3 large, 0 small), not the alignment; text wraps at the right edge, so long text near the bottom writes past the screen (the first crash).
+
+### Menus act on press (12 Dec)
+
+fn_004252d0 (game_b14.c), invaluable.exe only (inv_menu_enabled): Select, Back and Left/Right are
+reported on the press instead of after the release (the original spins until they're let go). Each
+counts once per press (edge against the last call; keys already held when a menu appears count as
+already pressed). After Select/Back, inv_menu_hold (= in_after_movie) hides what's held from the game
+until let go. Slider pages (0x49D4EC == 10) repeat Left/Right while held, after 300 ms. The key-binding
+pages (0x1C2BFCC 4/5) keep the original release behaviour, since they read the next key straight away.
