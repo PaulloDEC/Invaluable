@@ -187,6 +187,16 @@ the wheel as next weapon. Next weapon on a controller is now Y only by default (
 
 ## Remaining tasks (12 Dec)
 
+0. **First next session: smoother on slower machines** (Paul's 2017 ThinkPad log, Vega 10, 1080p 60 Hz:
+   runs at 59-60 fps, 3-5 ms drawing, but frequent small hitches and some missed refreshes):
+   a. Windows timer resolution was 10 ms there ("timer 10.00 ms"; 0.5 ms on the desktop only because
+      other software raised it), so Sleep(1) in our frame waits overslept: call timeBeginPeriod(1)
+      at start (timeEndPeriod at exit).
+   b. The in-between delay rose to 94 ms at level start and crept down at 0.02 ms a frame (still
+      49 ms 45 s later at 60 Hz): settle faster (scale the creep by frame time, or snap down once
+      the batch window no longer needs it).
+   c. Later, if needed: time each frame to when it will be shown (last flip + refresh period)
+      rather than when drawing starts (3-5 ms of variation at 60 Hz).
 1. **Camera smoothing** (docs/CAMERA.md, option A): the drawn camera follows the game's camera
    with a critically damped spring (position and angles), cuts jump; mouse aim must use the drawn
    camera. Setting Off / Light / Strong.
