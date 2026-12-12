@@ -103,7 +103,7 @@ Notes for the menu design:
 ## Proposed sort (12 December 2026; Paul: drop redundant options and ones no reasonable user would turn off; those stay in the ini)
 
 In the menus (new):
-- Display: Resolution; Fullscreen/Windowed; Vsync; Frame rate limit (one choice for fps_limit + max_fps); Motion smoothing (interpolate: it adds about 34 ms of delay, so some players may want it off); Anti-aliasing (one choice: Off, 2x/4x/8x MSAA, 2x supersampling: msaa + scale); Texture filtering (as the game asks / sharp pixels / smooth / anisotropic); Perspective (Original / Wide); Menus and HUD (4:3 / stretched: keep_2d_aspect + stretch); Movie scanlines (purists may want them).
+- Display: Menu scaling (smooth_2d: Sharp (default) / Smooth / Sharp pixels); Resolution; Fullscreen/Windowed; Vsync; Frame rate limit (one choice for fps_limit + max_fps); Motion smoothing (interpolate: it adds about 34 ms of delay, so some players may want it off); Anti-aliasing (one choice: Off, 2x/4x/8x MSAA, 2x supersampling: msaa + scale); Texture filtering (as the game asks / sharp pixels / smooth / anisotropic); Perspective (Original / Wide); Menus and HUD (4:3 / stretched: keep_2d_aspect + stretch); Movie scanlines (purists may want them).
 - Controls: Control style (modern twin-stick / original); Autofire (modern only).
 
 ini only (always on for nearly everyone, or for tinkerers): wide_view, menu_fps, movie_fill, smooth_2d, shadow_distance, anisotropy strength, swap_players, window width/height (the window can be resized), hidpi, and the development settings (renderer, backend, ddlog, log, reserve_fallback, background_monitor, probes, hooks).

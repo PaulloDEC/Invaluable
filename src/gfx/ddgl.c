@@ -161,7 +161,7 @@ static int g_extraFrame;       /* the frame being presented is an in-between one
 void gl_extra_frame(int on) { g_extraFrame = on; }
 static int g_keep2d = 1;       /* 2D-only screens (menus, videos) shown 4:3, not stretched */
 static int g_zdrawn;           /* depth-tested 3D (the world) drawn since the last present */
-static int g_smooth2d = 1;     /* 640x480 screens scaled up: 0 sharp pixels, 1 smoothed */
+/* g_smooth2d (smooth_2d) is declared with set_2d_scaling */
 
 /* ---- objects ------------------------------------------------------------------------------ */
 
@@ -269,6 +269,7 @@ static LARGE_INTEGER g_lastFlip, g_freq;
 
 static GLint u3_mode, u3_tex0, u3_tex1, u3_has, u3_s0, u3_s0b, u3_s1, u3_s1b, u3_misc, u3_fogc, u3_aref;
 static GLint u2_tex, u2_marker, u2_layer;
+static GLint u2_sharp = -1, u2_texsize = -1;
 
 static const char *k_vs3 =
     "#version 330\n"
@@ -367,10 +368,18 @@ static const char *k_fs2 =
     "in vec2 vUV;\n"
     "uniform sampler2D uTex; uniform usampler2D uLayerTex;\n"
     "uniform int uLayer; uniform int uMarker;\n"
+    "uniform vec2 uSharp; uniform vec2 uTexSize;\n" /* sharp bilinear: whole-number scale per axis (0 = off) */
     "out vec4 oColor;\n"
     "void main() {\n"
     "    if (uLayer == 0) { oColor = texture(uTex, vUV); return; }\n"
-    "    if (uLayer == 2) { oColor = texture(uTex, vec2(vUV.x, 1.0 - vUV.y)); return; }\n"
+    "    if (uLayer == 2) {\n"
+    "        vec2 uv = vec2(vUV.x, 1.0 - vUV.y);\n"
+    "        if (uSharp.x > 0.0) {\n"
+    "            vec2 t = uv * uTexSize, c = fract(t) - 0.5, r = 0.5 - 0.5 / uSharp;\n"
+    "            uv = (floor(t) + 0.5 + (c - clamp(c, -r, r)) * uSharp) / uTexSize;\n"
+    "        }\n"
+    "        oColor = texture(uTex, uv); return;\n"
+    "    }\n"
     "    uint p = texture(uLayerTex, vec2(vUV.x, 1.0 - vUV.y)).r;\n"
     "    if (uMarker >= 0 && int(p) == uMarker) discard;\n"
     "    oColor = vec4(float((p >> 11) & 31u) / 31.0, float((p >> 5) & 63u) / 63.0, float(p & 31u) / 31.0, 1.0);\n"
@@ -498,6 +507,8 @@ static void gl_start(void)
     u2_tex = glGetUniformLocation(g_prog2d, "uTex");
     u2_layer = glGetUniformLocation(g_prog2d, "uLayer");
     u2_marker = glGetUniformLocation(g_prog2d, "uMarker");
+    u2_sharp = glGetUniformLocation(g_prog2d, "uSharp");
+    u2_texsize = glGetUniformLocation(g_prog2d, "uTexSize");
     glUseProgram(g_prog2d);
     glUniform1i(u2_tex, 0);
     glUniform1i(glGetUniformLocation(g_prog2d, "uLayerTex"), 1);
@@ -531,6 +542,24 @@ static void bind_canvas(void)
 {
     glBindFramebuffer(GL_FRAMEBUFFER, g_msaa > 1 ? g_msFbo : g_canvasFbo);
     glViewport(0, 0, g_canvasW, g_canvasH);
+}
+
+/* [gfx] smooth_2d for a 640x480 (or movie) picture drawn w x h canvas pixels: 1 smooth, 0 sharp
+   pixels (uneven at scales that aren't whole numbers), 2 sharp bilinear (whole-number scale with
+   hard edges, then smoothed the rest of the way: crisp and even). Sets the filter and the shader. */
+static int g_smooth2d;
+
+static void set_2d_scaling(int tw, int th, float w, float h)
+{
+    int lin = g_smooth2d != 0;
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, lin ? GL_LINEAR : GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, lin ? GL_LINEAR : GL_NEAREST);
+    if (g_smooth2d == 2 && w >= tw && h >= th) {
+        glUniform2f(u2_sharp, (float)(int)(w / tw), (float)(int)(h / th));
+        glUniform2f(u2_texsize, (float)tw, (float)th);
+    } else {
+        glUniform2f(u2_sharp, 0, 0);
+    }
 }
 
 static int g_movie;
@@ -594,8 +623,7 @@ void __cdecl gl_menu_present(void)
     glBindTexture(GL_TEXTURE_2D, tex);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 640, 480, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, g_smooth2d ? GL_LINEAR : GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, g_smooth2d ? GL_LINEAR : GL_NEAREST);
+    set_2d_scaling(640, 480, (float)g_canvasW, (float)g_canvasH);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glUniform1i(u2_layer, 2); /* a top-row-first RGBA texture */
@@ -789,8 +817,7 @@ static int movie_frame(void)
     glBindTexture(GL_TEXTURE_2D, tex);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, g_mvW, g_mvH, 0, GL_RGBA, GL_UNSIGNED_BYTE, g_mvOut);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, g_smooth2d ? GL_LINEAR : GL_NEAREST);
+    set_2d_scaling(g_mvW, g_mvH, rw * g_scale, rh * g_scale);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glUniform1i(u2_layer, 2);
@@ -2228,7 +2255,7 @@ void gl_init(const char *game_dir)
     g_vsync = (int)GetPrivateProfileIntA("gfx", "vsync", 1, ini);
     g_fpslimit = (int)GetPrivateProfileIntA("gfx", "fps_limit", 0, ini);
     g_stretch = (int)GetPrivateProfileIntA("gfx", "stretch", 0, ini);
-    g_smooth2d = (int)GetPrivateProfileIntA("gfx", "smooth_2d", 1, ini);
+    g_smooth2d = (int)GetPrivateProfileIntA("gfx", "smooth_2d", 2, ini);
     g_movieFill = (int)GetPrivateProfileIntA("gfx", "movie_fill", 1, ini);
     g_menuFps = (int)GetPrivateProfileIntA("gfx", "menu_fps", 60, ini);
     g_movieScan = (int)GetPrivateProfileIntA("gfx", "movie_scanlines", 0, ini);
