@@ -17,6 +17,10 @@ void in_update(void);               /* handles SDL's events; called whenever the
 void in_shutdown(void);
 void in_after_movie(void);
 void in_set_fullscreen(int full);       /* the options menu */
-int in_is_fullscreen(void);          /* keys and buttons held as a movie ends do nothing until let go */
+int in_is_fullscreen(void);
+void in_set_modern(int on);
+int in_get_modern(void);
+void in_set_autofire(int on);
+int in_get_autofire(void);          /* keys and buttons held as a movie ends do nothing until let go */
 
 #endif

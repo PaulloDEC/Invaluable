@@ -156,6 +156,11 @@ void cfg_ReadConfigTxt(void)
     CFG_INT("MULTITEXTUREMODE", 0x4A3BC0);
     CFG_INT("LIGHTINGMODE", 0x49B824);
     CFG_INT("FRAMESCALING", 0x536AD4);
+#ifdef INV_HOST
+    /* invaluable.exe: Frame Locking (FrameScaling 1: a pass of the level loop at least every 32 ms)
+       only adds delay to the in-between frames; it is always off, and gone from the menu. */
+    GVAR(int, 0x536AD4) = 0;
+#endif
     CFG_INT("BUMPMAPPING", 0x4A2D88);
     CFG_INT("VIDEOTEXTURE", 0x4A2D84);
     CFG_INT("DETAILLEVEL", 0x536AD8);

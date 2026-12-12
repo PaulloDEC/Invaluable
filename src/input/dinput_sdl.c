@@ -160,6 +160,12 @@ int in_is_fullscreen(void)
     return g_full != 0;
 }
 
+/* The options menu: control style and autofire. */
+void in_set_modern(int on) { g_modern = on != 0; }
+int in_get_modern(void) { return g_modern; }
+void in_set_autofire(int on) { g_autofire = on != 0; }
+int in_get_autofire(void) { return g_autofire; }
+
 static int pad_slot(SDL_JoystickID id)
 {
     int i;

@@ -152,3 +152,14 @@ Original options to check before keeping:
 9. **Modern rebinding (pages 4/5)**: later, as its own step: modern actions need configurable bindings in dinput_sdl first.
 
 Order: 1+2+3+4 (the framework and the page with the most new settings), then 5-7, then 8, then 9.
+
+## Built (12 December 2026)
+
+src/menu/options.c (invaluable.exe): the options loop's page calls are redirected (call sites 0x4297E5/EA page 0, 0x4297F4/F9 page 1, 0x42983D/42 page 2, 0x42989C/A1 page 3, 0x429AC9/CE page 6; each checked before patching).
+- Page 0 shows the Options page (Graphics, Display, Audio, Control Options, Back) or the Display Options page (kept as page 0, g_sub).
+- Graphics (page 1): Gore, Lensflare, Corona, Shadows, Video Texturing, Bumpmapping, Detail Level. Frame Locking is forced off when config.txt is read (core_config.c, INV_HOST).
+- Audio (page 2): Master and Music volume (the original bars), Sound Effects, 3D Sound Effects (the game's own switch, with config.txt's provider).
+- Control Options (page 3): Player 1/2 Controls, Setup Controllers, Back.
+- Setup Controllers (page 6): Control Style, Autofire, Rumble (0x49B760), Rumble Strength (0x49B764), Joystick and Mouse Sensitivity (greyed with modern controls).
+- Display Options also has Intro Movies ([gfx] intro_movies; the movie wrappers skip ragelogo/intro).
+- The font register 0x12978C8 picks the font (3 large, 0 small), not the alignment; text wraps at the right edge, so long text near the bottom writes past the screen (the first crash).

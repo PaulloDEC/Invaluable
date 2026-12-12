@@ -88,7 +88,7 @@ static char n_resbuf[24][16];
 static const char *n_res[24];
 
 enum { O_SCALING, O_RES, O_WINDOW, O_VSYNC, O_FPS, O_SMOOTH, O_AA, O_FILTER, O_PERSP, O_ASPECT, O_BRIGHT,
-       O_SCAN, O_COUNT };
+       O_SCAN, O_INTRO, O_COUNT };
 
 static Opt g_opt[O_COUNT] = {
     { "MENU SCALING", "gfx", "smooth_2d", 3, v_scaling, n_scaling, 1, 2, 0 },
@@ -103,6 +103,7 @@ static Opt g_opt[O_COUNT] = {
     { "MENUS AND HUD", "gfx", "keep_2d_aspect", 2, v_aspect, n_aspect, 1, 1, 0 },
     { "BRIGHTNESS", "gfx", "brightness", 31, v_bright, n_bright, 1, 100, 0 },
     { "MOVIE SCANLINES", "gfx", "movie_scanlines", 2, v_onoff, n_onoff, 1, 0, 0 },
+    { "INTRO MOVIES", "gfx", "intro_movies", 2, v_onoff, n_onoff, 1, 1, 0 },
 };
 
 static int index_of(const Opt *o, int v)
@@ -252,11 +253,20 @@ static void apply(int i)
         gl_set_option("keep_2d_aspect", v);
         hud2d_enable(v);
         break;
+    case O_INTRO:
+        write_int(o->section, o->key, v); /* read by invaluable.exe's movie wrappers */
+        break;
     default:
         write_int(o->section, o->key, v);
         gl_set_option(o->key, v);
         break;
     }
+}
+
+/* [gfx] intro_movies=0: the Rage logo and intro movies at start-up are skipped (host.c). */
+int menu_intro_movies(void)
+{
+    return g_opt[O_INTRO].vals[g_opt[O_INTRO].cur];
 }
 
 /* ---- the Options page ------------------------------------------------------------------------ */
@@ -384,6 +394,310 @@ static void __cdecl display_input(void)
     }
 }
 
+/* ---- simple pages: a title and entries, in the original pages' style ------------------------ */
+
+static void title(const char *t, short y)
+{
+    ALIGN = 3;
+    txt_DrawString(t, 200, y, COL_TITLE);
+}
+
+static void entry(int n, const char *text, int grey, short y)
+{
+    ALIGN = 0;
+    TXTFLAG = 1;
+    txt_DrawString(text, 200, y, grey ? COL_GREY : SEL == n ? COL_SEL : COL_NORM);
+}
+
+/* up/down over entries 1..count, skipping greyed ones */
+static void move(unsigned p, int count, const int *grey)
+{
+    int k;
+    if (SEL < 1 || SEL > count)
+        SEL = 1;
+    for (k = 0; k < count && (p & (P_UP | P_DOWN)); k++) {
+        if (p & P_UP)
+            SEL = SEL == 1 ? count : SEL - 1;
+        else
+            SEL = SEL == count ? 1 : SEL + 1;
+        if (!grey || !grey[SEL])
+            break;
+    }
+}
+
+static int toggle(volatile int *v) { *v = !*v; return *v; }
+
+/* ---- Graphics Options (the game's Video Options, page 1) ---------------------------------- */
+/* Gore, Lensflare, Corona, Shadows, Video Texturing, Bumpmapping, Detail Level: the same variables
+   and strings as 0x426BE0 / 0x427330. Mipmapping, the three gamma entries and Frame Locking are
+   gone (texture filtering and brightness are on Display Options; Frame Locking is always off). */
+#define GORE G(int, 0x49B808)
+#define CENSORED G(int, 0x5320E4)
+#define LENSFLARE G(int, 0x49B810)
+#define CORONA G(int, 0x49B814)
+#define SHADOWS G(int, 0x536A5C)
+#define VIDTEX G(int, 0x4A2D84)
+#define BUMP G(int, 0x4A2D88)
+#define DETAIL G(int, 0x536AD8)
+#define BUMP_OK() (((BOOLFN)0x45D120)() & 0xFF)
+
+static void __cdecl gfx_draw(void)
+{
+    title("GRAPHICS OPTIONS", 0x78);
+    entry(1, str_Get(GORE ? 0xBE : 0xBF), CENSORED != 0, 0xA0);
+    entry(2, str_Get(LENSFLARE ? 0xC2 : 0xC3), 0, 0xB4);
+    entry(3, str_Get(CORONA ? 0xC4 : 0xC5), 0, 0xC8);
+    entry(4, str_Get(0x22E + (SHADOWS ? 1 : 0)), 0, 0xDC);
+    entry(5, str_Get(VIDTEX ? 0x232 : 0x233), 0, 0xF0);
+    entry(6, str_Get(BUMP && BUMP_OK() ? 0x234 : 0x235), !BUMP_OK(), 0x104);
+    entry(7, str_Get(0x236 + (DETAIL >= 0 && DETAIL <= 2 ? DETAIL : 1)), 0, 0x118);
+    entry(8, str_Get(0x239), 0, 0x140); /* BACK */
+}
+
+static void __cdecl gfx_input(void)
+{
+    unsigned p = PRESS;
+    int grey[9] = { 0 };
+    grey[1] = CENSORED != 0;
+    grey[6] = !BUMP_OK();
+    REPEAT1 = 200;
+    REPEAT2 = 500;
+    if (!BUMP_OK())
+        BUMP = 0;
+    if (CENSORED)
+        GORE = 0;
+    move(p, 8, grey);
+    if (p & (P_RIGHT | P_LEFT)) {
+        switch (SEL) {
+        case 1: if (!CENSORED) toggle(&GORE); break;
+        case 2: toggle(&LENSFLARE); break;
+        case 3: toggle(&CORONA); break;
+        case 4: toggle(&SHADOWS); break;
+        case 5: toggle(&VIDTEX); break;
+        case 6: if (BUMP_OK()) toggle(&BUMP); break;
+        case 7:
+            DETAIL = (p & P_RIGHT) ? (DETAIL + 1) % 3 : (DETAIL + 2) % 3;
+            break;
+        case 8:
+            if (p & P_RIGHT) { PAGE = 0; SEL = 1; }
+            break;
+        }
+    }
+    if (p & P_ESC) {
+        PAGE = 0;
+        SEL = 1;
+    }
+}
+
+/* ---- Audio Options (page 2) ---------------------------------------------------------------- */
+/* As 0x4277E0 / 0x427BE0 (the loop copies the settings to 0x49DE88.. before and back after),
+   without Speaker Type and Speaker Geometry. */
+#define SND_ON G(int, 0x49DE88)
+#define SND_3D G(int, 0x49DE8C)
+#define VOL_MASTER G(int, 0x49DE90)
+#define VOL_MUSIC G(int, 0x4B0F9C)
+#define VOL_MASTER_LIVE G(int, 0x4B0F94)
+#define SCREEN_BUF (*(BYTE *volatile *)0x536A80) /* the 640x480 menu screen, 16-bit */
+#define ART_BUF (*(BYTE *volatile *)0x536A84)    /* the menu graphics */
+
+/* A volume bar as the original draws it: the empty bar, then the filled part, 22 lines. */
+static void bar(DWORD at, int percent)
+{
+    DWORD *dst = (DWORD *)(SCREEN_BUF + at), *src = (DWORD *)(ART_BUF + 0x2B380);
+    int y, x, n = percent < 1 ? 1 : percent;
+    for (y = 0; y < 22; y++, dst += 0x140, src += 0x140)
+        for (x = 0; x < 0x65; x++)
+            dst[x] = src[x];
+    dst = (DWORD *)(SCREEN_BUF + at + 2);
+    src = (DWORD *)(ART_BUF + 0x32180);
+    for (y = 0; y < 22; y++, dst += 0x140, src += 0x140)
+        for (x = 0; x < n; x++)
+            dst[x] = src[x];
+}
+
+static void __cdecl audio_draw(void)
+{
+    title(str_Get(0xB6), 0xA0); /* AUDIO OPTIONS */
+    entry(1, str_Get(0x23A), 0, 200);  /* MASTER VOLUME */
+    bar(0x43EB8, VOL_MASTER_LIVE);
+    entry(2, str_Get(0x23B), 0, 0xF0); /* MUSIC VOLUME */
+    bar(0x506B8, VOL_MUSIC);
+    entry(3, str_Get((SND_ON ^ 1) + 0x98), 0, 0x118);
+    entry(4, str_Get((SND_3D ^ 1) + 0x9A), !SND_ON, 300);
+    entry(5, str_Get(0xA3), 0, 0x154); /* BACK */
+}
+
+static void __cdecl audio_input(void)
+{
+    unsigned p = PRESS;
+    int grey[6] = { 0 };
+    grey[4] = !SND_ON;
+    REPEAT1 = 200;
+    REPEAT2 = 300;
+    if (SEL == 1 || SEL == 2) {
+        REPEAT1 = 10;
+        REPEAT2 = 10;
+    }
+    move(p, 5, grey);
+    if (p & (P_RIGHT | P_LEFT)) {
+        int d = (p & P_RIGHT) ? 5 : -5;
+        switch (SEL) {
+        case 1:
+            if ((d > 0 && VOL_MASTER <= 99) || (d < 0 && VOL_MASTER > 0))
+                VOL_MASTER += d;
+            break;
+        case 2:
+            if ((d > 0 && VOL_MUSIC <= 99) || (d < 0 && VOL_MUSIC > 0))
+                VOL_MUSIC += d;
+            break;
+        case 3:
+            SND_ON ^= 1;
+            if (!SND_ON)
+                ((void (__cdecl *)(void))0x45D370)();
+            break;
+        case 4:
+            if (SND_ON)
+                SND_3D ^= 1;
+            break;
+        case 5:
+            if (p & P_RIGHT) { PAGE = 0; SEL = 2; }
+            break;
+        }
+    }
+    if (VOL_MASTER < VOL_MUSIC)
+        VOL_MUSIC = VOL_MASTER;
+    if (!SND_ON)
+        SND_3D = 0;
+    if (p & P_ESC) {
+        PAGE = 0;
+        SEL = 2;
+    }
+}
+
+/* ---- Control Options (page 3) -------------------------------------------------------------- */
+/* Player 1 Controls, Player 2 Controls, Setup Controllers, Back (Joystick Panel is gone). */
+
+static void __cdecl controls_draw(void)
+{
+    title(str_Get(0xB7), 0xA0); /* CONTROL OPTIONS */
+    G(int, 0x532134) = 0;
+    G(int, 0x532094) = 0x1E;
+    ALIGN = 3;
+    txt_DrawString(str_Get(0xBA), 200, 200, SEL == 1 ? COL_SEL : COL_NORM);
+    ALIGN = 3;
+    txt_DrawString(str_Get(0xBB), 200, 0xF0, SEL == 2 ? COL_SEL : COL_NORM);
+    ALIGN = 3;
+    txt_DrawString(str_Get(0xBC), 200, 0x118, SEL == 3 ? COL_SEL : COL_NORM);
+    ALIGN = 3;
+    txt_DrawString(str_Get(0xB9), 200, 0x140, SEL == 4 ? COL_SEL : COL_NORM);
+}
+
+static void __cdecl controls_input(void)
+{
+    unsigned p = PRESS;
+    move(p, 4, NULL);
+    if (p & P_RIGHT) {
+        switch (SEL) {
+        case 1:
+        case 2:
+            PAGE = SEL == 1 ? 4 : 5;
+            SEL = 1;
+            PRESS = 0;
+            G(int, 0x532134) = 0;
+            return;
+        case 3: PAGE = 6; SEL = 1; break;
+        case 4: PAGE = 0; SEL = 4; break;
+        }
+    }
+    if (p & P_ESC) {
+        PAGE = 0;
+        SEL = 3;
+    }
+}
+
+/* ---- Setup Controllers (page 6) ------------------------------------------------------------ */
+/* Control style and autofire (new), Rumble (the game's force feedback, 0x49B760, and its strength
+   0x49B764), joystick and mouse sensitivity (original controls only). */
+#define FF_ON G(int, 0x49B760)
+#define FF_GAIN G(int, 0x49B764)
+#define FF_OK (G(BYTE, 0x536A48) != 0)
+#define JOY_SENS G(int, 0x5319F8)
+#define MOUSE_SENS G(int, 0x4A2D60)
+
+static void __cdecl setup_draw(void)
+{
+    static const char *const gain[] = { "VERY LOW", "LOW", "MEDIUM", "HIGH" };
+    char line[64];
+    int modern = in_get_modern(), g = FF_GAIN / 2500 - 1;
+    title(str_Get(0xBC), 0x78); /* SETUP CONTROLLERS */
+    snprintf(line, sizeof line, "CONTROL STYLE  %s", modern ? "MODERN" : "ORIGINAL");
+    entry(1, line, 0, 0xA0);
+    snprintf(line, sizeof line, "AUTOFIRE  %s", in_get_autofire() ? "ON" : "OFF");
+    entry(2, line, !modern, 0xB4);
+    snprintf(line, sizeof line, "RUMBLE  %s", FF_ON ? "ON" : "OFF");
+    entry(3, line, !FF_OK, 0xC8);
+    snprintf(line, sizeof line, "RUMBLE STRENGTH  %s", gain[g < 0 ? 0 : g > 3 ? 3 : g]);
+    entry(4, line, !FF_OK || !FF_ON, 0xDC);
+    entry(5, str_Get(JOY_SENS == 300 ? 0xD0 : JOY_SENS == 600 ? 0xD1 : 0xCF), modern, 0xF0);
+    entry(6, str_Get(0x44C + (MOUSE_SENS >= 0 && MOUSE_SENS <= 4 ? MOUSE_SENS : 2)), modern, 0x104);
+    entry(7, str_Get(0xCE), 0, 0x12C); /* BACK */
+}
+
+static void __cdecl setup_input(void)
+{
+    unsigned p = PRESS;
+    int modern = in_get_modern();
+    int grey[8] = { 0 };
+    grey[2] = !modern;
+    grey[3] = !FF_OK;
+    grey[4] = !FF_OK || !FF_ON;
+    grey[5] = grey[6] = modern;
+    REPEAT1 = 200;
+    REPEAT2 = 500;
+    move(p, 7, grey);
+    if (p & (P_RIGHT | P_LEFT)) {
+        int up = (p & P_RIGHT) != 0;
+        switch (SEL) {
+        case 1:
+            in_set_modern(!modern);
+            WritePrivateProfileStringA("input", "controls", !modern ? "modern" : "original", g_ini);
+            break;
+        case 2:
+            if (modern) {
+                in_set_autofire(!in_get_autofire());
+                write_int("input", "autofire", in_get_autofire());
+            }
+            break;
+        case 3: if (FF_OK) toggle(&FF_ON); break;
+        case 4:
+            if (FF_OK && FF_ON) {
+                FF_GAIN += up ? 2500 : -2500;
+                if (FF_GAIN > 10000) FF_GAIN = 2500;
+                if (FF_GAIN < 2500) FF_GAIN = 10000;
+            }
+            break;
+        case 5:
+            if (!modern) {
+                JOY_SENS += up ? 300 : -300;
+                if (JOY_SENS > 600) JOY_SENS = 0;
+                if (JOY_SENS < 0) JOY_SENS = 600;
+            }
+            break;
+        case 6:
+            if (!modern)
+                MOUSE_SENS = up ? (MOUSE_SENS + 1) % 5 : (MOUSE_SENS + 4) % 5;
+            break;
+        case 7:
+            if (up) { PAGE = 3; SEL = 3; }
+            break;
+        }
+    }
+    if (p & P_ESC) {
+        PAGE = 3;
+        SEL = 3;
+    }
+}
+
 /* ---- page 0 ------------------------------------------------------------------------------- */
 
 static void __cdecl page0_draw(void)
@@ -423,7 +737,15 @@ void menu_install(const char *game_dir)
     }
     patch_call(0x4297E5, (void *)page0_draw, 0x426A70);
     patch_call(0x4297EA, (void *)page0_input, 0x427E20);
-    log_printf("menu: options menu with Graphics and Display Options");
+    patch_call(0x4297F4, (void *)gfx_draw, 0x426BE0);
+    patch_call(0x4297F9, (void *)gfx_input, 0x427330);
+    patch_call(0x42983D, (void *)audio_draw, 0x4277E0);
+    patch_call(0x429842, (void *)audio_input, 0x427BE0);
+    patch_call(0x42989C, (void *)controls_draw, 0x428450);
+    patch_call(0x4298A1, (void *)controls_input, 0x428610);
+    patch_call(0x429AC9, (void *)setup_draw, 0x428040);
+    patch_call(0x429ACE, (void *)setup_input, 0x4282A0);
+    log_printf("menu: options menus: Graphics, Display, Audio, Control Options and Setup Controllers");
 }
 
 /* The options loop starts on the Options page each time it is opened. */

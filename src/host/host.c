@@ -19,6 +19,7 @@
 void hud2d_install(void); /* gfx/hud2d.c */
 void interp_install(int max_fps); /* gfx/interp.c */
 void hud2d_enable(int on); /* gfx/hud2d.c */
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -411,8 +412,27 @@ static void after_movie(void)
         gl_movie(0);
 }
 
+/* [gfx] intro_movies=0 (Display Options): the Rage logo and intro movies at start-up are skipped. */
+static int skip_intro(const char *name)
+{
+    char low[MAX_PATH];
+    size_t i;
+    if (menu_intro_movies() || !name)
+        return 0;
+    for (i = 0; name[i] && i < sizeof low - 1; i++)
+        low[i] = (char)tolower((unsigned char)name[i]);
+    low[i] = 0;
+    if (strstr(low, "ragelogo") || strstr(low, "\\intro.")) {
+        log_printf("host: movie %s skipped ([gfx] intro_movies=0)", name);
+        return 1;
+    }
+    return 0;
+}
+
 static void __cdecl movie_then_flush(const char *name)
 {
+    if (skip_intro(name))
+        return;
     log_printf("host: movie %s (Bink player)", name);
     if (g_glrend)
         gl_movie(1);
@@ -471,6 +491,8 @@ static void __cdecl movie_hook(int kind) /* g_movieHook: the movies played from 
 /* the other movie player (0x464260, five arguments) */
 static void __cdecl movie2_then_flush(const char *name, DWORD a, DWORD b, DWORD c, DWORD d)
 {
+    if (skip_intro(name))
+        return;
     log_printf("host: movie %s (second player)", name);
     if (g_glrend)
         gl_movie(2);
