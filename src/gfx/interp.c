@@ -265,7 +265,7 @@ static int allowed(void)
     return DEMO_MODE == 0 && NETWORK == 0 && TWO_PASS == 0 && PAUSED == 0;
 }
 
-static double g_msOffset;           /* GetTickCount ms - QPC ms */
+static double g_msOffset;           /* logic clock ms - QPC ms */
 static double g_msTarget;           /* where the offset is heading (corrections are eased in) */
 
 /* Diagnostics for stutter that doesn't show as a lower frame rate: what moment each frame shows
@@ -357,7 +357,7 @@ static void stats_frame(LARGE_INTEGER s0)
                            "%.0f ms behind, last batch %d ms%s%s)", gap, step, g_dg.rawT,
                            g_dg.rawT > 1 ? ": past the newest state" : g_dg.rawT < 0 ? ": before the oldest" : "",
                            g_delay, g_dg.lastBatch,
-                           g_dg.lastDelayUp > 0 ? ", delay just grew" : "", g_dg.lastOffset > 0 ? ", clock just adjusted" : "");
+                           g_dg.lastDelayUp > 0 ? ", delay just grew" : "", g_dg.lastOffset != 0 ? ", clock just adjusted" : "");
         }
     }
     g_dg.prevShow = g_dg.show;
@@ -486,14 +486,31 @@ static void __cdecl wait_hook(void)
         rng_save(g_rngStart);
         g_rngHave = 0;
         {
-            /* line the QPC clock up with GetTickCount (coarse, so only ever move it later) */
-            double d = (double)GetTickCount() - (now_ms() - g_msOffset);
+            /* Line the QPC clock up with the logic's own clock. The logic's time (clk) is never
+               ahead of the real time it was reached at, and it lags by up to about 30 ms
+               (15 ms steps on GetTickCount, which itself moves every 15.6 ms), so the largest
+               clk - QPC over the last second or so is the closest line-up. A rolling window, so
+               one bad reading ages out: before, this followed GetTickCount and could only ever
+               move later, so a single late reading (the thread held up between the two clock
+               reads) left frames timed ahead of the logic for the rest of the session, running
+               out of states (judder) however long the delay. */
+            static double win[64];
+            static int nwin;
+            double e = (double)clk - (now_ms() - g_msOffset), mx;
+            int k, n;
+            if (nwin && g_nsnap <= 1)
+                nwin = 0; /* a break: the logic's clock may have been reset */
+            win[nwin++ & 63] = e;
+            n = nwin < 64 ? nwin : 64;
+            mx = win[0];
+            for (k = 1; k < n; k++)
+                if (win[k] > mx) mx = win[k];
             if (g_msOffset < -1e17) {
-                g_msOffset = g_msTarget = d; /* the first time: at once */
-            } else if (d > g_msTarget) {
+                g_msOffset = g_msTarget = mx; /* the first time: at once */
+            } else if (mx > g_msTarget + 1.0 || mx < g_msTarget - 1.0) {
                 g_dg.offsetMoves++;
-                g_dg.offsetSum += d - g_msTarget;
-                g_msTarget = d; /* later: eased in (below), so the picture doesn't jump */
+                g_dg.offsetSum += mx - g_msTarget;
+                g_msTarget = mx; /* eased in (below), so the picture doesn't jump */
             }
         }
     }
@@ -512,10 +529,12 @@ static void __cdecl wait_hook(void)
         g_margin -= 0.0005; /* about 1 ms every 15 s at 120 frames a second */
         if (g_margin < 0) g_margin = 0;
     }
-    if (g_msOffset < g_msTarget) {
-        /* clock corrections eased in at 0.25 ms a frame (the picture runs 3% fast for a moment) */
+    if (g_msOffset != g_msTarget) {
+        /* clock corrections eased in at 0.25 ms a frame (the picture runs 3% fast or slow for a
+           moment) */
         double step = g_msTarget - g_msOffset;
         if (step > 0.25) step = 0.25;
+        if (step < -0.25) step = -0.25;
         g_msOffset += step;
         g_dg.lastOffset = step;
     }

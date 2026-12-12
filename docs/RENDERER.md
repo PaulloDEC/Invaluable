@@ -209,3 +209,11 @@ left the newest state always a few ms short, so frames held it and motion moved 
 states, -0.0005 ms a frame; logged on the "frames:" line. Also the pacing detector now counts only
 frames that come at least as fast as the refresh (the 60 fps menus found the driver's queue empty,
 so their swaps returned at once even with vsync working, and switched pacing on).
+
+Then a run with NVIDIA on "layered" (vsync still blocking, 7.4 ms waits) learnt the full 40 ms margin
+and still ran out of states on ~13% of frames: the frame clock was ahead of the logic by more than
+any sensible delay. Root cause: the QPC/GetTickCount line-up only ever moved later, so one late
+reading (thread held up between the two clock reads, often around level start) shifted it ahead for
+the whole session; how far varied by run, which is why the judder came and went. Now lined up with
+the logic clock itself (clk is never ahead of real time): the largest clk - QPC over the last 64
+passes, eased in both directions, so a bad reading ages out in about a second.
