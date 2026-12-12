@@ -17,6 +17,7 @@
  * 0x1BC1BE0, count 0x1C0A6C4: position +0, angles +0x18). Not yet: shots, particles, animation. */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <math.h>
 #include <string.h>
 #include "ddgl.h"
 #include "../hook/log.h"
@@ -526,15 +527,18 @@ static void __cdecl wait_hook(void)
     if (g_delay > g_delayMin)
         g_delay -= 0.02; /* creep back towards the smallest safe delay */
     if (g_margin > 0) {
-        g_margin -= 0.0005; /* about 1 ms every 15 s at 120 frames a second */
+        g_margin -= 0.002; /* about 1 ms every 4 s at 120 frames a second */
         if (g_margin < 0) g_margin = 0;
     }
     if (g_msOffset != g_msTarget) {
         /* clock corrections eased in at 0.25 ms a frame (the picture runs 3% fast or slow for a
            moment) */
-        double step = g_msTarget - g_msOffset;
-        if (step > 0.25) step = 0.25;
-        if (step < -0.25) step = -0.25;
+        double step = g_msTarget - g_msOffset, lim = 0.25;
+        /* large corrections (level start) faster: an eighth of the gap a frame */
+        if (fabs(step) / 8 > lim) lim = fabs(step) / 8;
+        if (lim > 2.0) lim = 2.0;
+        if (step > lim) step = lim;
+        if (step < -lim) step = -lim;
         g_msOffset += step;
         g_dg.lastOffset = step;
     }
@@ -558,7 +562,9 @@ static void __cdecl wait_hook(void)
     g_dg.rawT = t;
     if (show > g_snap[g_head].clk) {
         g_dg.starved++;
-        if (g_nsnap >= 3 && g_margin < 40) {
+        if (g_nsnap >= 3 && g_margin < 40 && fabs(g_msTarget - g_msOffset) < 2.0) {
+            /* (not while a clock correction is still being eased in: running short then is the
+               correction's doing, not a sign the delay is too small) */
             /* ran out of states: show a little further back from now on */
             g_margin += 0.5;
             g_delay += 0.5;

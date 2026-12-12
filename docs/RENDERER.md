@@ -217,3 +217,9 @@ reading (thread held up between the two clock reads, often around level start) s
 the whole session; how far varied by run, which is why the judder came and went. Now lined up with
 the logic clock itself (clk is never ahead of real time): the largest clk - QPC over the last 64
 passes, eased in both directions, so a bad reading ages out in about a second.
+
+Confirmed by four runs (native and layered, fullscreen and switching): no judder. Tidy-up after run 4,
+where a 47 ms line-up correction at level start, eased in at 0.25 ms a frame, starved frames meanwhile
+and inflated the learnt margin to ~30 ms (extra latency, slow to decay): corrections now ease in at up
+to an eighth of the gap a frame (max 2 ms), the margin doesn't learn while a correction is pending,
+and it decays at 0.002 ms a frame (1 ms per ~4 s).
