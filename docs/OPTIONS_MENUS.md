@@ -97,5 +97,5 @@ Notes for the menu design:
 - fps_limit (cap on the game's own frames) and max_fps (cap on all frames with interpolation) overlap and confuse; a menu could offer one "Frame rate limit" (Off / 30 / 60 / 120 / 144 / ...) mapped onto both.
 - keep_2d_aspect (4:3 HUD and screens) and stretch (stretch them to fill) could be one three-way choice: 4:3 with bars / stretched / (HUD only at 4:3).
 - With menu_fps in place, the original "Frame Locking" option may not be needed; check what it does before removing it.
-- Settings that are for development or diagnosis stay in the ini only: renderer, backend, ddlog, log, hidpi, perspective? (Paul: worth a menu option), reserve_fallback, background_monitor, probes, hooks.
+- Settings that are for development or diagnosis stay in the ini only: renderer, backend, ddlog, log, hidpi, reserve_fallback, background_monitor, probes, hooks.
 - Settings that need a restart (renderer, backend, hidpi, msaa? scale?) should say so in the menu, or be applied live where possible.
