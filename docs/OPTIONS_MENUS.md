@@ -122,3 +122,10 @@ Original options to check before keeping:
 - With modern controls, the Player 1/2 rebinding pages list and rebind the modern actions (move up/down/left/right, fire, grenade, next weapon).
 - Settings apply live wherever reasonable; a "takes effect after restart" note only where live would be risky.
 - Menus act when a key or button is pressed, not when it is let go.
+
+## Findings on the original options (12 December 2026)
+
+- **Frame Locking is not a frame cap.** It is config.txt's FrameScaling (0x536AD4), and it chooses how the level loop (game_RunLevel, game_b14.c ~3887 and ~4234) paces the game: with FrameScaling 0 a pass of the loop runs every 15 ms or more and the number of logic steps comes from the measured frame time (constants 0x487928 / 0x487998 / 0x487A28); with FrameScaling 1 a pass waits at least 32 ms and runs elapsed x 70 / 1000 steps, 2 to 7. Paul's logs (batches of 15 ms) show it at 0. With in-between frames the 15 ms pacing gives the smaller delay, so the port should probably fix it at 0 and take it out of the menu (ini only, or nowhere); check which menu label is which value first.
+- Gamma: DisplayGammaRed/Green/Blue in config.txt (256 = normal), set through DirectDraw gamma ramps, which most modern drivers don't offer (hence greyed out). The OpenGL renderer could apply it itself (one Brightness setting, or the three).
+- 3D sound: config.txt's 3D_Sound_Provider picks a Miles Sound System provider (the MSS*.M3D files: Fast 2D, DirectSound3D hardware/software, EAX, A3D, RSX, Dolby). On modern Windows only Fast 2D and the DirectSound3D software/hardware ones (emulated) do anything; EAX, A3D and RSX need hardware and drivers from the 90s. Speaker_Setup / Speaker_Orientation (speaker type and geometry) are Miles settings for those providers. To check in play: whether 3D sound on sounds any different, and whether the speaker settings change anything with Windows' own audio.
+- The config.txt names of the Graphics options: ApplePieMode (Gore), FilterMode (probably Mipmapping), LensflareMode, CoronaMode, ShadowStyle, VideoTexture, BumpMapping, DetailLevel (the menu labels still to be matched one by one).
