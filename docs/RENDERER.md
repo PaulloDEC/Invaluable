@@ -184,3 +184,18 @@ The OpenGL version draws everything into one framebuffer of the mode size x `sca
 - **Wide view**: terrain visibility comes from a view volume whose corner x values are immediates in 0x40F430 (+-1800 near, +-7077.5 far); the object box is +-10400 (0x487AE8, double) around 0x20A9C40/48 in fn_00432010, which also decides which objects are updated. invaluable.exe widens the terrain volume and adds a draw-only box (g_wideHook), by (W/H)/(4/3), capped at 2.15.
 - **Projected shadows**: 0x448900 draws them for models whose squared distance (0x1249F6C) is under the constant at 0x216B730 (25000000, i.e. 5000 units; its only use), from lights in 0x125CAA0 brighter than 0x216B72C (0.1). [gfx] shadow_distance multiplies the distance (default 2).
 - **Clock**: interp lines QPC up with GetTickCount (the logic clock) by a running maximum; corrections after the first are eased in at 0.25 ms a frame instead of jumping.
+
+## Stutter when vsync doesn't wait (12 Dec)
+
+The intermittent stutter at 4K/120 Hz: logs of the bad runs show "flip and wait" 0.0–0.1 ms (smooth
+runs 7.2–7.7 ms), about 108–110 frames a second and nearly every frame past the newest state. The
+swap returned at once although vsync was on, so frames weren't held to the refreshes. Cause:
+NVIDIA's "Vulkan/OpenGL present method" back on "Prefer layered on DXGI swapchain" (it resets after
+a reboot); a windowed/fullscreen switch could also put the game in or out of the bad state, even on
+"Prefer native". Fix: `vsync_pace` (ddgl.c) counts swaps under 1 ms; at 108 of 120 frames it holds
+frames to the compositor (DwmFlush), or to the display rate by the clock if DwmFlush doesn't wait
+either, and stops once swaps wait by themselves again. `[gfx] vsync_pacing=0` turns it off.
+
+Also: time spent in the in-game options menu moved the logic clock on in one jump, taken as one
+10-second batch, which set the in-between delay ("showing ... behind") to 10+ s. Jumps over 250 ms
+now restart the state ring instead.

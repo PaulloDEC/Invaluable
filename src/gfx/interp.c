@@ -446,8 +446,12 @@ static void __cdecl wait_hook(void)
     if (FRAME_COUNTER != g_lastFrame) {
         /* first call after a new pass and its logic steps */
         int clk = LOGIC_CLOCK;
-        if (FRAME_COUNTER != g_lastFrame + 1 || (g_nsnap && clk < g_snap[g_head].clk))
-            g_nsnap = 0; /* a break (new level, menu): start again */
+        if (FRAME_COUNTER != g_lastFrame + 1 || (g_nsnap && clk < g_snap[g_head].clk) ||
+            (g_nsnap && clk - g_snap[g_head].clk > 250))
+            g_nsnap = 0; /* a break (new level, menu, the in-game options): start again. A jump of
+                            the logic's clock of over 250 ms (time spent in the in-game options menu)
+                            counts too, or it would be taken as one long batch and the pictures
+                            held that far behind for minutes. */
         if (g_nsnap) {
             int batch = clk - g_snap[g_head].clk, mx = 0;
             g_batch[g_nbatch++ & 7] = batch;

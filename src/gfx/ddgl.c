@@ -138,6 +138,8 @@ static int g_msaa = 0;         /* 0, 2, 4, 8 */
 static int g_filter = 0;       /* 0 as the game asks, 1 nearest, 2 linear (trilinear), 3 anisotropic */
 static int g_aniso = 16;
 static int g_vsync = 1;
+static int g_vsyncPacing = 1;  /* [gfx] vsync_pacing: 1 pace frames ourselves when vsync doesn't */
+static int g_displayHz;        /* the display's refresh rate (0 not known yet) */
 static int g_fpslimit = 0;     /* cap on the game's own frames (0: none, vsync paces) */
 static int g_stretch = 0;      /* 0 keep the aspect ratio, 1 fill the window */
 static char g_gameDir[MAX_PATH];
@@ -878,6 +880,87 @@ static int movie_frame(void)
 
 /* ---- presenting ----------------------------------------------------------------------------- */
 
+/* ---- pacing when vsync doesn't ------------------------------------------------------------------
+ * With vsync on, handing a frame over (SwapBuffers) normally waits for the display's next refresh,
+ * which holds frames to its rate. Some driver set-ups don't: NVIDIA's "Vulkan/OpenGL present method"
+ * set to "Prefer layered on DXGI swapchain" (which it goes back to after a restart), and some
+ * windowed/fullscreen switches. Frames are then handed over as fast as they're made and shown
+ * unevenly (about 110 a second on a 120 Hz display, motion stuttering). Seen here as swaps that
+ * return at once while vsync is on: frames are then held to the compositor's refreshes (DwmFlush)
+ * or, if that doesn't wait either, to the display's rate by the clock. Turned off again as soon as
+ * the swaps wait by themselves. [gfx] vsync_pacing=0 turns this off. */
+static int g_paceMode;          /* 0 off, 1 compositor, 2 clock */
+static void vsync_pace(double swapMs)
+{
+    typedef HRESULT (WINAPI *DF)(void);
+    static DF dwmFlush;
+    static int tried, frames, fast, flushFast, flushes;
+    static LARGE_INTEGER next;
+    LARGE_INTEGER a, b;
+    if (!g_vsync || !g_vsyncPacing || g_displayHz <= 0) {
+        if (g_paceMode)
+            log_printf("gl: frame pacing off (vsync %s)", g_vsync ? "pacing paused" : "off");
+        g_paceMode = 0;
+        frames = fast = flushes = flushFast = 0;
+        return;
+    }
+    /* the swap waited for the refresh by itself? (counted before our own wait) */
+    frames++;
+    if (swapMs < 1.0)
+        fast++;
+    if (g_paceMode == 1) {
+        if (!tried) {
+            tried = 1;
+            dwmFlush = (DF)(void *)GetProcAddress(LoadLibraryA("dwmapi.dll"), "DwmFlush");
+        }
+        QueryPerformanceCounter(&a);
+        if (!dwmFlush || dwmFlush() != S_OK) {
+            g_paceMode = 2;
+            next.QuadPart = 0;
+            log_printf("gl: the compositor can't pace frames; pacing them to %d Hz by the clock", g_displayHz);
+        } else {
+            QueryPerformanceCounter(&b);
+            flushes++;
+            if ((double)(b.QuadPart - a.QuadPart) * 1000.0 / g_freq.QuadPart < 1.0)
+                flushFast++;
+        }
+    }
+    if (g_paceMode == 2) {
+        LONGLONG per = g_freq.QuadPart / g_displayHz;
+        QueryPerformanceCounter(&a);
+        if (!next.QuadPart || a.QuadPart - next.QuadPart > per * 3) {
+            next.QuadPart = a.QuadPart + per;
+        } else {
+            for (;;) {
+                QueryPerformanceCounter(&a);
+                if (a.QuadPart >= next.QuadPart)
+                    break;
+                if (next.QuadPart - a.QuadPart > g_freq.QuadPart / 500)
+                    Sleep(1);
+            }
+            next.QuadPart += per;
+            if (a.QuadPart > next.QuadPart)
+                next.QuadPart = a.QuadPart + per;
+        }
+    }
+    if (frames >= 120) {
+        if (!g_paceMode && fast >= 108) {
+            g_paceMode = 1;
+            log_printf("gl: vsync isn't holding frames to the display (%d of %d frames handed over at once; "
+                       "NVIDIA's \"Vulkan/OpenGL present method\" set to layered?); pacing them to the compositor",
+                       fast, frames);
+        } else if (g_paceMode && fast <= frames / 2) {
+            g_paceMode = 0;
+            log_printf("gl: vsync holds frames to the display again; frame pacing off");
+        } else if (g_paceMode == 1 && flushes >= 100 && flushFast >= flushes * 9 / 10) {
+            g_paceMode = 2;
+            next.QuadPart = 0;
+            log_printf("gl: the compositor doesn't wait either; pacing frames to %d Hz by the clock", g_displayHz);
+        }
+        frames = fast = flushes = flushFast = 0;
+    }
+}
+
 static void present(int screen2d)
 {
     RECT rc;
@@ -943,6 +1026,8 @@ static void present(int screen2d)
                 log_printf("gl: window %dx%d (%s), picture %dx%d, display %d Hz, vsync interval %d, canvas %dx%d",
                            ww, wh, fs ? "covers the screen" : "windowed", vw, vh, hz, si, g_canvasW, g_canvasH);
             lw = ww; lh = wh; lvw = vw; lvh = vh; lhz = hz; lfs = fs; lsi = si;
+            if (hz >= 24 && hz <= 1000)
+                g_displayHz = hz;
         }
     }
     g_viewX = vx; g_viewY = vy; g_viewW = vw; g_viewH = vh; g_winH = wh;
@@ -1004,7 +1089,13 @@ static void present(int screen2d)
             free(rgb);
         }
     }
-    SwapBuffers(g_hdc);
+    {
+        LARGE_INTEGER s0, s1;
+        QueryPerformanceCounter(&s0);
+        SwapBuffers(g_hdc);
+        QueryPerformanceCounter(&s1);
+        vsync_pace((double)(s1.QuadPart - s0.QuadPart) * 1000.0 / g_freq.QuadPart);
+    }
     g_direct = 0;
     {
         /* the window changed size (or the render scale changed): a new canvas for the next frame */
@@ -2324,6 +2415,7 @@ void gl_init(const char *game_dir)
     g_filter = (int)GetPrivateProfileIntA("gfx", "filter", 0, ini);
     g_aniso = (int)GetPrivateProfileIntA("gfx", "anisotropy", 16, ini);
     g_vsync = (int)GetPrivateProfileIntA("gfx", "vsync", 1, ini);
+    g_vsyncPacing = (int)GetPrivateProfileIntA("gfx", "vsync_pacing", 1, ini);
     g_fpslimit = (int)GetPrivateProfileIntA("gfx", "fps_limit", 0, ini);
     g_stretch = (int)GetPrivateProfileIntA("gfx", "stretch", 0, ini);
     g_smooth2d = (int)GetPrivateProfileIntA("gfx", "smooth_2d", 2, ini);
