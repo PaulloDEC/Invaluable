@@ -115,3 +115,10 @@ Original options to check before keeping:
 - Joystick Panel: drop.
 - Audio: 3D Sound Effects, Speaker Type, Speaker Geometry (Miles Sound System settings): check what they do on modern Windows.
 - Setup Controllers: Force Feedback -> Rumble (on/off, strength); Joystick and Mouse Sensitivity only matter with original controls.
+
+## Decisions (Paul, 12 December 2026)
+
+- Structure: rename Video Options to Graphics Options and add Display Options; new control settings go in Setup Controllers.
+- With modern controls, the Player 1/2 rebinding pages list and rebind the modern actions (move up/down/left/right, fire, grenade, next weapon).
+- Settings apply live wherever reasonable; a "takes effect after restart" note only where live would be risky.
+- Menus act when a key or button is pressed, not when it is let go.
