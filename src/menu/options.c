@@ -352,7 +352,7 @@ static void __cdecl display_draw(void)
     txt_DrawString(str_Get(0xB9), 200, (short)(0xA0 + O_COUNT * 0x14), SEL == D_BACK ? COL_SEL : COL_NORM);
     if (SEL >= 1 && SEL <= O_COUNT && !g_opt[SEL - 1].live) {
         ALIGN = 0; /* the small font, short: it must not wrap */
-        txt_DrawString("APPLIES AFTER A RESTART", 200, (short)(0xA0 + (O_COUNT + 1) * 0x14 + 8), COL_GREY);
+        txt_DrawString("APPLIES AFTER A RESTART", 200, (short)(0xA0 + (O_COUNT + 1) * 0x14 + 8), COL_TITLE);
     }
 }
 
