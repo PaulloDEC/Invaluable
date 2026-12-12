@@ -27,4 +27,9 @@ void gl_set_crosshair(int on, float x, float y); /* window pixels, top-left orig
 int gl_set_option(const char *name, int value); /* the options menu: 1 = applied now, 0 = after a restart */
 void __cdecl gl_menu_present(void); /* replaces 0x424EC0 in invaluable.exe */
 
+/* The HUD's triangles are tagged (hud2d.c) by this 1/w in their vertices, so the renderer can draw
+   them into their own layer at the window's resolution. Every vertex of a 2D triangle has the same
+   1/w, so the value doesn't change how it is drawn. */
+#define GL_HUD_RHW 1.2345678f
+
 #endif

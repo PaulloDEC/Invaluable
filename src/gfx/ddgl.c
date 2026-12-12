@@ -85,7 +85,8 @@ typedef ptrdiff_t GLintptr;
     X(void, glRenderbufferStorageMultisample, (GLenum, GLsizei, GLenum, GLsizei, GLsizei)) \
     X(void, glBlitFramebuffer, (GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLbitfield, GLenum)) \
     X(GLenum, glCheckFramebufferStatus, (GLenum)) \
-    X(void, glGenerateMipmap, (GLenum))
+    X(void, glGenerateMipmap, (GLenum)) \
+    X(void, glBlendFuncSeparate, (GLenum, GLenum, GLenum, GLenum))
 
 #define DECL(ret, name, args) typedef ret (APIENTRY *PFN_##name) args; static PFN_##name p_##name;
 GLFUNCS(DECL)
@@ -126,6 +127,7 @@ GLFUNCS(DECL)
 #define glBlitFramebuffer p_glBlitFramebuffer
 #define glCheckFramebufferStatus p_glCheckFramebufferStatus
 #define glGenerateMipmap p_glGenerateMipmap
+#define glBlendFuncSeparate p_glBlendFuncSeparate
 
 typedef BOOL (WINAPI *PFN_wglSwapIntervalEXT)(int);
 
@@ -142,6 +144,9 @@ static int g_vsyncPacing = 1;  /* [gfx] vsync_pacing: 1 pace frames ourselves wh
 static int g_displayHz;        /* the display's refresh rate (0 not known yet) */
 static int g_fpslimit = 0;     /* cap on the game's own frames (0: none, vsync paces) */
 static int g_stretch = 0;      /* 0 keep the aspect ratio, 1 fill the window */
+static int g_hudScaling = 2;   /* [gfx] hud_scaling: the HUD's textures 2 sharp, 1 smooth, 0 sharp pixels */
+static int g_hudLayer = 1;     /* [gfx] hud_layer: the HUD drawn in its own layer at the window's resolution */
+static int g_downsample = 0;   /* [gfx] downsample: 0 off, else the 3D shown at this many lines (480, 600) */
 static char g_gameDir[MAX_PATH];
 static int g_shot;             /* a screenshot is wanted (F12) */
 void shot_save(const char *game_dir, const unsigned char *rgb, int w, int h); /* shot.c */
@@ -275,6 +280,13 @@ static LARGE_INTEGER g_lastFlip, g_freq;
 static GLint u3_mode, u3_tex0, u3_tex1, u3_has, u3_s0, u3_s0b, u3_s1, u3_s1b, u3_misc, u3_fogc, u3_aref;
 static GLint u2_tex, u2_marker, u2_layer;
 static GLint u2_sharp = -1, u2_texsize = -1, u2_gamma = -1;
+static GLint u3_sharptex = -1, u3_forcea = -1;
+static GLuint g_progBox, g_dsFbo, g_dsTex, g_hudFbo, g_hudTex, g_hudDepth;
+static GLint ub_tex = -1, ub_k = -1;
+static int g_dsW, g_dsH, g_dsK;      /* downsampling: the low-resolution picture and the block size */
+static int g_hudW, g_hudH;           /* the HUD layer's size (the picture's, in window pixels) */
+static int g_hudBatch;               /* the triangles batched now are the HUD's */
+static int g_hudUsed;                /* the HUD layer has been cleared and drawn into this frame */
 
 static const char *k_vs3 =
     "#version 330\n"
@@ -304,6 +316,7 @@ static const char *k_fs3 =
     "uniform ivec4 uS1; uniform ivec4 uS1b;\n"
     "uniform ivec4 uMisc;\n"  /* specular, fog, colour key, alpha test func */
     "uniform vec3 uFogColor; uniform float uAlphaRef;\n"
+    "uniform int uSharpTex; uniform int uForceA;\n" /* HUD layer: sharp texels with smooth edges; opaque */
     "out vec4 oColor;\n"
     "vec4 arg(int a, vec4 tex, vec4 cur) {\n"
     "    int s = a & 15; vec4 v;\n"
@@ -337,8 +350,14 @@ static const char *k_fs3 =
     "void main() {\n"
     "    vec4 cur = vDiff;\n"
     "    vec4 t0 = vec4(1.0), t1 = vec4(1.0);\n"
+    "    vec2 uv0 = uS0b.z == 1 ? vUV1 : vUV0;\n"
+    "    if (uSharpTex != 0) {\n" /* each texel a sharp square, its edges one screen pixel soft */
+    "        vec2 ts = vec2(textureSize(uTex0, 0)), t = uv0 * ts, seam = floor(t + 0.5);\n"
+    "        t = seam + clamp((t - seam) / max(fwidth(t), vec2(1e-5)), -0.5, 0.5);\n"
+    "        uv0 = t / ts;\n"
+    "    }\n"
     "    if (uS0.x != 1) {\n"
-    "        if (uHas.x != 0) t0 = texture(uTex0, uS0b.z == 1 ? vUV1 : vUV0);\n"
+    "        if (uHas.x != 0) t0 = texture(uTex0, uv0);\n"
     "        if (uMisc.z != 0 && uHas.z != 0 && t0.a < 0.5) discard;\n"
     "        cur = stage(uS0, uS0b, t0, cur);\n"
     "        if (uS1.x != 1) {\n"
@@ -354,6 +373,7 @@ static const char *k_fs3 =
     "    }\n"
     "    if (uMisc.x != 0) cur.rgb = clamp(cur.rgb + vSpec.rgb, 0.0, 1.0);\n"
     "    if (uMisc.y != 0) cur.rgb = mix(uFogColor, cur.rgb, vSpec.a);\n"
+    "    if (uForceA != 0) cur.a = 1.0;\n"
     "    oColor = cur;\n"
     "}\n";
 
@@ -377,19 +397,31 @@ static const char *k_fs2 =
     "out vec4 oColor;\n"
     "void main() {\n"
     "    if (uLayer == 0) { vec4 c = texture(uTex, vUV); oColor = vec4(pow(c.rgb, vec3(uGamma)), c.a); return; }\n"
-    "    if (uLayer == 2 || uLayer == 3) {\n"
-    "        vec2 uv = vec2(vUV.x, 1.0 - vUV.y);\n"
+    "    if (uLayer >= 2 && uLayer <= 4) {\n" /* 4: bottom row first (our own framebuffers) */
+    "        vec2 uv = uLayer == 4 ? vUV : vec2(vUV.x, 1.0 - vUV.y);\n"
     "        if (uSharp.x > 0.0) {\n"
     "            vec2 t = uv * uTexSize, c = fract(t) - 0.5, r = 0.5 - 0.5 / uSharp;\n"
     "            uv = (floor(t) + 0.5 + (c - clamp(c, -r, r)) * uSharp) / uTexSize;\n"
     "        }\n"
     "        oColor = texture(uTex, uv);\n"
-    "        if (uLayer == 3) oColor.rgb = pow(oColor.rgb, vec3(uGamma));\n"
+    "        if (uLayer != 2) oColor.rgb = pow(oColor.rgb, vec3(uGamma));\n"
     "        return;\n"
     "    }\n"
     "    uint p = texture(uLayerTex, vec2(vUV.x, 1.0 - vUV.y)).r;\n"
     "    if (uMarker >= 0 && int(p) == uMarker) discard;\n"
     "    oColor = vec4(float((p >> 11) & 31u) / 31.0, float((p >> 5) & 63u) / 63.0, float(p & 31u) / 31.0, 1.0);\n"
+    "}\n";
+
+/* Downsampling: each pixel the average of a k x k block of the canvas (a box filter). */
+static const char *k_fsbox =
+    "#version 330\n"
+    "uniform sampler2D uTex; uniform int uK;\n"
+    "out vec4 oColor;\n"
+    "void main() {\n"
+    "    ivec2 o = ivec2(gl_FragCoord.xy) * uK; vec4 s = vec4(0.0);\n"
+    "    for (int y = 0; y < 8; y++) { if (y >= uK) break;\n"
+    "        for (int x = 0; x < 8; x++) { if (x >= uK) break; s += texelFetch(uTex, o + ivec2(x, y), 0); } }\n"
+    "    oColor = s / float(uK * uK);\n"
     "}\n";
 
 static GLuint compile(const char *vs, const char *fs)
@@ -425,7 +457,8 @@ static GLuint compile(const char *vs, const char *fs)
  * [gfx] stretch=1). The game draws in its own screen coordinates, which the renderer maps onto the
  * canvas whatever its size, so the canvas can follow the window while the game runs. */
 static HWND g_hwnd;
-static void canvas_size(int *w, int *h)
+/* the picture's size in the window (the window fitted to the game's aspect ratio, unless stretched) */
+static void picture_size(int *pw, int *ph)
 {
     RECT rc;
     int ww = 0, wh = 0;
@@ -443,6 +476,30 @@ static void canvas_size(int *w, int *h)
             ww = (int)(wh * aspect + 0.5);
         else
             wh = (int)(ww / aspect + 0.5);
+    }
+    *pw = ww;
+    *ph = wh;
+}
+
+static void canvas_size(int *w, int *h)
+{
+    int ww, wh;
+    picture_size(&ww, &wh);
+    g_dsK = 0;
+    if (g_downsample > 0) {
+        /* Downsampling: the 3D drawn at a whole multiple (at least 2) of the low resolution, then
+           averaged down to it (present). The render scale doesn't apply. */
+        int k = (wh + g_downsample - 1) / g_downsample;
+        if (k < 2) k = 2;
+        if (k > 8) k = 8;
+        g_dsH = g_downsample;
+        g_dsW = (int)((double)g_downsample * ww / wh + 0.5);
+        if (g_dsW * k <= 16384) {
+            g_dsK = k;
+            *w = g_dsW * k;
+            *h = g_dsH * k;
+            return;
+        }
     }
     *w = (int)((double)ww * g_renderScale / 100.0 + 0.5);
     *h = (int)((double)wh * g_renderScale / 100.0 + 0.5);
@@ -495,8 +552,24 @@ static void make_canvas(void)
     glViewport(0, 0, g_canvasW, g_canvasH);
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    log_printf("gl: canvas %dx%d (game screen %dx%d, render scale %d%%), anti-aliasing %dx", g_canvasW, g_canvasH,
-               g_modeW, g_modeH, g_renderScale, g_msaa);
+    if (g_dsK) {
+        if (!g_dsFbo) {
+            glGenFramebuffers(1, &g_dsFbo);
+            glGenTextures(1, &g_dsTex);
+        }
+        glBindTexture(GL_TEXTURE_2D, g_dsTex);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, g_dsW, g_dsH, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glBindFramebuffer(GL_FRAMEBUFFER, g_dsFbo);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, g_dsTex, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, g_msaa > 1 ? g_msFbo : g_canvasFbo);
+        log_printf("gl: canvas %dx%d, downsampled to %dx%d (%dx%d blocks), anti-aliasing %dx", g_canvasW, g_canvasH,
+                   g_dsW, g_dsH, g_dsK, g_dsK, g_msaa);
+    } else {
+        log_printf("gl: canvas %dx%d (game screen %dx%d, render scale %d%%), anti-aliasing %dx", g_canvasW, g_canvasH,
+                   g_modeW, g_modeH, g_renderScale, g_msaa);
+    }
 }
 
 static void gl_start(void)
@@ -548,6 +621,11 @@ static void gl_start(void)
     u2_sharp = glGetUniformLocation(g_prog2d, "uSharp");
     u2_gamma = glGetUniformLocation(g_prog2d, "uGamma");
     u2_texsize = glGetUniformLocation(g_prog2d, "uTexSize");
+    u3_sharptex = glGetUniformLocation(g_prog3d, "uSharpTex");
+    u3_forcea = glGetUniformLocation(g_prog3d, "uForceA");
+    g_progBox = compile(k_vs2, k_fsbox);
+    ub_tex = glGetUniformLocation(g_progBox, "uTex");
+    ub_k = glGetUniformLocation(g_progBox, "uK");
     glUseProgram(g_prog2d);
     glUniform1i(u2_tex, 0);
     glUniform1i(glGetUniformLocation(g_prog2d, "uLayerTex"), 1);
@@ -582,6 +660,50 @@ static void bind_canvas(void)
     g_direct = 0; /* something else is drawn into this frame: show the canvas */
     glBindFramebuffer(GL_FRAMEBUFFER, g_msaa > 1 ? g_msFbo : g_canvasFbo);
     glViewport(0, 0, g_canvasW, g_canvasH);
+}
+
+/* The HUD layer: the picture's size in window pixels, transparent, drawn over the 3D at present
+   (premultiplied alpha). Cleared the first time the HUD draws in a frame. */
+static void bind_hud(void)
+{
+    int w, h;
+    g_direct = 0;
+    picture_size(&w, &h);
+    if (!g_hudFbo || w != g_hudW || h != g_hudH) {
+        if (!g_hudFbo) {
+            glGenFramebuffers(1, &g_hudFbo);
+            glGenTextures(1, &g_hudTex);
+            glGenRenderbuffers(1, &g_hudDepth);
+        }
+        g_hudW = w;
+        g_hudH = h;
+        glBindTexture(GL_TEXTURE_2D, g_hudTex);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glBindRenderbuffer(GL_RENDERBUFFER, g_hudDepth);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+        glBindFramebuffer(GL_FRAMEBUFFER, g_hudFbo);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, g_hudTex, 0);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, g_hudDepth);
+        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+            log_printf("gl: HUD framebuffer incomplete");
+        else
+            log_printf("gl: HUD layer %dx%d", w, h);
+        g_hudUsed = 0;
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, g_hudFbo);
+    glViewport(0, 0, g_hudW, g_hudH);
+    if (!g_hudUsed) {
+        glDisable(GL_SCISSOR_TEST);
+        glClearColor(0, 0, 0, 0);
+        glDepthMask(GL_TRUE);
+        glClearDepth(1.0);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        g_hudUsed = 1;
+    }
 }
 
 /* [gfx] smooth_2d for a 640x480 (or movie) picture drawn w x h canvas pixels: 1 smooth, 0 sharp
@@ -973,7 +1095,7 @@ static void vsync_pace(double swapMs)
 static void present(int screen2d)
 {
     RECT rc;
-    int ww, wh, vw, vh, vx, vy;
+    int ww, wh, vw, vh, vx, vy, had3d = g_zdrawn, ds = 0;
     if (!g_glok)
         return;
     if (g_msaa > 1) {
@@ -1056,12 +1178,48 @@ static void present(int screen2d)
         glBindTexture(GL_TEXTURE_2D, g_menuTex);
         set_2d_scaling(640, 480, (float)vw, (float)vh);
         glUniform1i(u2_layer, 3);
+    } else if (g_dsK && had3d && g_progBox) {
+        /* downsampling: the canvas averaged down to the low resolution, then scaled up to the
+           picture with whole-number sharp pixels and smooth in-between steps */
+        ds = 1;
+        glBindFramebuffer(GL_FRAMEBUFFER, g_dsFbo);
+        glViewport(0, 0, g_dsW, g_dsH);
+        glUseProgram(g_progBox);
+        glUniform1i(ub_tex, 0);
+        glUniform1i(ub_k, g_dsK);
+        glBindTexture(GL_TEXTURE_2D, g_canvasTex);
+        glBindVertexArray(g_vao);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(vx, vy, vw, vh);
+        glUseProgram(g_prog2d);
+        glBindTexture(GL_TEXTURE_2D, g_dsTex);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        if (vw >= g_dsW && vh >= g_dsH) {
+            glUniform2f(u2_sharp, (float)(vw / g_dsW), (float)(vh / g_dsH));
+            glUniform2f(u2_texsize, (float)g_dsW, (float)g_dsH);
+        } else {
+            glUniform2f(u2_sharp, 0, 0);
+        }
+        glUniform1i(u2_layer, 4);
     } else {
         glBindTexture(GL_TEXTURE_2D, g_canvasTex);
         glUniform1i(u2_layer, 0);
     }
     glBindVertexArray(g_vao);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    (void)ds;
+    if (g_hudUsed && !g_direct) {
+        /* the HUD layer over the picture, pixel for pixel */
+        glBindTexture(GL_TEXTURE_2D, g_hudTex);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        glUniform1i(u2_layer, 0);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        glDisable(GL_BLEND);
+    }
+    g_hudUsed = 0;
     if (g_cross) {
         /* the modern mouse controls' crosshair: white lines with a dark outline, scaled to the window */
         float s = wh / 60.0f, x = g_crossX, y = wh - g_crossY, g = s * 0.35f;
@@ -1312,11 +1470,23 @@ static void flush(void)
         g_nbatch = 0;
         return;
     }
-    bind_canvas();
+    if (g_hudBatch)
+        bind_hud();
+    else
+        bind_canvas();
     glUseProgram(g_prog3d);
     glUniform2f(u3_mode, (float)g_modeW, (float)g_modeH);
     bind_stage_texture(0);
     bind_stage_texture(1);
+    if (g_hudBatch && g_texbound[0] && g_texbound[0]->s) {
+        /* [gfx] hud_scaling */
+        GLint f = g_hudScaling ? GL_LINEAR : GL_NEAREST;
+        glActiveTexture(GL_TEXTURE0);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, f);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, f);
+    }
+    glUniform1i(u3_sharptex, g_hudBatch && g_hudScaling == 2);
+    glUniform1i(u3_forcea, g_hudBatch && !g_rs[27]);
     glActiveTexture(GL_TEXTURE0);
     glUniform4i(u3_has, g_texbound[0] != NULL, g_texbound[1] != NULL,
                 g_texbound[0] && g_texbound[0]->s->haskey, g_texbound[1] && g_texbound[1]->s->haskey);
@@ -1335,11 +1505,19 @@ static void flush(void)
     }
     glDepthMask(g_rs[14] ? GL_TRUE : GL_FALSE);
     if (g_rs[27]) {
+        GLenum sf = g_rs[19] == 12 ? GL_SRC_ALPHA : blend_factor(g_rs[19]); /* 12: BOTHSRCALPHA */
+        GLenum df = g_rs[19] == 12 ? GL_ONE_MINUS_SRC_ALPHA : blend_factor(g_rs[20]);
         glEnable(GL_BLEND);
-        if (g_rs[19] == 12) /* BOTHSRCALPHA */
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        else
-            glBlendFunc(blend_factor(g_rs[19]), blend_factor(g_rs[20]));
+        if (g_hudBatch) {
+            /* the HUD layer keeps premultiplied colour and coverage: what's added (ONE as the
+               destination factor) adds no coverage; blends and replacements do */
+            if (df == GL_ONE || (df != GL_ZERO && df != GL_ONE_MINUS_SRC_ALPHA))
+                glBlendFuncSeparate(sf, df, GL_ZERO, GL_ONE);
+            else
+                glBlendFuncSeparate(sf, df, GL_ONE, df);
+        } else {
+            glBlendFunc(sf, df);
+        }
     } else {
         glDisable(GL_BLEND);
     }
@@ -1357,7 +1535,7 @@ static void flush(void)
     glEnableVertexAttribArray(4);
     glVertexAttribPointer(4, 2, GL_FLOAT, GL_FALSE, sizeof(GV), (void *)32);
     glDrawArrays(GL_TRIANGLES, 0, g_nbatch);
-    if (g_rs[7])
+    if (g_rs[7] && !g_hudBatch)
         g_zdrawn = 1;
     g_nbatch = 0;
 }
@@ -1438,14 +1616,22 @@ static void draw(DWORD type, DWORD fvf, const BYTE *verts, int nverts, const WOR
         return;
     }
     g_drew3d = 1;
+    /* the HUD's triangles (tagged by hud2d.c) go to the HUD layer: checked per triangle, since one
+       draw can hold both */
+#define HUDCHECK(v) do { int hud_ = g_hudLayer && ((const float *)(v))[3] == GL_HUD_RHW; \
+        if (hud_ != g_hudBatch) { flush(); g_hudBatch = hud_; } } while (0)
+    if (n > 0)
+        HUDCHECK(V(0));
     switch (type) {
     case 4: /* TRIANGLELIST */
         for (i = 0; i + 2 < n; i += 3) {
+            HUDCHECK(V(i));
             batch_vertex(V(i), fvf); batch_vertex(V(i + 1), fvf); batch_vertex(V(i + 2), fvf);
         }
         break;
     case 5: /* TRIANGLESTRIP */
         for (i = 0; i + 2 < n; i++) {
+            HUDCHECK(V(i));
             if (i & 1) { batch_vertex(V(i + 1), fvf); batch_vertex(V(i), fvf); }
             else { batch_vertex(V(i), fvf); batch_vertex(V(i + 1), fvf); }
             batch_vertex(V(i + 2), fvf);
@@ -1453,6 +1639,7 @@ static void draw(DWORD type, DWORD fvf, const BYTE *verts, int nverts, const WOR
         break;
     case 6: /* TRIANGLEFAN */
         for (i = 1; i + 1 < n; i++) {
+            HUDCHECK(V(i));
             batch_vertex(V(0), fvf); batch_vertex(V(i), fvf); batch_vertex(V(i + 1), fvf);
         }
         break;
@@ -1472,6 +1659,7 @@ static void draw(DWORD type, DWORD fvf, const BYTE *verts, int nverts, const WOR
         gl_unimplemented("Device3", "Draw (unknown primitive)");
         break;
     }
+#undef HUDCHECK
 #undef V
 }
 
@@ -2428,6 +2616,11 @@ void gl_init(const char *game_dir)
     g_fpslimit = (int)GetPrivateProfileIntA("gfx", "fps_limit", 0, ini);
     g_stretch = (int)GetPrivateProfileIntA("gfx", "stretch", 0, ini);
     g_smooth2d = (int)GetPrivateProfileIntA("gfx", "smooth_2d", 2, ini);
+    g_hudScaling = (int)GetPrivateProfileIntA("gfx", "hud_scaling", 2, ini);
+    g_hudLayer = (int)GetPrivateProfileIntA("gfx", "hud_layer", 1, ini);
+    g_downsample = (int)GetPrivateProfileIntA("gfx", "downsample", 0, ini);
+    if (g_downsample != 0 && (g_downsample < 120 || g_downsample > 2160))
+        g_downsample = 0;
     g_movieFill = (int)GetPrivateProfileIntA("gfx", "movie_fill", 1, ini);
     g_menuFps = (int)GetPrivateProfileIntA("gfx", "menu_fps", 60, ini);
     g_movieScan = (int)GetPrivateProfileIntA("gfx", "movie_scanlines", 0, ini);
@@ -2476,14 +2669,15 @@ HRESULT __stdcall G_Direct3D3_EnumDevices(void *self, DWORD cb, DWORD ctx)
 int gl_set_option(const char *name, int v)
 {
     if (!strcmp(name, "smooth_2d")) { g_smooth2d = v; return 1; }
+    if (!strcmp(name, "hud_scaling")) { g_hudScaling = v; return 1; }
     if (!strcmp(name, "filter")) { g_filter = v; return 1; }          /* applied as textures are bound */
     if (!strcmp(name, "keep_2d_aspect")) { g_keep2d = v; return 1; }
     if (!strcmp(name, "movie_scanlines")) { g_movieScan = v; return 1; }
     if (!strcmp(name, "brightness")) { g_brightness = v; return 1; }
     if (!strcmp(name, "fps_limit")) { g_fpslimit = v; return 1; }
-    if (!strcmp(name, "render_scale") || !strcmp(name, "msaa")) {
+    if (!strcmp(name, "render_scale") || !strcmp(name, "msaa") || !strcmp(name, "downsample")) {
         /* a new canvas (and multisample buffers) at the next frame shown */
-        if (name[0] == 'r') g_renderScale = v; else g_msaa = v;
+        if (name[0] == 'r') g_renderScale = v; else if (name[0] == 'm') g_msaa = v; else g_downsample = v;
         if (g_glok) {
             make_canvas();
             bind_canvas();

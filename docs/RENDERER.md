@@ -227,3 +227,25 @@ where a 47 ms line-up correction at level start, eased in at 0.25 ms a frame, st
 and inflated the learnt margin to ~30 ms (extra latency, slow to decay): corrections now ease in at up
 to an eighth of the gap a frame (max 2 ms), the margin doesn't learn while a correction is pending,
 and it decays at 0.002 ms a frame (1 ms per ~4 s).
+
+## HUD layer, HUD scaling and downsampling (12 Dec)
+
+- **Telling the HUD apart**: the HUD's three 2D calls (text 0x462720, rectangles 0x462BC0, sprites
+  0x4624D0, wrapped in hud2d.c) queue polygons into 0x559CE8 (0x8C each: up to four 0x20-byte
+  vertices x, y, z, 1/w, diffuse, specular, u, v; +0x80 flags, +0x84 vertex count; count 0x5465C0).
+  hud2d.c sets every queued vertex's 1/w to GL_HUD_RHW (1.2345678, uniform across a 2D polygon, so
+  harmless); ddgl.c's draw() checks it per triangle and batches HUD triangles separately.
+  The queue is bucket-sorted by state (0x4581D5 into 0x7C1708; draw order table 0x4AFD50, 345
+  buckets, drawn by 0x459050), so HUD and world polygons interleave in draw calls; flag 0x200000 =
+  2D (z set from 0x4AFD30 by 0x457C10).
+- **HUD layer**: an RGBA framebuffer the size of the picture in window pixels (bind_hud), cleared on
+  first use each frame, premultiplied alpha (blends: additive keeps coverage, others add it; opaque
+  draws forced to alpha 1), composited over the picture at present. `[gfx] hud_layer=0` turns it off.
+- **HUD scaling** (`hud_scaling`): the HUD batches' stage-0 texture filtered nearest (0), linear (1),
+  or "sharp" (2: linear with texel coordinates snapped by fwidth, crisp texels with one-pixel soft
+  edges) in the 3D shader (uSharpTex).
+- **Downsampling** (`downsample` = lines, 480/600): the canvas becomes (W x k) by (H x k), k = the
+  picture height / H rounded up (2..8); at present a box-filter pass (k_fsbox) averages it to W x H,
+  then it is drawn with the sharp-bilinear 2D path (layer 4, bottom row first). Only frames with 3D
+  (2D screens unchanged); render_scale ignored (greyed in Display Options). Like DuckStation's
+  "Box" downsampling; our HUD is already separate, so no "adaptive" mode is needed.

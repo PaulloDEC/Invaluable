@@ -66,6 +66,8 @@ typedef struct {
 
 static const int v_scaling[] = { 2, 1, 0 };
 static const char *const n_scaling[] = { "SHARP", "SMOOTH", "SHARP PIXELS" };
+static const int v_downs[] = { 0, 480, 600 };
+static const char *const n_downs[] = { "OFF", "640 BY 480", "800 BY 600" };
 static const int v_onoff[] = { 1, 0 };
 static const char *const n_onoff[] = { "ON", "OFF" };
 static const int v_window[] = { 0, 1 };
@@ -93,7 +95,7 @@ static char n_wsizebuf[24][16];
 static const char *n_wsize[24];
 
 enum { O_WINDOW, O_WSIZE, O_RATIO, O_RSCALE, O_VSYNC, O_FPS, O_SMOOTH, O_AA, O_PERSP, O_ASPECT, O_BRIGHT,
-       O_SCALING, O_FILTER, O_SCAN, O_INTRO, O_COUNT };
+       O_SCALING, O_FILTER, O_SCAN, O_INTRO, O_HUD, O_DOWNS, O_COUNT };
 
 static Opt g_opt[O_COUNT] = {
     { "DISPLAY", "window", "windowed", 2, v_window, n_window, 1, 0, 0 },
@@ -111,6 +113,8 @@ static Opt g_opt[O_COUNT] = {
     { "TEXTURES", "gfx", "filter", 4, v_filter, n_filter, 1, 0, 0 },
     { "MOVIE SCANLINES", "gfx", "movie_scanlines", 2, v_onoff, n_onoff, 1, 0, 0 },
     { "INTRO MOVIES", "gfx", "intro_movies", 2, v_onoff, n_onoff, 1, 1, 0 },
+    { "HUD SCALING", "gfx", "hud_scaling", 3, v_scaling, n_scaling, 1, 2, 0 },
+    { "DOWNSAMPLING", "gfx", "downsample", 3, v_downs, n_downs, 1, 0, 0 },
 };
 
 /* the Display Options page; Textures, Movie Scanlines and Intro Movies are on Graphics Options */
@@ -378,6 +382,8 @@ static void move(unsigned p, int count, const int *grey);
 
 static int greyed(int i)
 {
+    if (i == O_RSCALE)
+        return g_opt[O_DOWNS].vals[g_opt[O_DOWNS].cur] != 0; /* downsampling sets the 3D's size itself */
     return i == O_WSIZE && g_opt[O_WINDOW].vals[g_opt[O_WINDOW].cur] == 0; /* window size: windowed only */
 }
 
@@ -553,22 +559,26 @@ static void __cdecl gfx_draw(void)
     entry(6, str_Get(BUMP && BUMP_OK() ? 0x234 : 0x235), !BUMP_OK(), 0x104);
     entry(7, str_Get(0x236 + (DETAIL >= 0 && DETAIL <= 2 ? DETAIL : 1)), 0, 0x118);
     {
-        static const int more[3] = { O_FILTER, O_SCAN, O_INTRO };
+        static const int more[5] = { O_FILTER, O_HUD, O_DOWNS, O_SCAN, O_INTRO };
         char line[96];
         int k;
-        for (k = 0; k < 3; k++) {
+        for (k = 0; k < 5; k++) {
             const Opt *o = &g_opt[more[k]];
             snprintf(line, sizeof line, "%s  %s", o->label, o->names[o->cur]);
             entry(8 + k, line, 0, (short)(0x12C + k * 0x14));
         }
     }
-    entry(11, str_Get(0x239), 0, 0x168); /* BACK */
+    entry(13, str_Get(0x239), 0, 0x190); /* BACK */
+    if (SEL == 10) {
+        ALIGN = 0; /* (short: the small font wraps at the right edge) */
+        txt_DrawString("RENDER SCALE DOES NOT APPLY", 200, 0x1A4 + 8, COL_TITLE);
+    }
 }
 
 static void __cdecl gfx_input(void)
 {
     unsigned p = PRESS;
-    int grey[12] = { 0 };
+    int grey[14] = { 0 };
     grey[1] = CENSORED != 0;
     grey[6] = !BUMP_OK();
     REPEAT1 = 200;
@@ -577,7 +587,7 @@ static void __cdecl gfx_input(void)
         BUMP = 0;
     if (CENSORED)
         GORE = 0;
-    move(p, 11, grey);
+    move(p, 13, grey);
     if (p & (P_RIGHT | P_LEFT)) {
         switch (SEL) {
         case 1: if (!CENSORED) toggle(&GORE); break;
@@ -590,9 +600,11 @@ static void __cdecl gfx_input(void)
             DETAIL = (p & P_RIGHT) ? (DETAIL + 1) % 3 : (DETAIL + 2) % 3;
             break;
         case 8: step(O_FILTER, p); break;
-        case 9: step(O_SCAN, p); break;
-        case 10: step(O_INTRO, p); break;
-        case 11:
+        case 9: step(O_HUD, p); break;
+        case 10: step(O_DOWNS, p); break;
+        case 11: step(O_SCAN, p); break;
+        case 12: step(O_INTRO, p); break;
+        case 13:
             if (p & P_RIGHT) { PAGE = 0; SEL = 1; }
             break;
         }

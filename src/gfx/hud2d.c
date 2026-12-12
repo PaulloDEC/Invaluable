@@ -15,6 +15,7 @@
 #include <windows.h>
 #include <string.h>
 #include "../hook/log.h"
+#include "ddgl.h"
 
 extern int g_inv_frame3d; /* game_m2.c */
 
@@ -83,6 +84,41 @@ static DWORD shifted(DWORD x)
     return u.d;
 }
 
+/* The HUD layer (ddgl.c): the polygons each 2D call queued (0x559CE8, 0x8C bytes each: up to four
+ * vertices of 0x20 bytes - x, y, z, 1/w, colours, u, v - then flags +0x80 and the vertex count
+ * +0x84) get GL_HUD_RHW as their 1/w, which the renderer recognises. All corners of a 2D polygon
+ * share one 1/w, so nothing about how it is drawn changes. If the queue was drawn and emptied
+ * during the call (it was full), only what's queued after that is tagged. */
+#define QCOUNT (*(volatile int *)0x5465C0)
+#define QBASE 0x559CE8
+#define QMAX 0x4650
+static int g_layerOn = 1;
+void hud2d_layer(int on) { g_layerOn = on; }
+
+static int mark_begin(void)
+{
+    return g_layerOn && g_inv_frame3d ? QCOUNT : -1;
+}
+
+static void mark_end(int c0)
+{
+    int c1 = QCOUNT, i, k;
+    if (c0 < 0)
+        return;
+    if (c1 < c0)
+        c0 = 0;
+    if (c1 > QMAX)
+        c1 = QMAX;
+    for (i = c0; i < c1; i++) {
+        BYTE *e = (BYTE *)(UINT_PTR)(QBASE + i * 0x8C);
+        int n = *(WORD *)(e + 0x84);
+        if (n < 3 || n > 4)
+            continue;
+        for (k = 0; k < n; k++)
+            *(float *)(e + k * 0x20 + 0xC) = GL_HUD_RHW;
+    }
+}
+
 /* The arguments are passed on as raw 32-bit values, never through the FPU: some are colours packed
  * into floats (white, 0x00FFFFFF, is a denormal; others are NaN patterns), and loading those into
  * the FPU can raise an exception or change their bits. */
@@ -93,22 +129,25 @@ static FN5 o_rect;
 
 static void __cdecl w_text(DWORD x, DWORD y, DWORD s, DWORD colour, DWORD scale, DWORD flags)
 {
-    int c = begin((flags & 0x10) != 0);
+    int c = begin((flags & 0x10) != 0), m = mark_begin();
     o_text(shifted(x), y, s, colour, scale, flags);
+    mark_end(m);
     end(c);
 }
 
 static void __cdecl w_rect(DWORD x, DWORD y, DWORD w, DWORD h, DWORD c)
 {
-    int ch = begin(0);
+    int ch = begin(0), m = mark_begin();
     o_rect(shifted(x), y, w, h, c);
+    mark_end(m);
     end(ch);
 }
 
 static void __cdecl w_spr(DWORD x, DWORD y, DWORD n, DWORD c, DWORD a, DWORD b)
 {
-    int ch = begin(0);
+    int ch = begin(0), m = mark_begin();
     o_spr(shifted(x), y, n, c, a, b);
+    mark_end(m);
     end(ch);
 }
 
