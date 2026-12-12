@@ -895,8 +895,9 @@ static void vsync_pace(double swapMs)
     typedef HRESULT (WINAPI *DF)(void);
     static DF dwmFlush;
     static int tried, frames, fast, flushFast, flushes;
-    static LARGE_INTEGER next;
-    LARGE_INTEGER a, b;
+    static LARGE_INTEGER next, prevSwap;
+    LARGE_INTEGER a, b, nowq;
+    int counted;
     if (!g_vsync || !g_vsyncPacing || g_displayHz <= 0) {
         if (g_paceMode)
             log_printf("gl: frame pacing off (vsync %s)", g_vsync ? "pacing paused" : "off");
@@ -904,10 +905,18 @@ static void vsync_pace(double swapMs)
         frames = fast = flushes = flushFast = 0;
         return;
     }
-    /* the swap waited for the refresh by itself? (counted before our own wait) */
-    frames++;
-    if (swapMs < 1.0)
-        fast++;
+    /* the swap waited for the refresh by itself? (counted before our own wait). Only frames that
+       come at least as fast as the display refreshes count: slower ones (the menus at 60, loading)
+       find the driver's queue empty, so their swaps return at once even when vsync works. */
+    QueryPerformanceCounter(&nowq);
+    counted = prevSwap.QuadPart &&
+              (nowq.QuadPart - prevSwap.QuadPart) * g_displayHz < g_freq.QuadPart * 6 / 5;
+    prevSwap = nowq;
+    if (counted) {
+        frames++;
+        if (swapMs < 1.0)
+            fast++;
+    }
     if (g_paceMode == 1) {
         if (!tried) {
             tried = 1;

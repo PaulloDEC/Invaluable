@@ -199,3 +199,13 @@ either, and stops once swaps wait by themselves again. `[gfx] vsync_pacing=0` tu
 Also: time spent in the in-game options menu moved the logic clock on in one jump, taken as one
 10-second batch, which set the in-between delay ("showing ... behind") to 10+ s. Jumps over 250 ms
 now restart the state ring instead.
+
+Later the same day, with the pacing working (120 frames a second, 7.4 ms waits), the judder was
+still there: every frame was "past the newest state". The logic's clock (0x1C2BF24) steps in 15 ms
+units behind GetTickCount, which itself only moves every 15.6 ms; frames are timed by QPC lined up
+with GetTickCount. The delay creeps down to the longest recent batch + 4 ms, and on some runs that
+left the newest state always a few ms short, so frames held it and motion moved only with the logic
+(about 64 Hz). Fix: a learnt margin (interp.c g_margin), +0.5 ms whenever a frame runs out of
+states, -0.0005 ms a frame; logged on the "frames:" line. Also the pacing detector now counts only
+frames that come at least as fast as the refresh (the 60 fps menus found the driver's queue empty,
+so their swaps returned at once even with vsync working, and switched pacing on).

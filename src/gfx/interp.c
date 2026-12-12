@@ -109,6 +109,13 @@ static LARGE_INTEGER g_lastExtra, g_freq;
 static double g_minGap;     /* least time between frames ([gfx] max_fps) */
 static double g_delay = 40; /* ms behind real time that frames show */
 static double g_delayMin = 20; /* the longest recent logic batch, plus a margin */
+/* Extra delay learnt from frames that ran past the newest state. The logic's clock follows
+ * GetTickCount, which only moves every 15.6 ms, while frames are timed by the precise clock lined
+ * up with it; how far the two sit apart varies from run to run, and on some runs the newest state
+ * was always a few ms older than the delay allowed for, so every frame showed the newest state
+ * held (motion only moving with the logic, about 64 times a second: judder). Grows at once when a
+ * frame runs out of states, shrinks very slowly. */
+static double g_margin;
 static int g_batch[8], g_nbatch;
 
 #define CAM_P 0x1F27530
@@ -361,8 +368,9 @@ static void stats_frame(LARGE_INTEGER s0)
     el = (double)(q.QuadPart - g_statStart.QuadPart) / g_freq.QuadPart;
     if (el >= 5.0) {
         log_printf("frames: %.1f per second, slowest %.1f ms; per frame: game drawing %.1f ms, "
-                   "flip and wait %.1f ms; showing %.0f ms behind",
-                   g_statFrames / el, g_statWorst, g_statRender / g_statFrames, g_statSwap / g_statFrames, g_delay);
+                   "flip and wait %.1f ms; showing %.0f ms behind (learnt margin %.1f ms)",
+                   g_statFrames / el, g_statWorst, g_statRender / g_statFrames, g_statSwap / g_statFrames, g_delay,
+                   g_margin);
         log_printf("  timing: frames 1.5x/2x the usual gap %d/%d; shown moment off by >3 ms %d times "
                    "(worst %.1f ms, backwards %d); past the newest state %d, before the oldest %d",
                    g_dg.slow15, g_dg.slow20, g_dg.jumps, g_dg.devMax, g_dg.backwards, g_dg.starved, g_dg.early);
@@ -458,7 +466,7 @@ static void __cdecl wait_hook(void)
             for (i = 0; i < 8 && i < g_nbatch; i++)
                 if (g_batch[i] > mx) mx = g_batch[i];
             /* far enough behind to always lie between two states; grow at once, shrink slowly */
-            g_delayMin = mx + 4;
+            g_delayMin = mx + 4 + g_margin;
             if (g_delayMin > g_delay) {
                 double up = g_delayMin - g_delay;
                 g_dg.delayUps++;
@@ -500,6 +508,10 @@ static void __cdecl wait_hook(void)
     }
     if (g_delay > g_delayMin)
         g_delay -= 0.02; /* creep back towards the smallest safe delay */
+    if (g_margin > 0) {
+        g_margin -= 0.0005; /* about 1 ms every 15 s at 120 frames a second */
+        if (g_margin < 0) g_margin = 0;
+    }
     if (g_msOffset < g_msTarget) {
         /* clock corrections eased in at 0.25 ms a frame (the picture runs 3% fast for a moment) */
         double step = g_msTarget - g_msOffset;
@@ -525,7 +537,15 @@ static void __cdecl wait_hook(void)
         return;
     t = B->clk > A->clk ? (show - A->clk) / (double)(B->clk - A->clk) : 1.0;
     g_dg.rawT = t;
-    if (show > g_snap[g_head].clk) g_dg.starved++;
+    if (show > g_snap[g_head].clk) {
+        g_dg.starved++;
+        if (g_nsnap >= 3 && g_margin < 40) {
+            /* ran out of states: show a little further back from now on */
+            g_margin += 0.5;
+            g_delay += 0.5;
+            g_delayMin += 0.5;
+        }
+    }
     if (t < 0) g_dg.early++;
     g_dg.show = show;
     g_dg.haveShow = 1;
