@@ -175,9 +175,10 @@ static int g_zdrawn;           /* depth-tested 3D (the world) drawn since the la
    in the level 1 cutscene on the laptop */
 static DWORD g_rs[256];        /* render states */
 static int g_fvVerts, g_fvFogged, g_fvClears, g_fvZneg, g_fvZbig, g_fvWbad, g_fvDepthClears, g_fvZoff;
-static float g_fvClearZ; /* (not reported) */
+static float g_fvClearZ, g_fvZmin = 2.0f, g_fvZmax = -1.0f;
 static DWORD g_fvClearCol;
 static int g_blankCheck = 1; /* [log] blank_check */
+static int g_depthClamp = 1; /* [gfx] depth_clamp */
 void (*gl_fog_frame_hook)(int verts, int fogged, int clears, DWORD clearCol, DWORD fogCol);
 /* g_smooth2d (smooth_2d) is declared with set_2d_scaling */
 
@@ -1191,6 +1192,7 @@ static void vsync_pace(double swapMs)
     }
 }
 
+static float bk_zmin, bk_zmax, bk_clearz;
 static int bk_canvas, bk_verts, bk_zoff, bk_fog, bk_zneg, bk_zbig, bk_wbad, bk_clears, bk_dclears;
 static DWORD bk_cc, bk_cpx, bk_fpx;
 /* how many of nine points across the middle of a picture are the colour cc (and the centre's colour) */
@@ -1239,9 +1241,11 @@ static void present(int screen2d)
            cutscene bars), here and again in the finished picture */
         bk_canvas = blank_points(g_canvasFbo, 0, 0, g_canvasW, g_canvasH, g_fvClearCol, &bk_cpx);
         bk_verts = g_fvVerts; bk_zoff = g_fvZoff; bk_fog = g_fvFogged; bk_zneg = g_fvZneg; bk_zbig = g_fvZbig;
+        bk_zmin = g_fvZmin; bk_zmax = g_fvZmax; bk_clearz = g_fvClearZ;
         bk_wbad = g_fvWbad; bk_clears = g_fvClears; bk_dclears = g_fvDepthClears; bk_cc = g_fvClearCol;
     }
     g_fvVerts = g_fvFogged = g_fvClears = g_fvZneg = g_fvZbig = g_fvWbad = g_fvDepthClears = g_fvZoff = 0;
+    g_fvZmin = 2.0f; g_fvZmax = -1.0f;
     GetClientRect(g_hwnd, &rc);
     ww = rc.right - rc.left;
     wh = rc.bottom - rc.top;
@@ -1391,11 +1395,12 @@ static void present(int screen2d)
             n++;
             if (n <= 30) {
                 log_printf("blank frame %d: %s all the clear colour %06lX (centre %06lX in the 3D, %06lX shown) after "
-                           "%d 3D vertices (%d not depth-tested/written, %d fully fogged; z<0 %d, z>1 %d, bad 1/w %d); "
-                           "%d clears (%d of depth); z test %lu, func %lu, z write %lu; fog colour %06lX",
+                           "%d 3D vertices (%d not depth-tested/written, %d fully fogged; z %.7f to %.7f, z<0 %d, z>1 %d, bad 1/w %d); "
+                           "%d clears (%d of depth, to %.7f); z test %lu, func %lu, z write %lu; fog colour %06lX",
                            n, bk_canvas == 9 && fin == 9 ? "3D and finished picture" : bk_canvas == 9 ? "3D only" : "finished picture only",
                            (unsigned long)(bk_cc & 0xFFFFFF), (unsigned long)bk_cpx, (unsigned long)bk_fpx, bk_verts, bk_zoff,
-                           bk_fog, bk_zneg, bk_zbig, bk_wbad, bk_clears, bk_dclears, (unsigned long)g_rs[7],
+                           bk_fog, (double)bk_zmin, (double)bk_zmax, bk_zneg, bk_zbig, bk_wbad, bk_clears, bk_dclears,
+                           (double)bk_clearz, (unsigned long)g_rs[7],
                            (unsigned long)g_rs[23], (unsigned long)g_rs[14], (unsigned long)(g_rs[34] & 0xFFFFFF));
                 if (gl_fog_frame_hook)
                     gl_fog_frame_hook(0, 0, 0, 0, 0); /* (the cameras) */
@@ -1671,6 +1676,14 @@ static void flush(void)
         glDisable(GL_DEPTH_TEST);
     }
     glDepthMask(g_rs[14] ? GL_TRUE : GL_FALSE);
+    /* [gfx] depth_clamp: nothing cut away at the far (or near) plane. The game's vertices come
+       already transformed, with depths up to 1.0 that Direct3D didn't clip; the round trip through
+       OpenGL's clip space can push one sitting a hair under 1.0 a hair over. Suspected cause of the
+       all-fog-colour frames in the level 1 cutscene on an AMD laptop (the 3D drawn, nothing shown). */
+    if (g_depthClamp)
+        glEnable(0x864F /* GL_DEPTH_CLAMP */);
+    else
+        glDisable(0x864F);
     if (g_rs[27]) {
         GLenum sf = g_rs[19] == 12 ? GL_SRC_ALPHA : blend_factor(g_rs[19]); /* 12: BOTHSRCALPHA */
         GLenum df = g_rs[19] == 12 ? GL_ONE_MINUS_SRC_ALPHA : blend_factor(g_rs[20]);
@@ -1726,6 +1739,8 @@ static void flush(void)
             g_fvZoff += g_nbatch;
         for (k = 0; k < g_nbatch; k++) {
             float z = g_batch[k].z, w = g_batch[k].rhw;
+            if (z < g_fvZmin) g_fvZmin = z;
+            if (z > g_fvZmax) g_fvZmax = z;
             if (!(z >= 0.0f)) g_fvZneg++; /* (NaN too) */
             else if (z > 1.0f) g_fvZbig++;
             if (!(w > 0.0f)) g_fvWbad++;
@@ -2879,6 +2894,9 @@ void gl_init(const char *game_dir)
     g_hudLayer = (int)GetPrivateProfileIntA("gfx", "hud_layer", 1, ini);
     g_layerPartial = (int)GetPrivateProfileIntA("gfx", "layer_partial", 1, ini);
     g_blankCheck = (int)GetPrivateProfileIntA("log", "blank_check", 1, ini);
+    g_depthClamp = (int)GetPrivateProfileIntA("gfx", "depth_clamp", 1, ini);
+    if (!g_depthClamp)
+        log_printf("gl: depth clamping off ([gfx] depth_clamp=0)");
     if (!g_layerPartial)
         log_printf("gl: the whole 2D layer is sent each time ([gfx] layer_partial=0)");
     g_downsample = (int)GetPrivateProfileIntA("gfx", "downsample", 0, ini);
