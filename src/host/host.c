@@ -90,6 +90,18 @@ static int relaunch_once(void)
 
     GetModuleFileNameA(NULL, exe, MAX_PATH);
     SetEnvironmentVariableA(CHILD_ENV, "1");
+    {
+        /* Under Wine/Proton the new process already has Wine's own files (its language tables) and
+           a heap mapped inside 0x400000-0x216D000 by the time it could be reserved here. Wine's
+           loader keeps a range free from the very start when WINEPRELOADRESERVE names it (in hex,
+           no 0x), so ask it to keep the game's range free in the new process. */
+        HMODULE nt = GetModuleHandleA("ntdll.dll");
+        if (nt && GetProcAddress(nt, "wine_get_version")) {
+            char v[64];
+            snprintf(v, sizeof v, "%x-%x", GAME_BASE, GAME_BASE + GAME_SIZE);
+            SetEnvironmentVariableA("WINEPRELOADRESERVE", v);
+        }
+    }
     memset(&si, 0, sizeof si);
     si.cb = sizeof si;
     if (!CreateProcessA(exe, GetCommandLineA(), NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &si, &pi))
@@ -583,6 +595,15 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     map_game();
     inv_startup(inst); /* log, ini, patches, hooks, test mode: as the DLL */
     log_printf("host: go_start.exe mapped at 0x400000 by invaluable.exe; starting the game");
+    {
+        HMODULE nt = GetModuleHandleA("ntdll.dll");
+        const char *(__cdecl *wv)(void) = nt ? (const char *(__cdecl *)(void))(void *)GetProcAddress(nt, "wine_get_version") : NULL;
+        if (wv) {
+            char e[64];
+            DWORD n = GetEnvironmentVariableA("WINEPRELOADRESERVE", e, sizeof e);
+            log_printf("host: running under Wine %s (WINEPRELOADRESERVE %s)", wv(), n && n < sizeof e ? e : "not set");
+        }
+    }
     {
         /* 1 ms timer resolution while the game runs (Windows puts it back when the process ends).
            Without it, on machines where no other program has asked for it, waits wake up to
