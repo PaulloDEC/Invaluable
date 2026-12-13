@@ -86,7 +86,11 @@ typedef ptrdiff_t GLintptr;
     X(void, glBlitFramebuffer, (GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLbitfield, GLenum)) \
     X(GLenum, glCheckFramebufferStatus, (GLenum)) \
     X(void, glGenerateMipmap, (GLenum)) \
-    X(void, glBlendFuncSeparate, (GLenum, GLenum, GLenum, GLenum))
+    X(void, glBlendFuncSeparate, (GLenum, GLenum, GLenum, GLenum)) \
+    X(void, glGenQueries, (GLsizei, GLuint *)) \
+    X(void, glBeginQuery, (GLenum, GLuint)) \
+    X(void, glEndQuery, (GLenum)) \
+    X(void, glGetQueryObjectuiv, (GLuint, GLenum, GLuint *))
 
 #define DECL(ret, name, args) typedef ret (APIENTRY *PFN_##name) args; static PFN_##name p_##name;
 GLFUNCS(DECL)
@@ -128,6 +132,10 @@ GLFUNCS(DECL)
 #define glCheckFramebufferStatus p_glCheckFramebufferStatus
 #define glGenerateMipmap p_glGenerateMipmap
 #define glBlendFuncSeparate p_glBlendFuncSeparate
+#define glGenQueries p_glGenQueries
+#define glBeginQuery p_glBeginQuery
+#define glEndQuery p_glEndQuery
+#define glGetQueryObjectuiv p_glGetQueryObjectuiv
 
 typedef BOOL (WINAPI *PFN_wglSwapIntervalEXT)(int);
 
@@ -178,7 +186,20 @@ static int g_fvVerts, g_fvFogged, g_fvClears, g_fvZneg, g_fvZbig, g_fvWbad, g_fv
 static float g_fvClearZ, g_fvZmin = 2.0f, g_fvZmax = -1.0f;
 static DWORD g_fvClearCol;
 static int g_blankCheck = 1; /* [log] blank_check */
-static int g_depthClamp = 1; /* [gfx] depth_clamp */
+static int g_depthClamp = 0; /* [gfx] depth_clamp (testing) */
+static int g_dbgNoDepthTest, g_dbgNoAlphaTest; /* [gfx] debug_no_depth_test / debug_no_alpha_test (testing) */
+static GLuint g_occQ; static int g_occOn, g_occWant; static GLuint g_occResult; /* blank check: samples drawn */
+static int g_depthClearFar = 0;
+static void occ_stop(void)
+{
+    GLuint n = 0;
+    if (!g_occOn)
+        return;
+    glEndQuery(0x8914);
+    glGetQueryObjectuiv(g_occQ, 0x8866 /* GL_QUERY_RESULT */, &n);
+    g_occResult += n;
+    g_occOn = 0;
+} /* [gfx] depth_clear_far (testing): the depth buffer cleared to 1.0, whatever the game asks */
 void (*gl_fog_frame_hook)(int verts, int fogged, int clears, DWORD clearCol, DWORD fogCol);
 /* g_smooth2d (smooth_2d) is declared with set_2d_scaling */
 
@@ -1192,7 +1213,8 @@ static void vsync_pace(double swapMs)
     }
 }
 
-static float bk_zmin, bk_zmax, bk_clearz;
+static float bk_zmin, bk_zmax, bk_clearz, bk_depth;
+static long bk_occ;
 static int bk_canvas, bk_verts, bk_zoff, bk_fog, bk_zneg, bk_zbig, bk_wbad, bk_clears, bk_dclears;
 static DWORD bk_cc, bk_cpx, bk_fpx;
 /* how many of nine points across the middle of a picture are the colour cc (and the centre's colour) */
@@ -1235,11 +1257,20 @@ static void present(int screen2d)
         glBlitFramebuffer(0, 0, g_canvasW, g_canvasH, 0, 0, g_canvasW, g_canvasH, GL_COLOR_BUFFER_BIT, GL_NEAREST);
     }
     bk_canvas = -1;
-    if (g_blankCheck && g_fvVerts >= 300 && g_fvClears) {
+    static unsigned bk_frame;
+    occ_stop();
+    bk_occ = g_occWant ? (long)g_occResult : -1;
+    g_occResult = 0;
+    bk_frame++;
+    g_occWant = g_blankCheck && ((bk_frame + 1) & 7) == 0; /* (the next frame is checked) */
+    if (g_blankCheck && g_fvVerts >= 300 && g_fvClears && (bk_frame & 7) == 0) {
         /* diagnostics: a frame with 3D drawn that came out all the clear colour (the fog-coloured
            screens on the laptop): nine points across the middle of the 3D picture (between the
            cutscene bars), here and again in the finished picture */
         bk_canvas = blank_points(g_canvasFbo, 0, 0, g_canvasW, g_canvasH, g_fvClearCol, &bk_cpx);
+        bk_depth = -1.0f;
+        if (g_msaa <= 1)
+            glReadPixels(g_canvasW / 2, g_canvasH / 2, 1, 1, 0x1902 /* GL_DEPTH_COMPONENT */, 0x1406 /* GL_FLOAT */, &bk_depth);
         bk_verts = g_fvVerts; bk_zoff = g_fvZoff; bk_fog = g_fvFogged; bk_zneg = g_fvZneg; bk_zbig = g_fvZbig;
         bk_zmin = g_fvZmin; bk_zmax = g_fvZmax; bk_clearz = g_fvClearZ;
         bk_wbad = g_fvWbad; bk_clears = g_fvClears; bk_dclears = g_fvDepthClears; bk_cc = g_fvClearCol;
@@ -1396,11 +1427,11 @@ static void present(int screen2d)
             if (n <= 30) {
                 log_printf("blank frame %d: %s all the clear colour %06lX (centre %06lX in the 3D, %06lX shown) after "
                            "%d 3D vertices (%d not depth-tested/written, %d fully fogged; z %.7f to %.7f, z<0 %d, z>1 %d, bad 1/w %d); "
-                           "%d clears (%d of depth, to %.7f); z test %lu, func %lu, z write %lu; fog colour %06lX",
+                           "%d clears (%d of depth, to %.7f); depth at the centre %.7f; samples drawn %ld; z test %lu, func %lu, z write %lu; fog colour %06lX",
                            n, bk_canvas == 9 && fin == 9 ? "3D and finished picture" : bk_canvas == 9 ? "3D only" : "finished picture only",
                            (unsigned long)(bk_cc & 0xFFFFFF), (unsigned long)bk_cpx, (unsigned long)bk_fpx, bk_verts, bk_zoff,
                            bk_fog, (double)bk_zmin, (double)bk_zmax, bk_zneg, bk_zbig, bk_wbad, bk_clears, bk_dclears,
-                           (double)bk_clearz, (unsigned long)g_rs[7],
+                           (double)bk_clearz, (double)bk_depth, bk_occ, (unsigned long)g_rs[7],
                            (unsigned long)g_rs[23], (unsigned long)g_rs[14], (unsigned long)(g_rs[34] & 0xFFFFFF));
                 if (gl_fog_frame_hook)
                     gl_fog_frame_hook(0, 0, 0, 0, 0); /* (the cameras) */
@@ -1666,20 +1697,18 @@ static void flush(void)
     glUniform4i(u3_s0b, g_tss[0][5], g_tss[0][6], g_tss[0][11], 0);
     glUniform4i(u3_s1, g_tss[1][1], g_tss[1][2], g_tss[1][3], g_tss[1][4]);
     glUniform4i(u3_s1b, g_tss[1][5], g_tss[1][6], g_tss[1][11], 0);
-    glUniform4i(u3_misc, g_rs[29] != 0, g_rs[28] != 0, g_rs[41] != 0, g_rs[15] ? (int)g_rs[25] : 0);
+    glUniform4i(u3_misc, g_rs[29] != 0, g_rs[28] != 0, g_rs[41] != 0, g_rs[15] && !g_dbgNoAlphaTest ? (int)g_rs[25] : 0);
     glUniform3f(u3_fogc, ((g_rs[34] >> 16) & 255) / 255.0f, ((g_rs[34] >> 8) & 255) / 255.0f, (g_rs[34] & 255) / 255.0f);
     glUniform1f(u3_aref, (g_rs[24] & 255) / 255.0f);
-    if (g_rs[7]) {
+    if (g_rs[7] && !(g_dbgNoDepthTest && !g_hudBatch)) {
         glEnable(GL_DEPTH_TEST);
         glDepthFunc(cmp_func(g_rs[23]));
     } else {
         glDisable(GL_DEPTH_TEST);
     }
     glDepthMask(g_rs[14] ? GL_TRUE : GL_FALSE);
-    /* [gfx] depth_clamp: nothing cut away at the far (or near) plane. The game's vertices come
-       already transformed, with depths up to 1.0 that Direct3D didn't clip; the round trip through
-       OpenGL's clip space can push one sitting a hair under 1.0 a hair over. Suspected cause of the
-       all-fog-colour frames in the level 1 cutscene on an AMD laptop (the 3D drawn, nothing shown). */
+    /* [gfx] depth_clamp (testing, off): nothing cut away at the far (or near) plane. Tried for the
+       all-fog-colour frames in the level 1 cutscene on an AMD laptop; it made them worse. */
     if (g_depthClamp)
         glEnable(0x864F /* GL_DEPTH_CLAMP */);
     else
@@ -1726,6 +1755,14 @@ static void flush(void)
             glEnable(GL_SCISSOR_TEST);
             glScissor(x0, g_canvasH - y1, x1 - x0, y1 - y0);
         }
+        /* blank check frames: the samples the world's triangles put on the canvas */
+        if (g_occWant && !g_hudBatch && !g_occOn && glGenQueries) {
+            if (!g_occQ)
+                glGenQueries(1, &g_occQ);
+            glBeginQuery(0x8914 /* GL_SAMPLES_PASSED */, g_occQ);
+            g_occOn = 1;
+        } else if (g_occOn && g_hudBatch)
+            occ_stop();
         glDrawArrays(GL_TRIANGLES, 0, g_nbatch);
         if (clip)
             glDisable(GL_SCISSOR_TEST);
@@ -2618,7 +2655,19 @@ HRESULT __stdcall G_Viewport3_Clear2(void *self, DWORD count, DWORD rects, DWORD
         g_fvDepthClears++;
         g_fvClearZ = zf;
         glDepthMask(GL_TRUE);
-        glClearDepth(zf);
+        {
+            /* diagnostics: each different depth the game clears to (first 30) */
+            static float last = -1.0f;
+            static int nlog;
+            if (zf != last && nlog < 30) {
+                last = zf;
+                nlog++;
+                log_printf("gl: depth cleared to %.7f%s (z test %lu, func %lu)", (double)zf,
+                           g_depthClearFar ? " (1.0 used: [gfx] depth_clear_far)" : "", (unsigned long)g_rs[7],
+                           (unsigned long)g_rs[23]);
+            }
+        }
+        glClearDepth(g_depthClearFar ? 1.0 : zf);
         bits |= GL_DEPTH_BUFFER_BIT;
     }
     glClear(bits);
@@ -2894,9 +2943,16 @@ void gl_init(const char *game_dir)
     g_hudLayer = (int)GetPrivateProfileIntA("gfx", "hud_layer", 1, ini);
     g_layerPartial = (int)GetPrivateProfileIntA("gfx", "layer_partial", 1, ini);
     g_blankCheck = (int)GetPrivateProfileIntA("log", "blank_check", 1, ini);
-    g_depthClamp = (int)GetPrivateProfileIntA("gfx", "depth_clamp", 1, ini);
-    if (!g_depthClamp)
-        log_printf("gl: depth clamping off ([gfx] depth_clamp=0)");
+    g_depthClamp = (int)GetPrivateProfileIntA("gfx", "depth_clamp", 0, ini);
+    if (g_depthClamp)
+        log_printf("gl: depth clamping on ([gfx] depth_clamp=1)");
+    g_dbgNoDepthTest = (int)GetPrivateProfileIntA("gfx", "debug_no_depth_test", 0, ini);
+    g_dbgNoAlphaTest = (int)GetPrivateProfileIntA("gfx", "debug_no_alpha_test", 0, ini);
+    if (g_dbgNoDepthTest || g_dbgNoAlphaTest)
+        log_printf("gl: testing: depth test %s, alpha test %s", g_dbgNoDepthTest ? "OFF" : "on", g_dbgNoAlphaTest ? "OFF" : "on");
+    g_depthClearFar = (int)GetPrivateProfileIntA("gfx", "depth_clear_far", 0, ini);
+    if (g_depthClearFar)
+        log_printf("gl: depth buffer always cleared to 1.0 ([gfx] depth_clear_far=1)");
     if (!g_layerPartial)
         log_printf("gl: the whole 2D layer is sent each time ([gfx] layer_partial=0)");
     g_downsample = (int)GetPrivateProfileIntA("gfx", "downsample", 0, ini);
