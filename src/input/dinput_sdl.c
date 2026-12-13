@@ -1271,9 +1271,10 @@ static void __cdecl player_controls(int p)
         sw = (q && !prevQ) || g_wheel > 0;
         prevQ = q;
         g_wheel = 0;
-        if (p == 0)
-            MOUSE_TURN = 0; /* the mouse aims now, it doesn't turn */
     }
+    if (p == 0)
+        MOUSE_TURN = 0; /* (the original turns player 1 by the mouse's movement: with modern
+                           controls the mouse aims, or, on a controller, does nothing) */
     if (mx * mx + my * my < 0.25f * 0.25f)
         mx = my = 0;
     facing = *(volatile WORD *)(REC(p) + 0x32);
