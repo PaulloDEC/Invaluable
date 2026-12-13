@@ -259,3 +259,19 @@ glTexImage2D (driver stall) and the whole layer refilled with the marker. Now th
 tracked (g_ld: Blt/BltFast dest rects, Lock rects, all of it otherwise), only that is refilled,
 sent (glTexSubImage2D, UNPACK_ROW_LENGTH) into one of three textures in turn, and drawn through a
 scissor.
+
+## Open: lost 3D in the level 1 cutscene on AMD (Vega 10, driver 23.10.24.05)
+
+From a few seconds into the UFO cutscene the 3D vanishes on Paul's ThinkPad (AMD Vega 10): the whole
+picture comes out the clear (fog) colour, frame after frame. NVIDIA is fine at any resolution. What's known:
+- the 3D is sent and drawn (millions of samples pass the depth test; its depths are in the depth
+  buffer afterwards) but the colour is the clear colour; depth clamping, the depth clear value, the
+  viewport clipping, the depth/alpha tests and a ring of vertex buffers made no difference;
+- reading a pixel back after every draw (draw_trace) or glFlush after every draw ([gfx] flush_draws,
+  now on by default with AMD) mostly cures it: what's left are patches of ground missing, rectangular
+  groups of cells (probably whole draws, one texture page each) from the same moment on;
+- sending only the changed rows of the 2D layer (the cutscene bars) didn't change it.
+Next ideas: stop setting texture parameters and uniforms when they're unchanged (every draw sets
+them now); the order of the 2D layer composite (drawn before the frame's clear, so the bars are
+lost anyway: see the black-bars task); a newer AMD driver; a core-profile context.
+Diagnostics still in: [log] blank_check, draw_trace; [gfx] debug_* switches, depth_clamp, depth_clear_far.
