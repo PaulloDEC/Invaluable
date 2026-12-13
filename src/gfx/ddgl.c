@@ -187,7 +187,7 @@ static float g_fvClearZ, g_fvZmin = 2.0f, g_fvZmax = -1.0f;
 static DWORD g_fvClearCol;
 static int g_blankCheck = 1; /* [log] blank_check */
 static int g_depthClamp = 0; /* [gfx] depth_clamp (testing) */
-static int g_dbgNoDepthTest, g_dbgNoAlphaTest; /* [gfx] debug_no_depth_test / debug_no_alpha_test (testing) */
+static int g_dbgNoDepthTest, g_dbgNoAlphaTest, g_dbgFinish, g_dbgVboRing, g_dbgDrawTrace; /* [gfx] debug_no_depth_test / debug_no_alpha_test (testing) */
 static GLuint g_occQ; static int g_occOn, g_occWant; static GLuint g_occResult; /* blank check: samples drawn */
 static int g_depthClearFar = 0;
 /* blank check frames: the centre pixel after each world draw, to find the draw that paints the
@@ -311,7 +311,8 @@ static int guid_is(const GUID *g, DWORD d1)
 
 /* ---- OpenGL set-up -------------------------------------------------------------------------- */
 
-static GLuint g_prog3d, g_prog2d, g_vao, g_vbo;
+static GLuint g_prog3d, g_prog2d, g_vao, g_vbo, g_vbos[8];
+static int g_vboNext;
 static GLuint g_canvasFbo, g_canvasTex, g_canvasDepth, g_msFbo, g_msColor, g_msDepth;
 static GLuint g_layerTex, g_layerTexes[3];
 static int g_layerPartial = 1;  /* [gfx] layer_partial: 0 = the whole 2D layer sent every time, as before */
@@ -1764,7 +1765,14 @@ static void flush(void)
         glDisable(GL_BLEND);
     }
     glBindVertexArray(g_vao);
-    glBindBuffer(GL_ARRAY_BUFFER, g_vbo);
+    if (g_dbgVboRing) {
+        /* [gfx] debug_vbo_ring: each batch in its own buffer of a ring of 8 */
+        if (!g_vbos[0])
+            glGenBuffers(8, g_vbos);
+        glBindBuffer(GL_ARRAY_BUFFER, g_vbos[g_vboNext]);
+        g_vboNext = (g_vboNext + 1) & 7;
+    } else
+        glBindBuffer(GL_ARRAY_BUFFER, g_vbo);
     glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)g_nbatch * sizeof(GV), g_batch, GL_STREAM_DRAW);
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(GV), (void *)0);
@@ -1797,7 +1805,11 @@ static void flush(void)
         } else if (g_occOn && g_hudBatch)
             occ_stop();
         glDrawArrays(GL_TRIANGLES, 0, g_nbatch);
-        if (g_occWant && !g_hudBatch && g_ndt < 128 && g_msaa <= 1) {
+        if (g_dbgFinish == 1)
+            glFinish();
+        else if (g_dbgFinish == 2)
+            glFlush();
+        if (g_dbgDrawTrace && g_occWant && !g_hudBatch && g_ndt < 128 && g_msaa <= 1) {
             DrawTrace *d = &g_dt[g_ndt++];
             unsigned char px[4];
             int k;
@@ -3009,6 +3021,12 @@ void gl_init(const char *game_dir)
         log_printf("gl: depth clamping on ([gfx] depth_clamp=1)");
     g_dbgNoDepthTest = (int)GetPrivateProfileIntA("gfx", "debug_no_depth_test", 0, ini);
     g_dbgNoAlphaTest = (int)GetPrivateProfileIntA("gfx", "debug_no_alpha_test", 0, ini);
+    g_dbgFinish = (int)GetPrivateProfileIntA("gfx", "debug_finish", 0, ini);
+    g_dbgVboRing = (int)GetPrivateProfileIntA("gfx", "debug_vbo_ring", 0, ini);
+    g_dbgDrawTrace = (int)GetPrivateProfileIntA("log", "draw_trace", 0, ini);
+    if (g_dbgFinish || g_dbgVboRing)
+        log_printf("gl: testing: %s after each 3D draw; vertex buffer ring %s",
+                   g_dbgFinish == 1 ? "glFinish" : g_dbgFinish == 2 ? "glFlush" : "nothing", g_dbgVboRing ? "on" : "off");
     if (g_dbgNoDepthTest || g_dbgNoAlphaTest)
         log_printf("gl: testing: depth test %s, alpha test %s", g_dbgNoDepthTest ? "OFF" : "on", g_dbgNoAlphaTest ? "OFF" : "on");
     g_depthClearFar = (int)GetPrivateProfileIntA("gfx", "depth_clear_far", 0, ini);
