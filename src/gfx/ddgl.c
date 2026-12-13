@@ -272,7 +272,8 @@ static int guid_is(const GUID *g, DWORD d1)
 
 static GLuint g_prog3d, g_prog2d, g_vao, g_vbo;
 static GLuint g_canvasFbo, g_canvasTex, g_canvasDepth, g_msFbo, g_msColor, g_msDepth;
-static GLuint g_layerTex;
+static GLuint g_layerTex, g_layerTexes[3];
+static int g_layerTexW, g_layerTexH, g_layerNext;
 static int g_canvasW, g_canvasH;
 static int g_glok;
 static LARGE_INTEGER g_lastFlip, g_freq;
@@ -647,11 +648,49 @@ static void gl_start(void)
 #define MARKER 0x0821u      /* a colour the game is very unlikely to write: RGB565 (1, 1, 1) */
 static int g_layerMarked;   /* the layer holds only the marker (nothing drawn since it was filled) */
 
+/* The part of the layer the game has written since it was last filled with the marker (x0, y0,
+ * x1, y1; empty when x1 <= x0). Only that part is filled again, sent to the card and drawn:
+ * the in-game cutscenes draw their black bars with a couple of 2D fills every frame, and sending
+ * the whole 4K layer for those (16 MB, twice a frame) cost about 30 frames a second. */
+static int g_ld[4];
+
+static void layer_dirty(const LONG *rc)
+{
+    int x0 = 0, y0 = 0, x1 = g_modeW, y1 = g_modeH;
+    if (rc) {
+        x0 = rc[0]; y0 = rc[1]; x1 = rc[2]; y1 = rc[3];
+        if (x0 < 0) x0 = 0;
+        if (y0 < 0) y0 = 0;
+        if (x1 > g_modeW) x1 = g_modeW;
+        if (y1 > g_modeH) y1 = g_modeH;
+        if (x1 <= x0 || y1 <= y0)
+            return;
+    }
+    if (g_ld[2] <= g_ld[0]) {
+        g_ld[0] = x0; g_ld[1] = y0; g_ld[2] = x1; g_ld[3] = y1;
+    } else {
+        if (x0 < g_ld[0]) g_ld[0] = x0;
+        if (y0 < g_ld[1]) g_ld[1] = y0;
+        if (x1 > g_ld[2]) g_ld[2] = x1;
+        if (y1 > g_ld[3]) g_ld[3] = y1;
+    }
+}
+
 static void layer_fill_marker(void)
 {
-    int i, n = g_modeW * g_modeH;
-    for (i = 0; i < n; i++)
-        g_layer[i] = MARKER;
+    int x, y, x0 = 0, y0 = 0, x1 = g_modeW, y1 = g_modeH;
+    if (g_ld[2] > g_ld[0]) {
+        /* (the marker everywhere but what's been written since) */
+        x0 = g_ld[0]; y0 = g_ld[1]; x1 = g_ld[2]; y1 = g_ld[3];
+    } else if (g_layerMarked) {
+        return;
+    }
+    for (y = y0; y < y1; y++) {
+        WORD *r = g_layer + (size_t)y * g_modeW;
+        for (x = x0; x < x1; x++)
+            r[x] = MARKER;
+    }
+    g_ld[0] = g_ld[1] = g_ld[2] = g_ld[3] = 0;
     g_layerMarked = 1;
 }
 
@@ -829,16 +868,47 @@ static void layer_to_canvas(int skip_marker)
     glDepthMask(GL_FALSE);
     glUseProgram(g_prog2d);
     glActiveTexture(GL_TEXTURE0 + 1);
-    glBindTexture(GL_TEXTURE_2D, g_layerTex);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 2);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, g_modeW, g_modeH, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, g_layer);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glActiveTexture(GL_TEXTURE0);
-    glUniform1i(u2_layer, 1);
-    glUniform1i(u2_marker, skip_marker ? (int)MARKER : -1);
-    glBindVertexArray(g_vao);
-    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    {
+        /* only the written part: sent into one of three textures in turn (so the card needn't
+           finish with the last one first), drawn through a scissor */
+        int x0 = g_ld[0], y0 = g_ld[1], x1 = g_ld[2], y1 = g_ld[3];
+        if (x1 <= x0 || y1 <= y0) { /* (not known: all of it) */
+            x0 = 0; y0 = 0; x1 = g_modeW; y1 = g_modeH;
+        }
+        if (!g_layerTexes[0] || g_layerTexW != g_modeW || g_layerTexH != g_modeH) {
+            int k;
+            if (!g_layerTexes[0])
+                glGenTextures(3, g_layerTexes);
+            for (k = 0; k < 3; k++) {
+                glBindTexture(GL_TEXTURE_2D, g_layerTexes[k]);
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, g_modeW, g_modeH, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, NULL);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            }
+            g_layerTexW = g_modeW;
+            g_layerTexH = g_modeH;
+        }
+        g_layerTex = g_layerTexes[g_layerNext];
+        g_layerNext = (g_layerNext + 1) % 3;
+        glBindTexture(GL_TEXTURE_2D, g_layerTex);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 2);
+        glPixelStorei(0x0CF2 /* GL_UNPACK_ROW_LENGTH */, g_modeW);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, x0, y0, x1 - x0, y1 - y0, GL_RED_INTEGER, GL_UNSIGNED_SHORT,
+                        g_layer + (size_t)y0 * g_modeW + x0);
+        glPixelStorei(0x0CF2, 0);
+        glActiveTexture(GL_TEXTURE0);
+        glUniform1i(u2_layer, 1);
+        glUniform1i(u2_marker, skip_marker ? (int)MARKER : -1);
+        glEnable(GL_SCISSOR_TEST);
+        {
+            double sx = (double)g_canvasW / g_modeW, sy = (double)g_canvasH / g_modeH;
+            int gx0 = (int)(x0 * sx), gx1 = (int)(x1 * sx + 0.999), gy0 = (int)(y0 * sy), gy1 = (int)(y1 * sy + 0.999);
+            glScissor(gx0, g_canvasH - gy1, gx1 - gx0, gy1 - gy0); /* (the canvas' rows run bottom up) */
+        }
+        glBindVertexArray(g_vao);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        glDisable(GL_SCISSOR_TEST);
+    }
     glDepthMask(GL_TRUE);
     g_gst.layerUp++;
     g_gst.layerMs += qms() - t0;
@@ -1910,6 +1980,8 @@ HRESULT __stdcall G_DirectDraw4_CreateSurface(void *self, DWORD desc, DWORD out,
             g_back = surf_new(g_modeW, g_modeH, NULL, 0x4 | 0x2000 | 0x4000, 0, R_BACK);
             s->next = g_back;
         }
+        g_layerMarked = 0; /* (a new layer: all of it) */
+        g_ld[0] = g_ld[1] = g_ld[2] = g_ld[3] = 0;
         layer_fill_marker();
         log_printf("gl: primary surface %dx%d", g_modeW, g_modeH);
     } else if (caps & 0x20000) { /* ZBUFFER */
@@ -2072,6 +2144,7 @@ HRESULT __stdcall G_Surface4_Lock(void *self, DWORD rect, DWORD desc, DWORD flag
         if (!g_layerMarked)
             layer_fill_marker();
         g_layerMarked = 0; /* from here on it may hold the game's pixels */
+        layer_dirty(rc);
     }
     fill_desc(s, d);
     p = s->mem;
@@ -2224,6 +2297,8 @@ HRESULT __stdcall G_Surface4_Blt(void *self, DWORD drect, DWORD src, DWORD srect
 {
     GSurf *d = S(self);
     before_2d(d);
+    if (d->role == R_BACK || d->role == R_PRIMARY)
+        layer_dirty((const LONG *)drect);
     if (flags & 0x400) /* COLORFILL */
         fill(d, (const LONG *)drect, ((DWORD *)fx)[0x50 / 4]);
     else if (src)
@@ -2239,6 +2314,8 @@ HRESULT __stdcall G_Surface4_BltFast(void *self, DWORD x, DWORD y, DWORD src, DW
     if (srect) memcpy(sr, (const void *)srect, sizeof sr);
     dr[0] = (LONG)x; dr[1] = (LONG)y; dr[2] = (LONG)x + sr[2] - sr[0]; dr[3] = (LONG)y + sr[3] - sr[1];
     before_2d(d);
+    if (d->role == R_BACK || d->role == R_PRIMARY)
+        layer_dirty(dr);
     blit(d, dr, s, sr, (flags & 1) != 0);
     after_2d(d);
     return DD_OK;

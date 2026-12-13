@@ -249,3 +249,13 @@ and it decays at 0.002 ms a frame (1 ms per ~4 s).
   then it is drawn with the sharp-bilinear 2D path (layer 4, bottom row first). Only frames with 3D
   (2D screens unchanged); render_scale ignored (greyed in Display Options). Like DuckStation's
   "Box" downsampling; our HUD is already separate, so no "adaptive" mode is needed.
+
+## 2D layer: only the written part (13 Dec)
+
+The level 1 UFO cutscene dropped 120 -> ~100 fps with ragged frame times (11/8 ms alternating):
+the new renderer counters showed the 2D layer sent ~1.1 times a frame (cutscene black bars drawn
+with 2D fills each frame), each time the whole mode-size layer (16 MB at 4K) re-specified with
+glTexImage2D (driver stall) and the whole layer refilled with the marker. Now the written part is
+tracked (g_ld: Blt/BltFast dest rects, Lock rects, all of it otherwise), only that is refilled,
+sent (glTexSubImage2D, UNPACK_ROW_LENGTH) into one of three textures in turn, and drawn through a
+scissor.
