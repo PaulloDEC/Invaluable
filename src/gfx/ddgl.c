@@ -316,7 +316,7 @@ static int g_vboNext;
 static GLuint g_canvasFbo, g_canvasTex, g_canvasDepth, g_msFbo, g_msColor, g_msDepth;
 static GLuint g_layerTex, g_layerTexes[3];
 static int g_layerPartial = 1;  /* [gfx] layer_partial: 0 = the whole 2D layer sent every time, as before */
-static int g_layerTexW, g_layerTexH, g_layerNext;
+static int g_layerTexW, g_layerTexH;
 static int g_canvasW, g_canvasH;
 static int g_glok;
 static LARGE_INTEGER g_lastFlip, g_freq;
@@ -926,33 +926,56 @@ static void layer_to_canvas(int skip_marker)
     glUseProgram(g_prog2d);
     glActiveTexture(GL_TEXTURE0 + 1);
     {
-        /* only the written part: sent into one of three textures in turn (so the card needn't
-           finish with the last one first), drawn through a scissor */
+        /* only the written part, drawn through a scissor; and only the rows of it that differ from
+           what the texture already holds (a copy is kept): the cutscene bars, the same every
+           frame, are sent once rather than twice a frame (sending them every time upset AMD's
+           driver: the 3D after it lost, all or in patches) */
         int x0 = g_ld[0], y0 = g_ld[1], x1 = g_ld[2], y1 = g_ld[3];
         if (!g_layerPartial || x1 <= x0 || y1 <= y0) { /* (not known: all of it) */
             x0 = 0; y0 = 0; x1 = g_modeW; y1 = g_modeH;
         }
-        if (!g_layerTexes[0] || g_layerTexW != g_modeW || g_layerTexH != g_modeH) {
-            int k;
+        static WORD *shadow; /* what the texture holds */
+        int fy0 = -1, fy1 = -1, y;
+        if (!g_layerTexes[0] || g_layerTexW != g_modeW || g_layerTexH != g_modeH || !shadow) {
             if (!g_layerTexes[0])
-                glGenTextures(3, g_layerTexes);
-            for (k = 0; k < 3; k++) {
-                glBindTexture(GL_TEXTURE_2D, g_layerTexes[k]);
-                glTexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, g_modeW, g_modeH, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, NULL);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-            }
+                glGenTextures(1, g_layerTexes);
+            glBindTexture(GL_TEXTURE_2D, g_layerTexes[0]);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, g_modeW, g_modeH, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, NULL);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            free(shadow);
+            shadow = (WORD *)malloc((size_t)g_modeW * g_modeH * 2);
             g_layerTexW = g_modeW;
             g_layerTexH = g_modeH;
+            x0 = 0; y0 = 0; x1 = g_modeW; y1 = g_modeH; /* (all of it, the first time) */
+            fy0 = 0; fy1 = g_modeH;
         }
-        g_layerTex = g_layerTexes[g_layerPartial ? g_layerNext : 0];
-        g_layerNext = (g_layerNext + 1) % 3;
+        g_layerTex = g_layerTexes[0];
         glBindTexture(GL_TEXTURE_2D, g_layerTex);
-        glPixelStorei(GL_UNPACK_ALIGNMENT, 2);
-        glPixelStorei(0x0CF2 /* GL_UNPACK_ROW_LENGTH */, g_modeW);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, x0, y0, x1 - x0, y1 - y0, GL_RED_INTEGER, GL_UNSIGNED_SHORT,
-                        g_layer + (size_t)y0 * g_modeW + x0);
-        glPixelStorei(0x0CF2, 0);
+        if (fy0 < 0 && shadow) {
+            size_t n = (size_t)(x1 - x0) * 2;
+            for (y = y0; y < y1; y++) {
+                size_t o = (size_t)y * g_modeW + x0;
+                if (memcmp(g_layer + o, shadow + o, n)) {
+                    if (fy0 < 0) fy0 = y;
+                    fy1 = y + 1;
+                }
+            }
+        }
+        if (!shadow) {
+            fy0 = y0; fy1 = y1;
+        }
+        if (fy0 >= 0) {
+            if (shadow)
+                for (y = fy0; y < fy1; y++)
+                    memcpy(shadow + (size_t)y * g_modeW + x0, g_layer + (size_t)y * g_modeW + x0, (size_t)(x1 - x0) * 2);
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 2);
+            glPixelStorei(0x0CF2 /* GL_UNPACK_ROW_LENGTH */, g_modeW);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, x0, fy0, x1 - x0, fy1 - fy0, GL_RED_INTEGER, GL_UNSIGNED_SHORT,
+                            g_layer + (size_t)fy0 * g_modeW + x0);
+            glPixelStorei(0x0CF2, 0);
+            g_gst.layerUp++;
+        }
         glActiveTexture(GL_TEXTURE0);
         glUniform1i(u2_layer, 1);
         glUniform1i(u2_marker, skip_marker ? (int)MARKER : -1);
@@ -967,7 +990,6 @@ static void layer_to_canvas(int skip_marker)
         glDisable(GL_SCISSOR_TEST);
     }
     glDepthMask(GL_TRUE);
-    g_gst.layerUp++;
     g_gst.layerMs += qms() - t0;
 }
 
