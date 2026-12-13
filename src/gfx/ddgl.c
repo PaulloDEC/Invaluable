@@ -643,6 +643,20 @@ static void gl_start(void)
 #undef LOAD
     log_printf("gl: %s / %s / %s", (const char *)glGetString(GL_VENDOR), (const char *)glGetString(GL_RENDERER),
                (const char *)glGetString(GL_VERSION));
+    {
+        /* Each 3D draw sent on to the card at once (glFlush). Without it, AMD's driver (Vega 10,
+           23.10) drew the level 1 cutscene all in the fog colour from a few seconds in: the scene
+           drawn, depths and all, the colour lost. Reading the picture back after each draw, or a
+           glFlush after each, cured it; a fresh vertex buffer per draw didn't. */
+        const char *v = (const char *)glGetString(GL_VENDOR);
+        if (g_dbgFinish < 0)
+            g_dbgFinish = v && (strstr(v, "ATI") || strstr(v, "AMD")) ? 2 : 0;
+        log_printf("gl: each 3D draw %s ([gfx] flush_draws)", g_dbgFinish == 1 ? "finished (testing)" :
+                   g_dbgFinish == 2 ? "sent on at once" : "batched by the driver");
+        if (g_dbgVboRing || g_dbgNoDepthTest || g_dbgNoAlphaTest || g_depthClamp || g_depthClearFar)
+            log_printf("gl: testing switches: vbo ring %d, no depth test %d, no alpha test %d, depth clamp %d, depth clear far %d",
+                       g_dbgVboRing, g_dbgNoDepthTest, g_dbgNoAlphaTest, g_depthClamp, g_depthClearFar);
+    }
     swap = (PFN_wglSwapIntervalEXT)wglGetProcAddress("wglSwapIntervalEXT");
     if (swap)
         swap(g_vsync ? 1 : 0);
@@ -2735,12 +2749,7 @@ HRESULT __stdcall G_Viewport3_Clear2(void *self, DWORD count, DWORD rects, DWORD
                            (unsigned long)g_rs[23]);
             }
         }
-        /* A hair nearer than asked. During cutscenes the game draws a full-screen polygon at
-           exactly the depth it clears to (0.53, 0x49F150 in game_b11.c: a fog wall that slides in
-           from there), meant to fail the depth test until it moves; Direct3D's z buffer compared it
-           equal. Our depth for it comes through OpenGL's clip space, a rounding error either way:
-           NVIDIA's landed behind, AMD's in front, which covered the whole picture in fog colour. */
-        glClearDepth(g_depthClearFar ? 1.0 : (zf > 1e-5f ? zf - 1e-5f : zf));
+        glClearDepth(g_depthClearFar ? 1.0 : zf);
         bits |= GL_DEPTH_BUFFER_BIT;
     }
     glClear(bits);
@@ -3021,10 +3030,16 @@ void gl_init(const char *game_dir)
         log_printf("gl: depth clamping on ([gfx] depth_clamp=1)");
     g_dbgNoDepthTest = (int)GetPrivateProfileIntA("gfx", "debug_no_depth_test", 0, ini);
     g_dbgNoAlphaTest = (int)GetPrivateProfileIntA("gfx", "debug_no_alpha_test", 0, ini);
-    g_dbgFinish = (int)GetPrivateProfileIntA("gfx", "debug_finish", 0, ini);
+    /* [gfx] flush_draws: -1 (default) = on with AMD's driver; debug_finish, the older name */
+    g_dbgFinish = (int)GetPrivateProfileIntA("gfx", "debug_finish", -1, ini);
+    {
+        int fd = (int)GetPrivateProfileIntA("gfx", "flush_draws", -1, ini);
+        if (fd >= 0)
+            g_dbgFinish = fd ? 2 : 0;
+    }
     g_dbgVboRing = (int)GetPrivateProfileIntA("gfx", "debug_vbo_ring", 0, ini);
     g_dbgDrawTrace = (int)GetPrivateProfileIntA("log", "draw_trace", 0, ini);
-    if (g_dbgFinish || g_dbgVboRing)
+    if (g_dbgFinish > 0 || g_dbgVboRing)
         log_printf("gl: testing: %s after each 3D draw; vertex buffer ring %s",
                    g_dbgFinish == 1 ? "glFinish" : g_dbgFinish == 2 ? "glFlush" : "nothing", g_dbgVboRing ? "on" : "off");
     if (g_dbgNoDepthTest || g_dbgNoAlphaTest)
