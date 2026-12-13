@@ -2297,8 +2297,27 @@ HRESULT __stdcall G_Surface4_Blt(void *self, DWORD drect, DWORD src, DWORD srect
 {
     GSurf *d = S(self);
     before_2d(d);
-    if (d->role == R_BACK || d->role == R_PRIMARY)
+    if (d->role == R_BACK || d->role == R_PRIMARY) {
         layer_dirty((const LONG *)drect);
+        if (flags & 0x400) {
+            /* diagnostics: each different 2D fill of the screen (rectangle, colour, whether 3D was
+               already drawn this frame), the first 40 */
+            static DWORD seen[40][6];
+            static int nseen;
+            const LONG *r = (const LONG *)drect;
+            DWORD k[6] = { r ? (DWORD)r[0] : 0, r ? (DWORD)r[1] : 0, r ? (DWORD)r[2] : (DWORD)d->w,
+                           r ? (DWORD)r[3] : (DWORD)d->h, ((DWORD *)fx)[0x50 / 4], (DWORD)g_drew3d };
+            int i;
+            for (i = 0; i < nseen && memcmp(seen[i], k, sizeof k); i++)
+                ;
+            if (i == nseen && nseen < 40) {
+                memcpy(seen[nseen++], k, sizeof k);
+                log_printf("gl: 2D fill of the %s (%d,%d)-(%d,%d) colour %04X, %s", d->role == R_BACK ? "back buffer" : "screen",
+                           (int)k[0], (int)k[1], (int)k[2], (int)k[3], (unsigned)k[4] & 0xFFFF,
+                           k[5] ? "after this frame's 3D" : "before any 3D this frame");
+            }
+        }
+    }
     if (flags & 0x400) /* COLORFILL */
         fill(d, (const LONG *)drect, ((DWORD *)fx)[0x50 / 4]);
     else if (src)
