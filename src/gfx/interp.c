@@ -577,12 +577,17 @@ static void __cdecl wait_hook(void)
             return;
     }
     if (g_delay > g_delayMin) {
-        /* back towards the smallest safe delay: far above it (after the long first steps of a
-           level), a 64th of the gap a frame, at most 0.5 ms (the picture runs up to 3% fast for a
-           moment at 60 Hz); close to it, 0.02 ms a frame */
-        double step = (g_delay - g_delayMin) / 64;
-        if (step < 0.02) step = 0.02;
-        if (step > 0.5) step = 0.5;
+        /* back towards the smallest safe delay. Far above it (more than 25 ms: after the long
+           first steps of a level), a 64th of the gap a frame, at most 0.5 ms, down to 25 ms over;
+           otherwise 0.02 ms a frame. (Not fast all the way: the smallest safe delay drops by
+           15 ms whenever a double-length logic step leaves the last 8, and they come about every
+           25 steps, so a fast settle went down and back up twice a second, a visible hitch.) */
+        double gap = g_delay - g_delayMin, step = 0.02;
+        if (gap > 25.0) {
+            step = (gap - 25.0) / 64;
+            if (step < 0.02) step = 0.02;
+            if (step > 0.5) step = 0.5;
+        }
         g_delay -= step;
         if (g_delay < g_delayMin) g_delay = g_delayMin;
     }
