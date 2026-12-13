@@ -802,10 +802,27 @@ void __cdecl gl_menu_present(void)
 }
 
 /* Draws the pixels of the layer that the game changed into the canvas. */
+/* ---- what the renderer did (the log's "renderer:" line, from interp.c) ---- */
+static struct { int draws, tris, texUp, layerUp; double texPix, texMs, layerMs; } g_gst;
+static double qms(void)
+{
+    LARGE_INTEGER q;
+    QueryPerformanceCounter(&q);
+    return (double)q.QuadPart * 1000.0 / (double)g_freq.QuadPart;
+}
+void gl_take_stats(int *draws, int *tris, int *texUp, double *texPix, double *texMs, int *layerUp, double *layerMs)
+{
+    *draws = g_gst.draws; *tris = g_gst.tris; *texUp = g_gst.texUp; *texPix = g_gst.texPix;
+    *texMs = g_gst.texMs; *layerUp = g_gst.layerUp; *layerMs = g_gst.layerMs;
+    memset(&g_gst, 0, sizeof g_gst);
+}
+
 static void layer_to_canvas(int skip_marker)
 {
+    double t0;
     if (!g_glok)
         return;
+    t0 = qms();
     bind_canvas();
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_BLEND);
@@ -823,6 +840,8 @@ static void layer_to_canvas(int skip_marker)
     glBindVertexArray(g_vao);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glDepthMask(GL_TRUE);
+    g_gst.layerUp++;
+    g_gst.layerMs += qms() - t0;
 }
 
 /* ---- movies ---------------------------------------------------------------------------------
@@ -1343,8 +1362,12 @@ static void tex_upload(GSurf *s)
     DWORD *buf;
     GSurf *lv;
     int level = 0;
+    double t0;
     if (!g_glok)
         return;
+    t0 = qms();
+    g_gst.texUp++;
+    g_gst.texPix += (double)s->w * s->h;
     if (!s->gltex)
         glGenTextures(1, &s->gltex);
     glBindTexture(GL_TEXTURE_2D, s->gltex);
@@ -1365,6 +1388,7 @@ static void tex_upload(GSurf *s)
     }
     free(buf);
     s->dirty = 0;
+    g_gst.texMs += qms() - t0;
 }
 
 /* ---- render state ----------------------------------------------------------------------------- */
@@ -1535,6 +1559,8 @@ static void flush(void)
     glEnableVertexAttribArray(4);
     glVertexAttribPointer(4, 2, GL_FLOAT, GL_FALSE, sizeof(GV), (void *)32);
     glDrawArrays(GL_TRIANGLES, 0, g_nbatch);
+    g_gst.draws++;
+    g_gst.tris += g_nbatch / 3;
     if (g_rs[7] && !g_hudBatch)
         g_zdrawn = 1;
     g_nbatch = 0;

@@ -424,6 +424,15 @@ static void stats_frame(LARGE_INTEGER s0)
                    "flip and wait %.1f ms; showing %.0f ms behind (learnt margin %.1f ms)",
                    g_statFrames / el, g_statWorst, g_statRender / g_statFrames, g_statSwap / g_statFrames, g_delay,
                    g_margin);
+        {
+            extern void gl_take_stats(int *, int *, int *, double *, double *, int *, double *);
+            int dr, tr, tu, lu;
+            double tp, tm, lm, f = g_statFrames > 0 ? g_statFrames : 1;
+            gl_take_stats(&dr, &tr, &tu, &tp, &tm, &lu, &lm);
+            log_printf("  renderer, per frame: %.0f draw calls, %.0f triangles; textures sent to the card %.1f "
+                       "(%.0f thousand pixels, %.2f ms); 2D layer sent %.2f times (%.2f ms)",
+                       dr / f, tr / f, tu / f, tp / f / 1000.0, tm / f, lu / f, lm / f);
+        }
         log_printf("  timing: frames 1.5x/2x the usual gap %d/%d; shown moment off by >3 ms %d times "
                    "(worst %.1f ms, backwards %d); past the newest state %d, before the oldest %d",
                    g_dg.slow15, g_dg.slow20, g_dg.jumps, g_dg.devMax, g_dg.backwards, g_dg.starved, g_dg.early);
