@@ -171,6 +171,12 @@ static int g_extraFrame;       /* the frame being presented is an in-between one
 void gl_extra_frame(int on) { g_extraFrame = on; }
 static int g_keep2d = 1;       /* 2D-only screens (menus, videos) shown 4:3, not stretched */
 static int g_zdrawn;           /* depth-tested 3D (the world) drawn since the last present */
+/* diagnostics: frames whose 3D is all (or almost all) fully fogged, for the fog-coloured screens
+   in the level 1 cutscene on the laptop */
+static DWORD g_rs[256];        /* render states */
+static int g_fvVerts, g_fvFogged, g_fvClears;
+static DWORD g_fvClearCol;
+void (*gl_fog_frame_hook)(int verts, int fogged, int clears, DWORD clearCol, DWORD fogCol);
 /* g_smooth2d (smooth_2d) is declared with set_2d_scaling */
 
 /* ---- objects ------------------------------------------------------------------------------ */
@@ -274,6 +280,7 @@ static int guid_is(const GUID *g, DWORD d1)
 static GLuint g_prog3d, g_prog2d, g_vao, g_vbo;
 static GLuint g_canvasFbo, g_canvasTex, g_canvasDepth, g_msFbo, g_msColor, g_msDepth;
 static GLuint g_layerTex, g_layerTexes[3];
+static int g_layerPartial = 1;  /* [gfx] layer_partial: 0 = the whole 2D layer sent every time, as before */
 static int g_layerTexW, g_layerTexH, g_layerNext;
 static int g_canvasW, g_canvasH;
 static int g_glok;
@@ -680,7 +687,7 @@ static void layer_dirty(const LONG *rc)
 static void layer_fill_marker(void)
 {
     int x, y, x0 = 0, y0 = 0, x1 = g_modeW, y1 = g_modeH;
-    if (g_ld[2] > g_ld[0]) {
+    if (g_ld[2] > g_ld[0] && g_layerPartial) {
         /* (the marker everywhere but what's been written since) */
         x0 = g_ld[0]; y0 = g_ld[1]; x1 = g_ld[2]; y1 = g_ld[3];
     } else if (g_layerMarked) {
@@ -873,7 +880,7 @@ static void layer_to_canvas(int skip_marker)
         /* only the written part: sent into one of three textures in turn (so the card needn't
            finish with the last one first), drawn through a scissor */
         int x0 = g_ld[0], y0 = g_ld[1], x1 = g_ld[2], y1 = g_ld[3];
-        if (x1 <= x0 || y1 <= y0) { /* (not known: all of it) */
+        if (!g_layerPartial || x1 <= x0 || y1 <= y0) { /* (not known: all of it) */
             x0 = 0; y0 = 0; x1 = g_modeW; y1 = g_modeH;
         }
         if (!g_layerTexes[0] || g_layerTexW != g_modeW || g_layerTexH != g_modeH) {
@@ -889,7 +896,7 @@ static void layer_to_canvas(int skip_marker)
             g_layerTexW = g_modeW;
             g_layerTexH = g_modeH;
         }
-        g_layerTex = g_layerTexes[g_layerNext];
+        g_layerTex = g_layerTexes[g_layerPartial ? g_layerNext : 0];
         g_layerNext = (g_layerNext + 1) % 3;
         glBindTexture(GL_TEXTURE_2D, g_layerTex);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 2);
@@ -1188,6 +1195,16 @@ static void present(int screen2d)
     int ww, wh, vw, vh, vx, vy, had3d = g_zdrawn, ds = 0;
     if (!g_glok)
         return;
+    if (g_fvVerts >= 300 && g_fvFogged * 100 >= g_fvVerts * 95) {
+        static int n;
+        if (gl_fog_frame_hook)
+            gl_fog_frame_hook(g_fvVerts, g_fvFogged, g_fvClears, g_fvClearCol, g_rs[34]);
+        else if (++n <= 30)
+            log_printf("fog frame %d: %d of %d 3D vertices fully fogged; %d clears (last colour %06lX), fog colour %06lX",
+                       n, g_fvFogged, g_fvVerts, g_fvClears, (unsigned long)(g_fvClearCol & 0xFFFFFF),
+                       (unsigned long)(g_rs[34] & 0xFFFFFF));
+    }
+    g_fvVerts = g_fvFogged = g_fvClears = 0;
     if (g_msaa > 1) {
         glBindFramebuffer(GL_READ_FRAMEBUFFER, g_msFbo);
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g_canvasFbo);
@@ -1464,7 +1481,7 @@ static void tex_upload(GSurf *s)
 
 /* ---- render state ----------------------------------------------------------------------------- */
 
-static DWORD g_rs[256];
+/* (g_rs: declared near the top) */
 static DWORD g_tss[4][32];
 static int g_inscene, g_drew3d;
 
@@ -1647,6 +1664,14 @@ static void flush(void)
     }
     g_gst.draws++;
     g_gst.tris += g_nbatch / 3;
+    if (!g_hudBatch && g_rs[7]) {
+        int k;
+        g_fvVerts += g_nbatch;
+        if (g_rs[28])
+            for (k = 0; k < g_nbatch; k++)
+                if ((g_batch[k].spec >> 24) < 8)
+                    g_fvFogged++;
+    }
     if (g_rs[7] && !g_hudBatch)
         g_zdrawn = 1;
     g_nbatch = 0;
@@ -2493,6 +2518,24 @@ HRESULT __stdcall G_Viewport3_Clear2(void *self, DWORD count, DWORD rects, DWORD
         glScissor((int)(r[0] * sx), (int)((g_modeH - r[3]) * sy), (int)((r[2] - r[0]) * sx + 0.5), (int)((r[3] - r[1]) * sy + 0.5));
     }
     if (flags & 1) {
+        g_fvClears++;
+        g_fvClearCol = colour;
+        {
+            static DWORD seen[8];
+            static int nseen;
+            int k, have = 0;
+            for (k = 0; k < nseen; k++)
+                if (seen[k] == (colour & 0xFFFFFF))
+                    have = 1;
+            if (!have && nseen < 8) {
+                const LONG *r = (const LONG *)rects;
+                seen[nseen++] = colour & 0xFFFFFF;
+                log_printf("gl: 3D clear colour %06lX (%lu rectangle%s, first (%ld,%ld)-(%ld,%ld)); fog colour %06lX, fog %s",
+                           (unsigned long)(colour & 0xFFFFFF), (unsigned long)count, count == 1 ? "" : "s",
+                           r && count ? r[0] : 0L, r && count ? r[1] : 0L, r && count ? r[2] : 0L, r && count ? r[3] : 0L,
+                           (unsigned long)(g_rs[34] & 0xFFFFFF), g_rs[28] ? "on" : "off");
+            }
+        }
         glClearColor(((colour >> 16) & 255) / 255.0f, ((colour >> 8) & 255) / 255.0f, (colour & 255) / 255.0f, 1.0f);
         bits |= GL_COLOR_BUFFER_BIT;
     }
@@ -2772,6 +2815,9 @@ void gl_init(const char *game_dir)
     g_smooth2d = (int)GetPrivateProfileIntA("gfx", "smooth_2d", 2, ini);
     g_hudScaling = (int)GetPrivateProfileIntA("gfx", "hud_scaling", 2, ini);
     g_hudLayer = (int)GetPrivateProfileIntA("gfx", "hud_layer", 1, ini);
+    g_layerPartial = (int)GetPrivateProfileIntA("gfx", "layer_partial", 1, ini);
+    if (!g_layerPartial)
+        log_printf("gl: the whole 2D layer is sent each time ([gfx] layer_partial=0)");
     g_downsample = (int)GetPrivateProfileIntA("gfx", "downsample", 0, ini);
     if (g_downsample != 0 && (g_downsample < 120 || g_downsample > 2160))
         g_downsample = 0;
