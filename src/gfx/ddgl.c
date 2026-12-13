@@ -2667,7 +2667,12 @@ HRESULT __stdcall G_Viewport3_Clear2(void *self, DWORD count, DWORD rects, DWORD
                            (unsigned long)g_rs[23]);
             }
         }
-        glClearDepth(g_depthClearFar ? 1.0 : zf);
+        /* A hair nearer than asked. During cutscenes the game draws a full-screen polygon at
+           exactly the depth it clears to (0.53, 0x49F150 in game_b11.c: a fog wall that slides in
+           from there), meant to fail the depth test until it moves; Direct3D's z buffer compared it
+           equal. Our depth for it comes through OpenGL's clip space, a rounding error either way:
+           NVIDIA's landed behind, AMD's in front, which covered the whole picture in fog colour. */
+        glClearDepth(g_depthClearFar ? 1.0 : (zf > 1e-5f ? zf - 1e-5f : zf));
         bits |= GL_DEPTH_BUFFER_BIT;
     }
     glClear(bits);
