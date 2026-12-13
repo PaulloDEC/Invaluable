@@ -214,6 +214,7 @@ struct GTex {
 };
 
 typedef struct GObj { GHdr hd; DWORD data[16]; } GObj;
+static GObj *g_curVp;  /* the device's current viewport (G_Device3_SetCurrentViewport) */
 
 static GTex *g_texbound[4];
 static void flush(void);
@@ -1628,7 +1629,22 @@ static void flush(void)
     glVertexAttribPointer(3, 2, GL_FLOAT, GL_FALSE, sizeof(GV), (void *)24);
     glEnableVertexAttribArray(4);
     glVertexAttribPointer(4, 2, GL_FLOAT, GL_FALSE, sizeof(GV), (void *)32);
-    glDrawArrays(GL_TRIANGLES, 0, g_nbatch);
+    {
+        /* clipped to the viewport when it's smaller than the screen (the cutscenes' bars) */
+        const DWORD *v = g_curVp ? g_curVp->data : NULL;
+        int clip = !g_hudBatch && v && (int)v[3] > 0 && (int)v[4] > 0 &&
+                   ((int)v[1] > 0 || (int)v[2] > 0 || (int)(v[1] + v[3]) < g_modeW || (int)(v[2] + v[4]) < g_modeH);
+        if (clip) {
+            double sx = (double)g_canvasW / g_modeW, sy = (double)g_canvasH / g_modeH;
+            int x0 = (int)(v[1] * sx), x1 = (int)((v[1] + v[3]) * sx + 0.5);
+            int y0 = (int)(v[2] * sy), y1 = (int)((v[2] + v[4]) * sy + 0.5);
+            glEnable(GL_SCISSOR_TEST);
+            glScissor(x0, g_canvasH - y1, x1 - x0, y1 - y0);
+        }
+        glDrawArrays(GL_TRIANGLES, 0, g_nbatch);
+        if (clip)
+            glDisable(GL_SCISSOR_TEST);
+    }
     g_gst.draws++;
     g_gst.tris += g_nbatch / 3;
     if (g_rs[7] && !g_hudBatch)
@@ -2437,6 +2453,19 @@ HRESULT __stdcall G_Viewport3_AddRef(void *self) { return ++((GHdr *)self)->ref;
 HRESULT __stdcall G_Viewport3_Release(void *self) { LONG r = --((GHdr *)self)->ref; return r > 0 ? r : 0; }
 HRESULT __stdcall G_Viewport3_SetViewport2(void *self, DWORD vp)
 {
+    {
+        /* diagnostics: each different viewport, the first 10 */
+        static DWORD seen[10][4];
+        static int nseen;
+        const DWORD *v = (const DWORD *)vp + 1;
+        int i;
+        for (i = 0; i < nseen && memcmp(seen[i], v, 16); i++)
+            ;
+        if (i == nseen && nseen < 10) {
+            memcpy(seen[nseen++], v, 16);
+            log_printf("gl: viewport %d,%d %dx%d", (int)v[0], (int)v[1], (int)v[2], (int)v[3]);
+        }
+    }
     memcpy(((GObj *)self)->data, (const void *)vp, 11 * 4);
     return DD_OK;
 }
@@ -2553,7 +2582,10 @@ HRESULT __stdcall G_Device3_EnumTextureFormats(void *self, DWORD cb, DWORD ctx)
 
 HRESULT __stdcall G_Device3_AddViewport(void *self, DWORD vp) { (void)self; (void)vp; return DD_OK; }
 HRESULT __stdcall G_Device3_DeleteViewport(void *self, DWORD vp) { (void)self; (void)vp; return DD_OK; }
-HRESULT __stdcall G_Device3_SetCurrentViewport(void *self, DWORD vp) { (void)self; (void)vp; return DD_OK; }
+/* The current viewport (D3DVIEWPORT2 in data: +1 x, +2 y, +3 width, +4 height). Direct3D clipped
+   what's drawn to it; the game makes it smaller than the screen for its cutscenes (black bars,
+   drawn with 2D fills before the 3D), so flush() clips to it too. */
+HRESULT __stdcall G_Device3_SetCurrentViewport(void *self, DWORD vp) { (void)self; g_curVp = (GObj *)vp; return DD_OK; }
 
 HRESULT __stdcall G_Device3_BeginScene(void *self)
 {
