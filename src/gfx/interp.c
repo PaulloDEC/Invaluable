@@ -524,8 +524,16 @@ static void __cdecl wait_hook(void)
         if ((double)(q.QuadPart - g_lastExtra.QuadPart) / g_freq.QuadPart < g_minGap)
             return;
     }
-    if (g_delay > g_delayMin)
-        g_delay -= 0.02; /* creep back towards the smallest safe delay */
+    if (g_delay > g_delayMin) {
+        /* back towards the smallest safe delay: far above it (after the long first steps of a
+           level), a 64th of the gap a frame, at most 0.5 ms (the picture runs up to 3% fast for a
+           moment at 60 Hz); close to it, 0.02 ms a frame */
+        double step = (g_delay - g_delayMin) / 64;
+        if (step < 0.02) step = 0.02;
+        if (step > 0.5) step = 0.5;
+        g_delay -= step;
+        if (g_delay < g_delayMin) g_delay = g_delayMin;
+    }
     if (g_margin > 0) {
         g_margin -= 0.002; /* about 1 ms every 4 s at 120 frames a second */
         if (g_margin < 0) g_margin = 0;

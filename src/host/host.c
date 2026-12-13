@@ -583,6 +583,15 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     map_game();
     inv_startup(inst); /* log, ini, patches, hooks, test mode: as the DLL */
     log_printf("host: go_start.exe mapped at 0x400000 by invaluable.exe; starting the game");
+    {
+        /* 1 ms timer resolution while the game runs (Windows puts it back when the process ends).
+           Without it, on machines where no other program has asked for it, waits wake up to
+           10-15.6 ms late and frames miss the display's refresh. */
+        typedef UINT (WINAPI *TBP)(UINT);
+        HMODULE mm = LoadLibraryA("winmm.dll");
+        TBP tbp = mm ? (TBP)(void *)GetProcAddress(mm, "timeBeginPeriod") : NULL;
+        log_printf("host: timer resolution 1 ms %s", tbp && tbp(1) == 0 ? "on" : "not available");
+    }
     if (!g_reservedByParent)
         log_printf("host: the game's memory range could not be reserved in advance (Proton/Wine?); it was free once the game process ran");
     {
