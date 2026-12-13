@@ -20,6 +20,7 @@
 
 void interp_enable(int on);          /* gfx/interp.c */
 void interp_set_max_fps(int max_fps);
+void interp_set_camera_smoothing(int v);
 void hud2d_enable(int on);           /* gfx/hud2d.c */
 
 #define G(type, a) (*(volatile type *)(a))
@@ -66,6 +67,8 @@ typedef struct {
 
 static const int v_scaling[] = { 2, 1, 0 };
 static const char *const n_scaling[] = { "SHARP", "SMOOTH", "SHARP PIXELS" };
+static const int v_cam[] = { 0, 1, 2 };
+static const char *const n_cam[] = { "OFF", "LIGHT", "STRONG" };
 static const int v_downs[] = { 0, 480, 600 };
 static const char *const n_downs[] = { "OFF", "480P", "600P" };
 static const int v_onoff[] = { 1, 0 };
@@ -95,7 +98,7 @@ static char n_wsizebuf[24][16];
 static const char *n_wsize[24];
 
 enum { O_WINDOW, O_WSIZE, O_RATIO, O_RSCALE, O_VSYNC, O_FPS, O_SMOOTH, O_AA, O_PERSP, O_ASPECT, O_BRIGHT,
-       O_SCALING, O_FILTER, O_SCAN, O_INTRO, O_HUD, O_DOWNS, O_COUNT };
+       O_SCALING, O_FILTER, O_SCAN, O_INTRO, O_HUD, O_DOWNS, O_CAM, O_COUNT };
 
 static Opt g_opt[O_COUNT] = {
     { "DISPLAY", "window", "windowed", 2, v_window, n_window, 1, 0, 0 },
@@ -115,6 +118,7 @@ static Opt g_opt[O_COUNT] = {
     { "INTRO MOVIES", "gfx", "intro_movies", 2, v_onoff, n_onoff, 1, 1, 0 },
     { "HUD SCALING", "gfx", "hud_scaling", 3, v_scaling, n_scaling, 1, 2, 0 },
     { "DOWNSAMPLING", "gfx", "downsample", 3, v_downs, n_downs, 1, 0, 0 },
+    { "CAMERA SMOOTHING", "game", "camera_smoothing", 3, v_cam, n_cam, 1, 1, 0 },
 };
 
 /* the Display Options page; Textures, Movie Scanlines and Intro Movies are on Graphics Options */
@@ -278,6 +282,10 @@ static void apply(int i)
         write_int(o->section, o->key, v);
         interp_enable(v);
         break;
+    case O_CAM:
+        write_int(o->section, o->key, v);
+        interp_set_camera_smoothing(v);
+        break;
     case O_ASPECT:
         write_int(o->section, o->key, v);
         gl_set_option("keep_2d_aspect", v);
@@ -315,14 +323,18 @@ int menu_intro_movies(void)
 
 /* ---- the Options page ------------------------------------------------------------------------ */
 
-/* entries: 1 Graphics (the game's Video page), 2 Display (new), 3 Audio, 4 Controls, 5 Back */
+/* entries: 1 Display (ours), 2 Graphics (the game's Video page), 3 Game (ours), 4 Audio,
+   5 Controls, 6 Back */
+#define T_AUDIO 4
+#define T_BACK 6
 static const char *top_label(int n)
 {
     switch (n) {
-    case 1: return "GRAPHICS OPTIONS";
-    case 2: return "DISPLAY OPTIONS";
-    case 3: return str_Get(0xB6); /* AUDIO OPTIONS */
-    case 4: return str_Get(0xB7); /* CONTROL OPTIONS */
+    case 1: return "DISPLAY OPTIONS";
+    case 2: return "GRAPHICS OPTIONS";
+    case 3: return "GAME OPTIONS";
+    case 4: return str_Get(0xB6); /* AUDIO OPTIONS */
+    case 5: return str_Get(0xB7); /* CONTROL OPTIONS */
     default: return str_Get(0xB9); /* BACK */
     }
 }
@@ -331,14 +343,14 @@ static void __cdecl top_draw(void)
 {
     int n;
     if (g_leftTo) { /* back from a page: select its entry */
-        SEL = g_leftTo == 1 ? 1 : g_leftTo == 2 ? 3 : g_leftTo == 3 ? 4 : SEL;
+        SEL = g_leftTo;
         g_leftTo = 0;
     }
     ALIGN = 3;
     txt_DrawString(str_Get(0xB0), 200, 0xA0, COL_TITLE); /* OPTIONS */
-    for (n = 1; n <= 5; n++) {
+    for (n = 1; n <= T_BACK; n++) {
         short c = SEL == n ? COL_SEL : COL_NORM;
-        if (n == 3 && !SOUND_ON())
+        if (n == T_AUDIO && !SOUND_ON())
             c = COL_GREY;
         ALIGN = 3;
         txt_DrawString(top_label(n), 200, (short)(0xC0 + (n - 1) * 0x20), c);
@@ -348,25 +360,27 @@ static void __cdecl top_draw(void)
 static void __cdecl top_input(void)
 {
     unsigned p = PRESS;
-    if (SEL < 1 || SEL > 5)
+    if (SEL < 1 || SEL > T_BACK)
         SEL = 1;
     if (p & P_UP) {
-        SEL = SEL == 1 ? 5 : SEL - 1;
-        if (SEL == 3 && !SOUND_ON())
-            SEL = 2;
+        SEL = SEL == 1 ? T_BACK : SEL - 1;
+        if (SEL == T_AUDIO && !SOUND_ON())
+            SEL--;
     }
     if (p & P_DOWN) {
-        SEL = SEL == 5 ? 1 : SEL + 1;
-        if (SEL == 3 && !SOUND_ON())
-            SEL = 4;
+        SEL = SEL == T_BACK ? 1 : SEL + 1;
+        if (SEL == T_AUDIO && !SOUND_ON())
+            SEL++;
     }
-    if (p & P_RIGHT) { /* select */
+    if (p & P_RIGHT) { /* select (each page comes back to its own entry: g_leftTo) */
+        g_leftTo = SEL;
         switch (SEL) {
-        case 1: PAGE = 1; g_leftTo = 1; SEL = 1; break;
-        case 2: load_settings(); g_sub = 1; SEL = 1; break; /* (re-read: F11 may have changed the window) */
-        case 3: PAGE = 2; g_leftTo = 2; SEL = 1; break;
-        case 4: PAGE = 3; g_leftTo = 3; SEL = 1; break;
-        default: LEAVE = 1; SEL = 3; break;
+        case 1: load_settings(); g_sub = 1; SEL = 1; break; /* (re-read: F11 may have changed the window) */
+        case 2: PAGE = 1; SEL = 1; break;
+        case 3: g_sub = 3; SEL = 1; break;
+        case 4: PAGE = 2; SEL = 1; break;
+        case 5: PAGE = 3; SEL = 1; break;
+        default: g_leftTo = 0; LEAVE = 1; SEL = 3; break;
         }
     }
     if (p & P_ESC) {
@@ -425,7 +439,7 @@ static void leave_display(void)
         SEL = 1;
     } else {
         g_sub = 0;
-        SEL = 2;
+        SEL = 1;
     }
 }
 
@@ -490,14 +504,14 @@ static void __cdecl prompt_input(void)
         g_declinedRatio = g_opt[O_RATIO].cur;
         g_declinedPersp = g_opt[O_PERSP].cur;
         g_sub = 0;
-        SEL = 2;
+        SEL = 1;
     }
     if (p & P_ESC) {
         PRESS = p & ~P_ESC;
         g_declinedRatio = g_opt[O_RATIO].cur;
         g_declinedPersp = g_opt[O_PERSP].cur;
         g_sub = 0;
-        SEL = 2;
+        SEL = 1;
     }
 }
 
@@ -559,26 +573,26 @@ static void __cdecl gfx_draw(void)
     entry(6, str_Get(BUMP && BUMP_OK() ? 0x234 : 0x235), !BUMP_OK(), 0x104);
     entry(7, str_Get(0x236 + (DETAIL >= 0 && DETAIL <= 2 ? DETAIL : 1)), 0, 0x118);
     {
-        static const int more[5] = { O_FILTER, O_HUD, O_DOWNS, O_SCAN, O_INTRO };
+        static const int more[3] = { O_FILTER, O_HUD, O_DOWNS };
         char line[96];
         int k;
-        for (k = 0; k < 5; k++) {
+        for (k = 0; k < 3; k++) {
             const Opt *o = &g_opt[more[k]];
             snprintf(line, sizeof line, "%s  %s", o->label, o->names[o->cur]);
             entry(8 + k, line, 0, (short)(0x12C + k * 0x14));
         }
     }
-    entry(13, str_Get(0x239), 0, 0x190); /* BACK */
+    entry(11, str_Get(0x239), 0, 0x168); /* BACK */
     if (SEL == 10) {
         ALIGN = 0; /* (short: the small font wraps at the right edge) */
-        txt_DrawString("RENDER SCALE DOES NOT APPLY", 200, 0x1A4 + 8, COL_TITLE);
+        txt_DrawString("RENDER SCALE DOES NOT APPLY", 200, 0x17C + 8, COL_TITLE);
     }
 }
 
 static void __cdecl gfx_input(void)
 {
     unsigned p = PRESS;
-    int grey[14] = { 0 };
+    int grey[12] = { 0 };
     grey[1] = CENSORED != 0;
     grey[6] = !BUMP_OK();
     REPEAT1 = 200;
@@ -587,7 +601,7 @@ static void __cdecl gfx_input(void)
         BUMP = 0;
     if (CENSORED)
         GORE = 0;
-    move(p, 13, grey);
+    move(p, 11, grey);
     if (p & (P_RIGHT | P_LEFT)) {
         switch (SEL) {
         case 1: if (!CENSORED) toggle(&GORE); break;
@@ -602,9 +616,7 @@ static void __cdecl gfx_input(void)
         case 8: step(O_FILTER, p); break;
         case 9: step(O_HUD, p); break;
         case 10: step(O_DOWNS, p); break;
-        case 11: step(O_SCAN, p); break;
-        case 12: step(O_INTRO, p); break;
-        case 13:
+        case 11:
             if (p & P_RIGHT) { PAGE = 0; SEL = 1; }
             break;
         }
@@ -910,6 +922,42 @@ static void __cdecl setup_input(void)
     }
 }
 
+/* ---- Game Options (page 0, g_sub 3) --------------------------------------------------------- */
+
+static const int g_gameList[] = { O_CAM, O_INTRO, O_SCAN };
+#define G_COUNT 3
+
+static void __cdecl game_draw(void)
+{
+    char line[96];
+    int k;
+    title("GAME OPTIONS", 0x78);
+    for (k = 0; k < G_COUNT; k++) {
+        const Opt *o = &g_opt[g_gameList[k]];
+        snprintf(line, sizeof line, "%s  %s", o->label, o->names[o->cur]);
+        entry(k + 1, line, 0, (short)(0xA0 + k * 0x14));
+    }
+    entry(G_COUNT + 1, str_Get(0xB9), 0, (short)(0xA0 + G_COUNT * 0x14)); /* BACK */
+}
+
+static void __cdecl game_input(void)
+{
+    unsigned p = PRESS;
+    if (SEL < 1 || SEL > G_COUNT + 1)
+        SEL = 1;
+    move(p, G_COUNT + 1, NULL);
+    if (SEL == G_COUNT + 1) {
+        if (p & P_RIGHT)
+            g_sub = 0;
+    } else if (p & (P_RIGHT | P_LEFT)) {
+        step(g_gameList[SEL - 1], p);
+    }
+    if (p & P_ESC) {
+        PRESS = p & ~P_ESC;
+        g_sub = 0;
+    }
+}
+
 /* ---- page 0 ------------------------------------------------------------------------------- */
 
 static int g_autoOpen; /* started again by "restart now": open Display Options */
@@ -924,6 +972,8 @@ static void __cdecl page0_draw(void)
     }
     if (g_sub == 2)
         prompt_draw();
+    else if (g_sub == 3)
+        game_draw();
     else if (g_sub)
         display_draw();
     else
@@ -934,6 +984,8 @@ static void __cdecl page0_input(void)
 {
     if (g_sub == 2)
         prompt_input();
+    else if (g_sub == 3)
+        game_input();
     else if (g_sub)
         display_input();
     else
@@ -977,6 +1029,7 @@ void menu_install(const char *game_dir, int restarted)
     extern unsigned (__cdecl *g_menuPressHook)(unsigned, void *);
     snprintf(g_ini, sizeof g_ini, "%sinvaluable.ini", game_dir);
     load_settings();
+    interp_set_camera_smoothing(g_opt[O_CAM].vals[g_opt[O_CAM].cur]);
     g_startRatio = g_opt[O_RATIO].cur;
     g_startPersp = g_opt[O_PERSP].cur;
     g_autoOpen = restarted;
@@ -996,7 +1049,7 @@ void menu_install(const char *game_dir, int restarted)
     patch_call(0x4298A1, (void *)controls_input, 0x428610);
     patch_call(0x429AC9, (void *)setup_draw, 0x428040);
     patch_call(0x429ACE, (void *)setup_input, 0x4282A0);
-    log_printf("menu: options menus: Graphics, Display, Audio, Control Options and Setup Controllers");
+    log_printf("menu: options menus: Display, Graphics, Game, Audio, Control Options and More Settings");
 }
 
 /* The options loop starts on the Options page each time it is opened. */

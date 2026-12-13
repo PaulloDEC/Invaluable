@@ -119,6 +119,58 @@ static double g_delayMin = 20; /* the longest recent logic batch, plus a margin 
 static double g_margin;
 static int g_batch[8], g_nbatch;
 
+/* ---- camera smoothing ([game] camera_smoothing, the options menu) ---------------------------
+ * The game's camera chases the player at a fixed speed and stops dead, turns at a fixed rate,
+ * and moves between camera points as fast as the player walks (docs/CAMERA.md), so it starts and
+ * stops with jolts. The camera that's drawn follows it smoothly instead: each frame it closes a
+ * share of the gap that depends on the time since the last frame (exponential, time constant
+ * 60 ms Light / 120 ms Strong), so it eases into a move and settles at the end, never overshooting.
+ * Only the drawn camera: the game's own (its logic, the controls' directions, the demos) is left
+ * alone. Mouse aiming already goes through the last drawn camera's view (cam_WorldToView), so it
+ * follows the smoothed camera. Cuts (level start, respawn, a jump between camera points, a break)
+ * aren't smoothed. */
+static int g_camSmooth = 1;
+static int g_smValid;
+static double g_smShow;
+static float g_smP[3], g_smA[3];
+
+void interp_set_camera_smoothing(int v)
+{
+    g_camSmooth = v;
+    g_smValid = 0;
+}
+
+static void cam_smooth(Pose *c, double show)
+{
+    double T = g_camSmooth >= 2 ? 120.0 : 60.0, dt = show - g_smShow;
+    int i, cut = !g_smValid || g_nsnap <= 1 || dt < 0 || dt > 250;
+    for (i = 0; i < 3 && !cut; i++) {
+        float d = c->p[i] - g_smP[i];
+        short da = (short)(c->a[i] - (short)(int)g_smA[i]);
+        if (d > 2500.0f || d < -2500.0f || da > 0x2000 || da < -0x2000)
+            cut = 1;
+    }
+    if (cut) {
+        for (i = 0; i < 3; i++) {
+            g_smP[i] = c->p[i];
+            g_smA[i] = c->a[i];
+        }
+    } else {
+        float k = (float)(1.0 - exp(-dt / T));
+        for (i = 0; i < 3; i++) {
+            short da = (short)(c->a[i] - (short)(int)g_smA[i]); /* the short way round */
+            g_smP[i] += (c->p[i] - g_smP[i]) * k;
+            g_smA[i] += da * k;
+            if (g_smA[i] > 32767.0f) g_smA[i] -= 65536.0f;
+            if (g_smA[i] < -32768.0f) g_smA[i] += 65536.0f;
+            c->p[i] = g_smP[i];
+            c->a[i] = (short)(int)g_smA[i];
+        }
+    }
+    g_smShow = show;
+    g_smValid = 1;
+}
+
 #define CAM_P 0x1F27530
 #define CAM_A 0x1F27680
 #define CAM2_P 0x1D09700
@@ -591,6 +643,8 @@ static void __cdecl wait_hook(void)
     get_pose(&save[2], PL_P(0), PL_A(0));
     get_pose(&save[3], PL_P(1), PL_A(1));
     lerp_pose(&tmp, &A->cam, &B->cam, (float)t);
+    if (g_camSmooth)
+        cam_smooth(&tmp, show);
     put_pose(&tmp, CAM_P, CAM_A);
     lerp_pose(&tmp, &A->cam2, &B->cam2, (float)t);
     put_pose(&tmp, CAM2_P, CAM2_A);
@@ -796,6 +850,7 @@ static void __cdecl wait_hook(void)
 
 void interp_install(int max_fps)
 {
+    g_camSmooth = 1; /* (set from [game] camera_smoothing by the options menu at start) */
     QueryPerformanceFrequency(&g_freq);
     g_msOffset = -1e18;
     g_minGap = max_fps > 0 ? 1.0 / max_fps : 0.0;
