@@ -192,6 +192,13 @@ static void fd_pose(char *o, size_t n, const char *name, const Pose *p)
 static void fog_frame(int verts, int fogged, int clears, DWORD clearCol, DWORD fogCol)
 {
     char b[8][96];
+    if (verts == 0) { /* (a blank frame: just the cameras) */
+        if (!g_fd.on) {
+            log_printf("  a game frame (nothing put in)");
+            return;
+        }
+        goto cams;
+    }
     g_fdCount++;
     if (g_fdCount > 30) {
         if (g_fdCount % 100 == 0)
@@ -203,11 +210,12 @@ static void fog_frame(int verts, int fogged, int clears, DWORD clearCol, DWORD f
                g_fd.on ? "an in-between frame" : "a game frame (nothing put in)");
     if (!g_fd.on)
         return;
+cams:
     fd_pose(b[0], 96, "A", &g_fd.camA); fd_pose(b[1], 96, "B", &g_fd.camB);
     fd_pose(b[2], 96, "drawn", &g_fd.camShown); fd_pose(b[3], 96, "game's", &g_fd.camReal);
     fd_pose(b[4], 96, "A", &g_fd.cam2A); fd_pose(b[5], 96, "B", &g_fd.cam2B);
     fd_pose(b[6], 96, "drawn", &g_fd.cam2Shown); fd_pose(b[7], 96, "game's", &g_fd.cam2Real);
-    log_printf("  states %d and %d ms, shown %.1f, t %.2f, %d kept", g_fd.clkA, g_fd.clkB, g_fd.show, g_fd.t, g_fd.nsnap);
+    log_printf("  an in-between frame: states %d and %d ms, shown %.1f, t %.2f, %d kept", g_fd.clkA, g_fd.clkB, g_fd.show, g_fd.t, g_fd.nsnap);
     log_printf("  camera: %s %s %s %s", b[0], b[1], b[2], b[3]);
     log_printf("  scripted camera: %s %s %s %s", b[4], b[5], b[6], b[7]);
 }

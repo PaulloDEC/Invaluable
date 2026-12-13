@@ -174,8 +174,10 @@ static int g_zdrawn;           /* depth-tested 3D (the world) drawn since the la
 /* diagnostics: frames whose 3D is all (or almost all) fully fogged, for the fog-coloured screens
    in the level 1 cutscene on the laptop */
 static DWORD g_rs[256];        /* render states */
-static int g_fvVerts, g_fvFogged, g_fvClears;
+static int g_fvVerts, g_fvFogged, g_fvClears, g_fvZneg, g_fvZbig, g_fvWbad, g_fvDepthClears, g_fvZoff;
+static float g_fvClearZ; /* (not reported) */
 static DWORD g_fvClearCol;
+static int g_blankCheck = 1; /* [log] blank_check */
 void (*gl_fog_frame_hook)(int verts, int fogged, int clears, DWORD clearCol, DWORD fogCol);
 /* g_smooth2d (smooth_2d) is declared with set_2d_scaling */
 
@@ -1189,6 +1191,27 @@ static void vsync_pace(double swapMs)
     }
 }
 
+static int bk_canvas, bk_verts, bk_zoff, bk_fog, bk_zneg, bk_zbig, bk_wbad, bk_clears, bk_dclears;
+static DWORD bk_cc, bk_cpx, bk_fpx;
+/* how many of nine points across the middle of a picture are the colour cc (and the centre's colour) */
+static int blank_points(GLuint fbo, int x0, int y0, int w, int h, DWORD cc, DWORD *centre)
+{
+    unsigned char px[4];
+    int i, same = 0;
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    for (i = 0; i < 9; i++) {
+        int x = x0 + w * (2 + (i % 3) * 3) / 10, y = y0 + h * (3 + (i / 3) * 2) / 10;
+        glReadPixels(x, y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+        if (i == 4)
+            *centre = ((DWORD)px[0] << 16) | ((DWORD)px[1] << 8) | px[2];
+        if (abs(px[0] - (int)((cc >> 16) & 255)) <= 6 && abs(px[1] - (int)((cc >> 8) & 255)) <= 6 &&
+            abs(px[2] - (int)(cc & 255)) <= 6)
+            same++;
+    }
+    return same;
+}
+
 static void present(int screen2d)
 {
     RECT rc;
@@ -1204,12 +1227,21 @@ static void present(int screen2d)
                        n, g_fvFogged, g_fvVerts, g_fvClears, (unsigned long)(g_fvClearCol & 0xFFFFFF),
                        (unsigned long)(g_rs[34] & 0xFFFFFF));
     }
-    g_fvVerts = g_fvFogged = g_fvClears = 0;
     if (g_msaa > 1) {
         glBindFramebuffer(GL_READ_FRAMEBUFFER, g_msFbo);
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g_canvasFbo);
         glBlitFramebuffer(0, 0, g_canvasW, g_canvasH, 0, 0, g_canvasW, g_canvasH, GL_COLOR_BUFFER_BIT, GL_NEAREST);
     }
+    bk_canvas = -1;
+    if (g_blankCheck && g_fvVerts >= 300 && g_fvClears) {
+        /* diagnostics: a frame with 3D drawn that came out all the clear colour (the fog-coloured
+           screens on the laptop): nine points across the middle of the 3D picture (between the
+           cutscene bars), here and again in the finished picture */
+        bk_canvas = blank_points(g_canvasFbo, 0, 0, g_canvasW, g_canvasH, g_fvClearCol, &bk_cpx);
+        bk_verts = g_fvVerts; bk_zoff = g_fvZoff; bk_fog = g_fvFogged; bk_zneg = g_fvZneg; bk_zbig = g_fvZbig;
+        bk_wbad = g_fvWbad; bk_clears = g_fvClears; bk_dclears = g_fvDepthClears; bk_cc = g_fvClearCol;
+    }
+    g_fvVerts = g_fvFogged = g_fvClears = g_fvZneg = g_fvZbig = g_fvWbad = g_fvDepthClears = g_fvZoff = 0;
     GetClientRect(g_hwnd, &rc);
     ww = rc.right - rc.left;
     wh = rc.bottom - rc.top;
@@ -1351,6 +1383,29 @@ static void present(int screen2d)
             glVertex2f(x, y + g); glVertex2f(x, y + s);
             glEnd();
         }
+    }
+    if (bk_canvas >= 0) {
+        int fin = blank_points(0, vx, vy, vw, vh, bk_cc, &bk_fpx);
+        if (bk_canvas == 9 || fin == 9) {
+            static int n;
+            n++;
+            if (n <= 30) {
+                log_printf("blank frame %d: %s all the clear colour %06lX (centre %06lX in the 3D, %06lX shown) after "
+                           "%d 3D vertices (%d not depth-tested/written, %d fully fogged; z<0 %d, z>1 %d, bad 1/w %d); "
+                           "%d clears (%d of depth); z test %lu, func %lu, z write %lu; fog colour %06lX",
+                           n, bk_canvas == 9 && fin == 9 ? "3D and finished picture" : bk_canvas == 9 ? "3D only" : "finished picture only",
+                           (unsigned long)(bk_cc & 0xFFFFFF), (unsigned long)bk_cpx, (unsigned long)bk_fpx, bk_verts, bk_zoff,
+                           bk_fog, bk_zneg, bk_zbig, bk_wbad, bk_clears, bk_dclears, (unsigned long)g_rs[7],
+                           (unsigned long)g_rs[23], (unsigned long)g_rs[14], (unsigned long)(g_rs[34] & 0xFFFFFF));
+                if (gl_fog_frame_hook)
+                    gl_fog_frame_hook(0, 0, 0, 0, 0); /* (the cameras) */
+                if (n == 1 || n == 10)
+                    g_shot = 1; /* a screenshot of it (as F12) */
+            } else if (n % 100 == 0)
+                log_printf("blank frame: %d so far", n);
+        }
+        bk_canvas = -1;
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
     if (g_shot) {
         /* what the window shows, at the window's size */
@@ -1667,6 +1722,14 @@ static void flush(void)
     if (!g_hudBatch && g_rs[7]) {
         int k;
         g_fvVerts += g_nbatch;
+        if (!g_rs[7] || !g_rs[14])
+            g_fvZoff += g_nbatch;
+        for (k = 0; k < g_nbatch; k++) {
+            float z = g_batch[k].z, w = g_batch[k].rhw;
+            if (!(z >= 0.0f)) g_fvZneg++; /* (NaN too) */
+            else if (z > 1.0f) g_fvZbig++;
+            if (!(w > 0.0f)) g_fvWbad++;
+        }
         if (g_rs[28])
             for (k = 0; k < g_nbatch; k++)
                 if ((g_batch[k].spec >> 24) < 8)
@@ -2521,15 +2584,12 @@ HRESULT __stdcall G_Viewport3_Clear2(void *self, DWORD count, DWORD rects, DWORD
         g_fvClears++;
         g_fvClearCol = colour;
         {
-            static DWORD seen[8];
-            static int nseen;
-            int k, have = 0;
-            for (k = 0; k < nseen; k++)
-                if (seen[k] == (colour & 0xFFFFFF))
-                    have = 1;
-            if (!have && nseen < 8) {
+            static DWORD last = 0xFFFFFFFF;
+            static int nlog;
+            if ((colour & 0xFFFFFF) != last && nlog < 60) {
                 const LONG *r = (const LONG *)rects;
-                seen[nseen++] = colour & 0xFFFFFF;
+                last = colour & 0xFFFFFF;
+                nlog++;
                 log_printf("gl: 3D clear colour %06lX (%lu rectangle%s, first (%ld,%ld)-(%ld,%ld)); fog colour %06lX, fog %s",
                            (unsigned long)(colour & 0xFFFFFF), (unsigned long)count, count == 1 ? "" : "s",
                            r && count ? r[0] : 0L, r && count ? r[1] : 0L, r && count ? r[2] : 0L, r && count ? r[3] : 0L,
@@ -2540,6 +2600,8 @@ HRESULT __stdcall G_Viewport3_Clear2(void *self, DWORD count, DWORD rects, DWORD
         bits |= GL_COLOR_BUFFER_BIT;
     }
     if (flags & 2) {
+        g_fvDepthClears++;
+        g_fvClearZ = zf;
         glDepthMask(GL_TRUE);
         glClearDepth(zf);
         bits |= GL_DEPTH_BUFFER_BIT;
@@ -2816,6 +2878,7 @@ void gl_init(const char *game_dir)
     g_hudScaling = (int)GetPrivateProfileIntA("gfx", "hud_scaling", 2, ini);
     g_hudLayer = (int)GetPrivateProfileIntA("gfx", "hud_layer", 1, ini);
     g_layerPartial = (int)GetPrivateProfileIntA("gfx", "layer_partial", 1, ini);
+    g_blankCheck = (int)GetPrivateProfileIntA("log", "blank_check", 1, ini);
     if (!g_layerPartial)
         log_printf("gl: the whole 2D layer is sent each time ([gfx] layer_partial=0)");
     g_downsample = (int)GetPrivateProfileIntA("gfx", "downsample", 0, ini);
