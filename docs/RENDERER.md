@@ -271,7 +271,8 @@ picture comes out the clear (fog) colour, frame after frame. NVIDIA is fine at a
   now on by default with AMD) mostly cures it: what's left are patches of ground missing, rectangular
   groups of cells (probably whole draws, one texture page each) from the same moment on;
 - sending only the changed rows of the 2D layer (the cutscene bars) didn't change it.
+A newer AMD driver (Dec 2026) made no difference.
 Next ideas: stop setting texture parameters and uniforms when they're unchanged (every draw sets
 them now); the order of the 2D layer composite (drawn before the frame's clear, so the bars are
-lost anyway: see the black-bars task); a newer AMD driver; a core-profile context.
+lost anyway: see the black-bars task); a core-profile context.
 Diagnostics still in: [log] blank_check, draw_trace; [gfx] debug_* switches, depth_clamp, depth_clear_far.
