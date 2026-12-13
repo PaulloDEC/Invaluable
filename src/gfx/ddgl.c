@@ -190,6 +190,16 @@ static int g_depthClamp = 0; /* [gfx] depth_clamp (testing) */
 static int g_dbgNoDepthTest, g_dbgNoAlphaTest; /* [gfx] debug_no_depth_test / debug_no_alpha_test (testing) */
 static GLuint g_occQ; static int g_occOn, g_occWant; static GLuint g_occResult; /* blank check: samples drawn */
 static int g_depthClearFar = 0;
+/* blank check frames: the centre pixel after each world draw, to find the draw that paints the
+   picture over (the fog-coloured cutscene on the AMD laptop) */
+typedef struct {
+    DWORD px, rs7, rs14, rs23, rs27, rs19, rs20, rs28, rs15, rs25, s0, s1, a0, tw, th;
+    int n;
+    float x0, y0, x1, y1, z0, z1, w0;
+    DWORD diff, spec;
+} DrawTrace;
+static DrawTrace g_dt[128];
+static int g_ndt, g_dtLogged;
 static void occ_stop(void)
 {
     GLuint n = 0;
@@ -1435,6 +1445,28 @@ static void present(int screen2d)
                            (unsigned long)g_rs[23], (unsigned long)g_rs[14], (unsigned long)(g_rs[34] & 0xFFFFFF));
                 if (gl_fog_frame_hook)
                     gl_fog_frame_hook(0, 0, 0, 0, 0); /* (the cameras) */
+                if (g_dtLogged < 4 && g_ndt) {
+                    /* the world's draws in this frame where the centre pixel changed */
+                    int k;
+                    DWORD last = 0xFFFFFFFF;
+                    g_dtLogged++;
+                    log_printf("  %d world draws; the centre pixel after each that changed it:", g_ndt);
+                    for (k = 0; k < g_ndt; k++) {
+                        const DrawTrace *d = &g_dt[k];
+                        if (d->px == last)
+                            continue;
+                        last = d->px;
+                        log_printf("   draw %d -> %06lX: %d vertices x %.0f..%.0f y %.0f..%.0f z %.4f..%.4f rhw %.4f, "
+                                   "diffuse %08lX specular %08lX; z test %lu write %lu func %lu; blend %lu (%lu,%lu); "
+                                   "fog %lu; alpha test %lu (%lu); stage 0 op %lu alpha op %lu, stage 1 op %lu; texture %lux%lu",
+                                   k, (unsigned long)d->px, d->n, d->x0, d->x1, d->y0, d->y1, d->z0, d->z1, d->w0,
+                                   (unsigned long)d->diff, (unsigned long)d->spec, (unsigned long)d->rs7,
+                                   (unsigned long)d->rs14, (unsigned long)d->rs23, (unsigned long)d->rs27,
+                                   (unsigned long)d->rs19, (unsigned long)d->rs20, (unsigned long)d->rs28,
+                                   (unsigned long)d->rs15, (unsigned long)d->rs25, (unsigned long)d->s0,
+                                   (unsigned long)d->a0, (unsigned long)d->s1, (unsigned long)d->tw, (unsigned long)d->th);
+                    }
+                }
                 if (n == 1 || n == 10)
                     g_shot = 1; /* a screenshot of it (as F12) */
             } else if (n % 100 == 0)
@@ -1443,6 +1475,7 @@ static void present(int screen2d)
         bk_canvas = -1;
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
+    g_ndt = 0;
     if (g_shot) {
         /* what the window shows, at the window's size */
         unsigned char *rgb = (unsigned char *)malloc((size_t)ww * wh * 3);
@@ -1764,6 +1797,29 @@ static void flush(void)
         } else if (g_occOn && g_hudBatch)
             occ_stop();
         glDrawArrays(GL_TRIANGLES, 0, g_nbatch);
+        if (g_occWant && !g_hudBatch && g_ndt < 128 && g_msaa <= 1) {
+            DrawTrace *d = &g_dt[g_ndt++];
+            unsigned char px[4];
+            int k;
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, g_canvasFbo);
+            glPixelStorei(GL_PACK_ALIGNMENT, 1);
+            glReadPixels(g_canvasW / 2, g_canvasH / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+            d->px = ((DWORD)px[0] << 16) | ((DWORD)px[1] << 8) | px[2];
+            d->rs7 = g_rs[7]; d->rs14 = g_rs[14]; d->rs23 = g_rs[23]; d->rs27 = g_rs[27];
+            d->rs19 = g_rs[19]; d->rs20 = g_rs[20]; d->rs28 = g_rs[28]; d->rs15 = g_rs[15]; d->rs25 = g_rs[25];
+            d->s0 = g_tss[0][1]; d->a0 = g_tss[0][4]; d->s1 = g_tss[1][1];
+            d->tw = g_texbound[0] && g_texbound[0]->s ? (DWORD)g_texbound[0]->s->w : 0;
+            d->th = g_texbound[0] && g_texbound[0]->s ? (DWORD)g_texbound[0]->s->h : 0;
+            d->n = g_nbatch;
+            d->x0 = d->y0 = d->z0 = 1e9f; d->x1 = d->y1 = d->z1 = -1e9f;
+            for (k = 0; k < g_nbatch; k++) {
+                const GV *v = &g_batch[k];
+                d->x0 = v->x < d->x0 ? v->x : d->x0; d->x1 = v->x > d->x1 ? v->x : d->x1;
+                d->y0 = v->y < d->y0 ? v->y : d->y0; d->y1 = v->y > d->y1 ? v->y : d->y1;
+                d->z0 = v->z < d->z0 ? v->z : d->z0; d->z1 = v->z > d->z1 ? v->z : d->z1;
+            }
+            d->w0 = g_batch[0].rhw; d->diff = g_batch[0].diff; d->spec = g_batch[0].spec;
+        }
         if (clip)
             glDisable(GL_SCISSOR_TEST);
     }
