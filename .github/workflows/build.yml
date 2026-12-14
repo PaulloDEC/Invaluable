@@ -22,6 +22,9 @@ jobs:
           python -m pip install --quiet pefile
           python tools/check_exports.py build/Release/smackw32.dll
 
+      - name: Check that invaluable.exe's image covers the game's address range (Proton/Wine)
+        run: python tools/check_room.py build/Release/invaluable.exe
+
       - name: Check the build tag (demo_check.py reads it to show the DLL's commit)
         run: python -c "import sys; d=open('build/Release/smackw32.dll','rb').read(); i=d.find(b'INVALUABLE_BUILD='); print(d[i:i+57] if i>=0 else 'build tag missing'); sys.exit(i<0)"
 
@@ -41,6 +44,7 @@ jobs:
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item build/Release/smackw32.dll out/
           Copy-Item build/Release/invaluable.exe out/
+          Copy-Item build/Release/invaluable_core.dll out/
           Copy-Item invaluable.ini out/
           Copy-Item INSTALL.txt out/
 

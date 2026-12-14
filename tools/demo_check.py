@@ -188,7 +188,7 @@ def log_build(folder):
 def dll_commit(folder):
     """The commit the installed smackw32.dll was built from (its embedded build tag)."""
     try:
-        data = open(os.path.join(folder, "invaluable.exe" if GAME_EXE == "invaluable.exe" else "smackw32.dll"), "rb").read()
+        data = open(os.path.join(folder, "invaluable_core.dll" if GAME_EXE == "invaluable.exe" else "smackw32.dll"), "rb").read()
     except OSError:
         return None
     i = data.find(b"INVALUABLE_BUILD=")

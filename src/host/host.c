@@ -67,6 +67,15 @@ static void describe_range(HANDLE proc, char *out, size_t n)
         snprintf(out, n, "\n(nothing listed)");
 }
 
+/* invaluable.exe's image covers the game's range (src/host/stub.c: inv_room) */
+static int room_covers_game(void)
+{
+    HMODULE exe = GetModuleHandleA(NULL);
+    const BYTE *room = exe ? (const BYTE *)(void *)GetProcAddress(exe, "inv_room") : NULL;
+    const unsigned long *size = exe ? (const unsigned long *)(void *)GetProcAddress(exe, "inv_room_size") : NULL;
+    return room && size && (UINT_PTR)room <= GAME_BASE && (UINT_PTR)room + *size >= (UINT_PTR)GAME_BASE + GAME_SIZE;
+}
+
 /* ---- first process: start the real one with the game's address range reserved ---- */
 
 #define RESTART_CODE 0x1A5 /* the game process asks to be started again (options menu) */
@@ -106,7 +115,7 @@ static int relaunch_once(void)
     si.cb = sizeof si;
     if (!CreateProcessA(exe, GetCommandLineA(), NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &si, &pi))
         fail("Could not start the game process.");
-    if (!VirtualAllocEx(pi.hProcess, (void *)GAME_BASE, GAME_SIZE, MEM_RESERVE, PAGE_NOACCESS)) {
+    if (!room_covers_game() && !VirtualAllocEx(pi.hProcess, (void *)GAME_BASE, GAME_SIZE, MEM_RESERVE, PAGE_NOACCESS)) {
         /* Under Proton (Wine) part of the range is still taken in a new process that hasn't run
            yet. Unless [host] reserve_fallback=0, start it anyway: the game process tries to take
            the range itself once it is running (map_game), and says what is in the way if it can't. */
@@ -349,7 +358,7 @@ static HMODULE load_import(const char *name)
     return LoadLibraryA(name);
 }
 
-static int g_reservedByParent = 1;
+static int g_reservedByParent = 1, g_inRoom;
 static int g_restarted; /* started again by the options menu */
 
 static void map_game(void)
@@ -376,10 +385,16 @@ static void map_game(void)
     if (nt->OptionalHeader.ImageBase != GAME_BASE || nt->OptionalHeader.SizeOfImage != GAME_SIZE)
         fail("go_start.exe is not the expected version.");
 
-    /* the parent reserved the range; free it and take it for the image. If it couldn't (Proton),
-       there is nothing to free and the range is taken directly, if it is free now. */
-    g_reservedByParent = VirtualFree((void *)GAME_BASE, 0, MEM_RELEASE) != 0;
-    base = (BYTE *)VirtualAlloc((void *)GAME_BASE, GAME_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+    if (room_covers_game()) {
+        /* invaluable.exe's own image holds the range (src/host/stub.c): just make it executable */
+        g_inRoom = 1;
+        base = VirtualProtect((void *)GAME_BASE, GAME_SIZE, PAGE_EXECUTE_READWRITE, &old) ? (BYTE *)GAME_BASE : NULL;
+    } else {
+        /* the parent reserved the range; free it and take it for the image. If it couldn't (Proton),
+           there is nothing to free and the range is taken directly, if it is free now. */
+        g_reservedByParent = VirtualFree((void *)GAME_BASE, 0, MEM_RELEASE) != 0;
+        base = (BYTE *)VirtualAlloc((void *)GAME_BASE, GAME_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+    }
     if (base != (BYTE *)GAME_BASE) {
         char what[400];
         DWORD err = GetLastError();
@@ -560,12 +575,12 @@ static void __cdecl movie2_then_flush(const char *name, DWORD a, DWORD b, DWORD 
     after_movie();
 }
 
-int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
+/* started by invaluable.exe (src/host/stub.c) with its module handle */
+__declspec(dllexport) int __cdecl inv_main(HINSTANCE inst)
 {
     char flag[8];
     char *slash;
     const IMAGE_NT_HEADERS32 *nt;
-    (void)prev; (void)cmd; (void)show;
 
     if (!GetEnvironmentVariableA(CHILD_ENV, flag, sizeof flag))
         return relaunch();
@@ -613,7 +628,9 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
         TBP tbp = mm ? (TBP)(void *)GetProcAddress(mm, "timeBeginPeriod") : NULL;
         log_printf("host: timer resolution 1 ms %s", tbp && tbp(1) == 0 ? "on" : "not available");
     }
-    if (!g_reservedByParent)
+    if (g_inRoom)
+        log_printf("host: the game's memory is part of invaluable.exe's own image");
+    else if (!g_reservedByParent)
         log_printf("host: the game's memory range could not be reserved in advance (Proton/Wine?); it was free once the game process ran");
     {
         /* the movies: the key or button that skips one is still waiting in the game's key table
