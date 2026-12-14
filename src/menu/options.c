@@ -127,7 +127,34 @@ static const int g_displayList[] = { O_WINDOW, O_WSIZE, O_RATIO, O_RSCALE, O_VSY
 #define D_COUNT ((int)(sizeof g_displayList / sizeof g_displayList[0]))
 
 static int g_startRatio, g_startPersp;   /* as the game started (restart-only settings) */
-static int g_declinedRatio = -1, g_declinedPersp = -1;
+static int g_declinedRatio = -1, g_declinedPersp = -1, g_declinedShape = -1;
+
+/* With [gfx] resolution and aspect both auto, the game's picture takes its shape from the screen
+   (fullscreen) or the window, as it started; it can't change while running. The shape (width/height
+   x 1000) those settings would give now, and whether it differs from the one the game started with:
+   e.g. started fullscreen on a 21:9 screen, then switched to a 16:9 window, the picture stays 21:9. */
+static int auto_shape_now(void)
+{
+    char s[32];
+    int w, h;
+    GetPrivateProfileStringA("gfx", "resolution", "auto", s, sizeof s, g_ini);
+    if (_stricmp(s, "auto") || g_opt[O_RATIO].vals[g_opt[O_RATIO].cur] != 0)
+        return -1; /* (a fixed resolution or aspect: nothing follows the window) */
+    if (g_opt[O_WINDOW].vals[g_opt[O_WINDOW].cur]) {
+        w = g_opt[O_WSIZE].nvals ? g_opt[O_WSIZE].vals[g_opt[O_WSIZE].cur] / 10000 : 1280;
+        h = g_opt[O_WSIZE].nvals ? g_opt[O_WSIZE].vals[g_opt[O_WSIZE].cur] % 10000 : 720;
+    } else {
+        w = GetSystemMetrics(SM_CXSCREEN);
+        h = GetSystemMetrics(SM_CYSCREEN);
+    }
+    return h > 0 ? w * 1000 / h : -1;
+}
+static int shape_changed(void)
+{
+    int now = auto_shape_now(), gw = *(volatile int *)0x4A19BC, gh = *(volatile int *)0x4A19C0;
+    int was = gh > 0 ? gw * 1000 / gh : -1;
+    return now > 0 && was > 0 && abs(now - was) > was / 100;
+}
 
 static int index_of(const Opt *o, int v)
 {
@@ -426,10 +453,10 @@ static void __cdecl display_draw(void)
 /* Leaving Display Options: a restart-only setting changed (and not already put off at this value)? */
 static int restart_wanted(void)
 {
-    int r = g_opt[O_RATIO].cur, p = g_opt[O_PERSP].cur;
-    if (r == g_startRatio && p == g_startPersp)
+    int r = g_opt[O_RATIO].cur, p = g_opt[O_PERSP].cur, sh = shape_changed() ? auto_shape_now() : -1;
+    if (r == g_startRatio && p == g_startPersp && sh < 0)
         return 0;
-    return !(r == g_declinedRatio && p == g_declinedPersp);
+    return !(r == g_declinedRatio && p == g_declinedPersp && sh == g_declinedShape);
 }
 
 static void leave_display(void)
@@ -503,6 +530,7 @@ static void __cdecl prompt_input(void)
         }
         g_declinedRatio = g_opt[O_RATIO].cur;
         g_declinedPersp = g_opt[O_PERSP].cur;
+        g_declinedShape = shape_changed() ? auto_shape_now() : -1;
         g_sub = 0;
         SEL = 1;
     }
@@ -510,6 +538,7 @@ static void __cdecl prompt_input(void)
         PRESS = p & ~P_ESC;
         g_declinedRatio = g_opt[O_RATIO].cur;
         g_declinedPersp = g_opt[O_PERSP].cur;
+        g_declinedShape = shape_changed() ? auto_shape_now() : -1;
         g_sub = 0;
         SEL = 1;
     }
