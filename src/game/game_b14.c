@@ -4102,7 +4102,7 @@ LAB_0042325a:
     if (DAT_00536a90 == 0) {
       dbg_DrawText();
     }
-    if (DAT_00532088 != 0) {
+    if (DAT_00532088 != 0 && !g_inv_skipframe) { /* (invaluable.exe: interp.c draws them on its frames) */
       ((undefined4 *)(frame_84 + 0))[0] = 100;
       (*(undefined4 *)(frame_84 + 80)) = 0;
       (*(undefined4 *)(frame_20 + 0)) = 0;

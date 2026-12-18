@@ -39,6 +39,30 @@ extern int g_inv_skipframe;
 #define end_scene ((int (__cdecl *)(void))0x457100)
 #define flip ((void (__cdecl *)(void))0x40A350)
 
+/* The cutscenes' black bars (game_RunLevel, after its end scene: two colour fills on the back
+ * buffer, the top and bottom 15% of the screen, while 0x532088 is set). Not part of the frame
+ * render, so the in-between frames draw them here; game_RunLevel's own pass leaves them out when
+ * its frame is skipped (they'd be drawn on a frame that is never shown). */
+static void cutscene_bars(void)
+{
+    typedef long (__stdcall *BLT)(void *, LONG *, void *, LONG *, DWORD, DWORD *);
+    void *back = (void *)G(UINT_PTR, 0x1EE2AB0);
+    float sw = G(float, 0x49B7B8), sh = G(float, 0x49B7BC);
+    LONG rc[4];
+    DWORD fx[25];
+    BLT blt;
+    if (!G(int, 0x532088) || !back)
+        return;
+    blt = (BLT)(*(void ***)back)[5]; /* IDirectDrawSurface4::Blt */
+    memset(fx, 0, sizeof fx);
+    fx[0] = 100; /* DDBLTFX: size; fill colour (fx[20]) black */
+    rc[0] = 0; rc[1] = 0; rc[2] = (LONG)sw; rc[3] = (LONG)(sh * 0.15f);
+    blt(back, rc, NULL, NULL, 0x400 /* DDBLT_COLORFILL */, fx);
+    rc[1] = (LONG)(sh - sh * 0.15);
+    rc[3] = (LONG)sh;
+    blt(back, rc, NULL, NULL, 0x400, fx);
+}
+
 #define MAXOBJ 1024
 #define NSNAP 6
 typedef struct { float p[3]; short a[3]; } Pose;
@@ -861,6 +885,7 @@ static void __cdecl wait_hook(void)
             g_rngHave = 1;
         }
         end_scene();
+        cutscene_bars();
         stats_render(r0);
     }
         for (pi = 0; pi < NPOOLS; pi++) {

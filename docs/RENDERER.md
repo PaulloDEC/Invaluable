@@ -275,4 +275,9 @@ A newer AMD driver (Dec 2026) made no difference.
 Next ideas: stop setting texture parameters and uniforms when they're unchanged (every draw sets
 them now); the order of the 2D layer composite (drawn before the frame's clear, so the bars are
 lost anyway: see the black-bars task); a core-profile context.
+(The bars turned out to be missing for another reason: game_RunLevel fills them after its end
+scene, but with in-between frames on every shown frame comes from interp.c, which didn't draw
+them; it does now.) Later results: no bug under Linux/Proton (Mesa) on the same laptop, and none
+on Windows on a ROG Ally (RDNA 3); so likely AMD's older Windows driver branch for Vega-era GPUs.
+flush_draws could then be limited to those GPUs.
 Diagnostics still in: [log] blank_check, draw_trace; [gfx] debug_* switches, depth_clamp, depth_clear_far.
