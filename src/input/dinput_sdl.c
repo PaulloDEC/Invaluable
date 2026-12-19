@@ -1161,6 +1161,14 @@ enum { F_LEFT, F_RIGHT, F_UP, F_DOWN, F_FIRE, F_STRAFE, F_GRENADE, F_SWITCH, F_S
 #define CAM_YAW (*(volatile WORD *)0x1F27682)
 #define DEMO_MODE (*(volatile int *)0x49B834)
 #define MOUSE_TURN (*(volatile int *)0x129786C)  /* mouse x counts the original turns player 1 by */
+/* The behind-the-player camera some scenes switch to (script op 353; 0x4058E0): it turns to
+   follow the facing of the player in 0x1F27540. Facing where the stick points would turn the
+   camera, which would turn the facing further: so for that player, while it's on, the left stick
+   moves relative to the facing without changing it, the right stick's x turns (and doesn't fire),
+   and the mouse turns as in the original. */
+#define CHASE_ON (*(volatile int *)0x1F2754C)
+#define CHASE_PLAYER (*(volatile int *)0x1F27540)
+#define CHASE_TURN 0x300 /* a step, stick fully over: a full turn in about 1.3 seconds */
 #define cam_WorldToView ((void (__cdecl *)(const float *, float *))0x401F20)
 
 /* which device a control set is bound to: -1 keyboard and mouse, else the controller slot */
@@ -1193,6 +1201,18 @@ static WORD dir_angle(float x, float y) /* x right, y up (screen) -> world facin
     return (WORD)(CAM_YAW + (int)(atan2f(x, y) * (65536.0f / 6.2831853f)));
 }
 
+/* game_UpdatePlayers ignores a player's controls (clears the flags, and in the second case stops
+   him) when: +0xDC set and state +0x14A is 0xC; in the level (+0xE8) with the hold count +0xEC
+   running (held at 10 through the death countdown +0xCC, then 0x32 on respawning); or +0x1FC set. Modern controls leave such a player alone too:
+   setting his speeds and facing let him walk on while dead (e.g. through a laser barrier). */
+static int controls_blocked(int p)
+{
+    UINT_PTR r = REC(p);
+    return (*(volatile int *)(r + 0xDC) != 0 && *(volatile short *)(r + 0x14A) == 0xC) ||
+           (*(volatile int *)(r + 0xE8) != 0 && *(volatile int *)(r + 0xEC) != 0) ||
+           *(volatile char *)(r + 0x1FC) != 0;
+}
+
 static int g_moveSet[2];         /* the speeds below replace the game's this step */
 static float g_moveFwd[2], g_moveSide[2];
 
@@ -1212,9 +1232,11 @@ static void __cdecl player_controls(int p)
     float mx = 0, my = 0, ax = 0, ay = 0;
     int aim = 0, fire = 0, gren = 0, sw = 0;
     WORD facing;
+    int chase;
     g_moveSet[p & 1] = 0;
     if (DEMO_MODE != 0)
         return;
+    chase = CHASE_ON != 0 && CHASE_PLAYER == p;
     /* who is playing: the game updates both player records even when player 2 hasn't joined; the
        camera's "player in the level" flags (0x1F27558 player 1, 0x1F2755C player 2) say who has */
     if (*(volatile int *)(0x1F27558 + 4 * (p & 1)) != 0) {
@@ -1226,6 +1248,11 @@ static void __cdecl player_controls(int p)
     if (!g_modern)
         return;
     g_lastControls = GetTickCount();
+    if (controls_blocked(p)) {
+        if (p == 0)
+            MOUSE_TURN = 0;
+        return; /* (g_moveSet is 0: the game's own speeds stand) */
+    }
     if (dev >= 0) {
         SDL_Gamepad *g = g_pad[dev];
         static int prevSw[2];
@@ -1242,7 +1269,7 @@ static void __cdecl player_controls(int p)
         ay = -SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTY) / 32767.0f;
         aim = ax * ax + ay * ay > 0.35f * 0.35f;
         fire = pad_down(g, g_padb[IN_PAD_FIRE]);
-        if (g_autofire && ax * ax + ay * ay > 0.6f * 0.6f)
+        if (g_autofire && !chase && ax * ax + ay * ay > 0.6f * 0.6f)
             fire = 1; /* classic twin-stick: aiming fires */
         gren = pad_down(g, g_padb[IN_PAD_GRENADE]);
         swb = pad_down(g, g_padb[IN_PAD_NEXT]);
@@ -1272,13 +1299,16 @@ static void __cdecl player_controls(int p)
         prevQ = q;
         g_wheel = 0;
     }
-    if (p == 0)
+    if (p == 0 && !(chase && dev < 0))
         MOUSE_TURN = 0; /* (the original turns player 1 by the mouse's movement: with modern
                            controls the mouse aims, or, on a controller, does nothing) */
     if (mx * mx + my * my < 0.25f * 0.25f)
         mx = my = 0;
     facing = *(volatile WORD *)(REC(p) + 0x32);
-    if (aim)
+    if (chase) {
+        if (dev >= 0 && (ax > 0.2f || ax < -0.2f))
+            facing = (WORD)(facing + (int)(ax * CHASE_TURN));
+    } else if (aim)
         facing = dir_angle(ax, ay);
     else if (mx != 0 || my != 0)
         facing = dir_angle(mx, my); /* not aiming: face where you go */
@@ -1292,7 +1322,7 @@ static void __cdecl player_controls(int p)
         /* the move direction relative to the facing: forward/back and sidestep. The flags keep the
            game's own animation and sound starting; the speeds are set exactly (move_hook), the same
            in every direction and in proportion to how far the stick is pushed. */
-        float d = (float)(short)(dir_angle(mx, my) - facing) * (6.2831853f / 65536.0f);
+        float d = chase ? atan2f(mx, my) : (float)(short)(dir_angle(mx, my) - facing) * (6.2831853f / 65536.0f);
         float fwd = cosf(d), side = sinf(d), m = sqrtf(mx * mx + my * my);
         if (m > 1)
             m = 1;
