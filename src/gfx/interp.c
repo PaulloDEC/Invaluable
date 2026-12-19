@@ -936,7 +936,7 @@ static void __cdecl wait_hook(void)
 
 void interp_install(int max_fps)
 {
-    g_camSmooth = 1; /* (set from [game] camera_smoothing by the options menu at start) */
+    g_camSmooth = 2; /* (set from [game] camera_smoothing by the options menu at start) */
     {
         extern void (*gl_fog_frame_hook)(int, int, int, DWORD, DWORD);
         gl_fog_frame_hook = fog_frame;

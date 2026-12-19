@@ -98,7 +98,7 @@ static char n_wsizebuf[24][16];
 static const char *n_wsize[24];
 
 enum { O_WINDOW, O_WSIZE, O_RATIO, O_RSCALE, O_VSYNC, O_FPS, O_SMOOTH, O_AA, O_PERSP, O_ASPECT, O_BRIGHT,
-       O_SCALING, O_FILTER, O_SCAN, O_INTRO, O_HUD, O_DOWNS, O_CAM, O_COUNT };
+       O_SCALING, O_FILTER, O_SCAN, O_INTRO, O_HUD, O_DOWNS, O_CAM, O_OVERHEAD, O_COUNT };
 
 static Opt g_opt[O_COUNT] = {
     { "DISPLAY", "window", "windowed", 2, v_window, n_window, 1, 0, 0 },
@@ -118,7 +118,8 @@ static Opt g_opt[O_COUNT] = {
     { "INTRO MOVIES", "gfx", "intro_movies", 2, v_onoff, n_onoff, 1, 1, 0 },
     { "HUD SCALING", "gfx", "hud_scaling", 3, v_scaling, n_scaling, 1, 2, 0 },
     { "DOWNSAMPLING", "gfx", "downsample", 3, v_downs, n_downs, 1, 0, 0 },
-    { "CAMERA SMOOTHING", "game", "camera_smoothing", 3, v_cam, n_cam, 1, 1, 0 },
+    { "CAMERA SMOOTHING", "game", "camera_smoothing", 3, v_cam, n_cam, 1, 2, 0 },
+    { "OVERHEAD CAMERA ONLY", "game", "overhead_camera", 2, v_onoff, n_onoff, 1, 0, 0 },
 };
 
 /* the Display Options page; Textures, Movie Scanlines and Intro Movies are on Graphics Options */
@@ -312,6 +313,10 @@ static void apply(int i)
     case O_CAM:
         write_int(o->section, o->key, v);
         interp_set_camera_smoothing(v);
+        break;
+    case O_OVERHEAD:
+        write_int(o->section, o->key, v);
+        g_overheadOnly = v;
         break;
     case O_ASPECT:
         write_int(o->section, o->key, v);
@@ -953,8 +958,8 @@ static void __cdecl setup_input(void)
 
 /* ---- Game Options (page 0, g_sub 3) --------------------------------------------------------- */
 
-static const int g_gameList[] = { O_CAM, O_INTRO, O_SCAN };
-#define G_COUNT 3
+static const int g_gameList[] = { O_CAM, O_OVERHEAD, O_INTRO, O_SCAN };
+#define G_COUNT 4
 
 static void __cdecl game_draw(void)
 {
@@ -1059,6 +1064,7 @@ void menu_install(const char *game_dir, int restarted)
     snprintf(g_ini, sizeof g_ini, "%sinvaluable.ini", game_dir);
     load_settings();
     interp_set_camera_smoothing(g_opt[O_CAM].vals[g_opt[O_CAM].cur]);
+    g_overheadOnly = g_opt[O_OVERHEAD].vals[g_opt[O_OVERHEAD].cur];
     g_startRatio = g_opt[O_RATIO].cur;
     g_startPersp = g_opt[O_PERSP].cur;
     g_autoOpen = restarted;

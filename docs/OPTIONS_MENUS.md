@@ -219,6 +219,6 @@ Parked: Steam Deck / Proton (memory reservation rework).
 Options page order is now Display, Graphics, Game, Audio, Controls, Back (options.c top_label;
 g_leftTo = the entry a page returns to). Game Options is page 0 g_sub 3: Camera Smoothing,
 Intro Movies, Movie Scanlines (the last two moved from Graphics; still in [gfx]). Camera smoothing
-(interp.c cam_smooth, [game] camera_smoothing 0/1/2): the drawn camera position and angles close
+(interp.c cam_smooth, [game] camera_smoothing 0/1/2, default 2): the drawn camera position and angles close
 1 - exp(-dt/T) of the gap each frame (T 60 / 120 ms); cuts (break, >2500 units, >45 degrees, big
 time gaps) jump. Only the main camera (0x1F27530/0x1F27680), not the scripted one.

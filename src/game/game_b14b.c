@@ -1762,6 +1762,10 @@ LAB_004064d9:
     _DAT_01f2759c = x87_sqrt(local_40);
   }
   FUN_0045fd60((int)(short)(&DAT_01bc3c7a)[_DAT_01f275e0 * 0x12]);
+  /* invaluable.exe: overhead camera only (not in demos, which play back as recorded, nor with the
+     rear-view cheat, which asks for the other camera everywhere) */
+  if (g_overheadOnly && GVAR(int, 0x49B834) == 0 && GVAR(int, 0x536A60) == 0)
+    DAT_01f2754c = 0;
   FUN_004058e0();
   FUN_00405f90();
   return;
