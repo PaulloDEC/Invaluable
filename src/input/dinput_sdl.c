@@ -79,6 +79,9 @@ static BYTE g_mbtn[4];
 static int g_lastPad;            /* the last thing pressed was on a controller */
 static int g_wheel;              /* mouse wheel turns not yet used (modern controls: next weapon) */
 static int g_modern = 1;         /* [input] controls=modern */
+static float g_chaseMouse = 0.35f; /* [input] chase_mouse: mouse turning in behind-the-player scenes */
+static float g_chasePad = 0.75f;   /* [input] chase_stick: right-stick turning there */
+static int chase_kbm(void);        /* (below: such a scene, played with keyboard and mouse) */
 static char g_iniPath[MAX_PATH];
 static int g_bindLoad;
 static void bind_load(void);
@@ -390,8 +393,22 @@ void in_update(void)
         /* modern mouse controls: a crosshair at the pointer while a level is played (drawn by the
            renderer: the game sets its own blank cursor every frame) */
         int want = g_modern && g_kbmTick && GetTickCount() - g_kbmTick < 300;
+        int chase = want && chase_kbm();
+        static int relative;
         float wx, wy;
         SDL_GetMouseState(&wx, &wy);
+        if (chase != relative && g_win) {
+            /* behind-the-player scenes: the mouse turns, so it mustn't stop at the screen's edge */
+            SDL_SetWindowRelativeMouseMode(g_win, chase != 0);
+            relative = chase;
+        }
+        if (chase) {
+            /* ... and the shots go where the player faces, the middle of the screen */
+            int w = 0, h = 0;
+            SDL_GetWindowSize(g_win, &w, &h);
+            wx = w * 0.5f;
+            wy = h * 0.5f;
+        }
         gl_set_crosshair(want, wx, wy);
     }
 }
@@ -437,6 +454,13 @@ void in_init(const char *game_dir)
     g_modern = _stricmp(rend, "original") != 0;
     g_swapStart = (int)GetPrivateProfileIntA("input", "swap_players", 1, ini);
     g_autofire = (int)GetPrivateProfileIntA("input", "autofire", 0, ini);
+    {
+        char v[32];
+        GetPrivateProfileStringA("input", "chase_mouse", "0.35", v, sizeof v, ini);
+        g_chaseMouse = (float)atof(v);
+        GetPrivateProfileStringA("input", "chase_stick", "0.75", v, sizeof v, ini);
+        g_chasePad = (float)atof(v);
+    }
     snprintf(g_iniPath, sizeof g_iniPath, "%s", ini);
     g_bindLoad = 1; /* read when SDL is up (the names need it) */
 }
@@ -1168,7 +1192,8 @@ enum { F_LEFT, F_RIGHT, F_UP, F_DOWN, F_FIRE, F_STRAFE, F_GRENADE, F_SWITCH, F_S
    and the mouse turns as in the original. */
 #define CHASE_ON (*(volatile int *)0x1F2754C)
 #define CHASE_PLAYER (*(volatile int *)0x1F27540)
-#define CHASE_TURN 0x300 /* a step, stick fully over: a full turn in about 1.3 seconds */
+#define CHASE_TURN 0x300 /* a step, stick fully over, at chase_stick=1: a full turn in about 1.3 seconds */
+#define MOUSE_SENS (*(volatile int *)0x4A2D5C) /* the game's mouse sensitivity setting */
 #define cam_WorldToView ((void (__cdecl *)(const float *, float *))0x401F20)
 
 /* which device a control set is bound to: -1 keyboard and mouse, else the controller slot */
@@ -1237,6 +1262,17 @@ static void __cdecl player_controls(int p)
     if (DEMO_MODE != 0)
         return;
     chase = CHASE_ON != 0 && CHASE_PLAYER == p;
+    if (chase && dev < 0 && p == 0 && g_modern) {
+        /* mouse turning, as the original (facing += sensitivity x mouse counts) but scaled by
+           chase_mouse (the original's was far too fast); the fraction is kept for the next step */
+        static float rest;
+        float turn = (float)MOUSE_SENS * (float)MOUSE_TURN * g_chaseMouse + rest;
+        int whole = (int)turn;
+        rest = turn - (float)whole;
+        if (!controls_blocked(p))
+            *(volatile WORD *)(REC(p) + 0x32) = (WORD)(*(volatile WORD *)(REC(p) + 0x32) + whole);
+        MOUSE_TURN = 0;
+    }
     /* who is playing: the game updates both player records even when player 2 hasn't joined; the
        camera's "player in the level" flags (0x1F27558 player 1, 0x1F2755C player 2) say who has */
     if (*(volatile int *)(0x1F27558 + 4 * (p & 1)) != 0) {
@@ -1299,7 +1335,7 @@ static void __cdecl player_controls(int p)
         prevQ = q;
         g_wheel = 0;
     }
-    if (p == 0 && !(chase && dev < 0))
+    if (p == 0)
         MOUSE_TURN = 0; /* (the original turns player 1 by the mouse's movement: with modern
                            controls the mouse aims, or, on a controller, does nothing) */
     if (mx * mx + my * my < 0.25f * 0.25f)
@@ -1307,7 +1343,7 @@ static void __cdecl player_controls(int p)
     facing = *(volatile WORD *)(REC(p) + 0x32);
     if (chase) {
         if (dev >= 0 && (ax > 0.2f || ax < -0.2f))
-            facing = (WORD)(facing + (int)(ax * CHASE_TURN));
+            facing = (WORD)(facing + (int)(ax * CHASE_TURN * g_chasePad));
     } else if (aim)
         facing = dir_angle(ax, ay);
     else if (mx != 0 || my != 0)
@@ -1347,6 +1383,13 @@ static void __cdecl player_controls(int p)
     if (fire) FLAG(p, F_FIRE) = 1;
     if (gren) FLAG(p, F_GRENADE) = 1;
     if (sw) FLAG(p, F_SWITCH) = 1;
+}
+
+static int chase_kbm(void)
+{
+    int p = CHASE_PLAYER;
+    return CHASE_ON != 0 && DEMO_MODE == 0 && (p == 0 || p == 1) &&
+           *(volatile int *)(0x1F27558 + 4 * p) != 0 && set_device(*(volatile int *)(REC(p) + 0xD8)) < 0;
 }
 
 void in_controls_install(void)
