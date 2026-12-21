@@ -4,7 +4,7 @@
 
 Invaluable is an enhanced modern PC version of **Expendable**, Rage Software's 1999 run-and-gun shooter (also released as *Millennium Soldier*). It runs the game you already own on today's PCs, with modern resolutions, smooth high-refresh-rate motion, plug-and-play controllers and twin-stick controls, while playing exactly the way the original does.
 
-No game data is included: you need your own copy of Expendable.
+No game data is included: you need your own copy of Expendable. Invaluable is made for and tested with the modern release sold on Steam and GOG; the original 1999 boxed releases aren't supported and probably won't work. The Steam and GOG versions are often on sale for under five dollars, so grab a copy and show the developers some support.
 
 ## Getting started
 
@@ -22,33 +22,31 @@ You don't need dgVoodoo, compatibility modes or the `-nocputest` switch.
 
 **Steam Deck and Linux:** add `invaluable.exe` to Steam as a non-Steam game and run it with Proton.
 
-**If the game doesn't start**, look in `invaluable.log` in the game folder. Invaluable is made for the original PC release (`go_start.exe` dated 27 April 1999) and will say so if it finds a different version.
+**If the game doesn't start**, look in `invaluable.log` in the game folder. If it says it found an unexpected `go_start.exe`, your copy isn't the Steam or GOG release.
 
 ## What's new
 
 Gameplay is untouched: every level, enemy and weapon behaves exactly as it always did. What's changed is everything around it.
 
-**Picture**
-- Any resolution and any screen shape, from 4:3 to ultrawide 21:9. Wide screens show more of the battlefield at the sides, rather than a stretched picture.
-- Smooth motion at your monitor's full refresh rate. The original drew about 33 frames a second; Invaluable draws extra in-between frames, so 60, 120 or 144 Hz all look fluid.
-- Optional camera smoothing, so the camera eases into and out of its moves.
-- Sharper 3D: supersampling, anti-aliasing, and texture filtering from "crunchy" PS1-style pixels to sharp anisotropic.
-- A downsampling mode for an authentic 640x480 or 800x600 look without the jagged edges.
-- The HUD and menus are drawn crisply at full resolution and keep their original proportions.
-- Brightness control and longer shadow draw distance.
-- Windowed mode with a resizable window. Alt+Enter or F11 switches between window and fullscreen.
-- Proper support for high-DPI screens (Windows display scaling).
+**The big ones**
+- **Any resolution, any screen shape.** From 4:3 to ultrawide, with a wider view of the battlefield on wide screens and a HUD that keeps its proper proportions.
+- **High frame rates.** The original draws about 33 frames a second; Invaluable fills in the frames between, so motion is fluid at 60, 120, 144 Hz and beyond, with optional camera smoothing on top.
+- **Crisp or crunchy, your choice.** Supersampling and anti-aliasing for clean, sharp 3D, or downsampling for an authentic 640x480 look without the jagged edges.
+- **Modern controls.** Full keyboard-and-mouse and controller support, including twin-stick controls (move with one stick, aim with the other) that the PC version never had. Any controller works out of the box, and everything can be rebound.
+- **Built into the game.** All the new settings live in the game's own options menus: no launchers, overlays or config files to fiddle with.
 
-**Controls**
-- Any modern controller (Xbox, PlayStation, Switch, Steam Deck…) works out of the box, menus included.
-- New twin-stick controls: move with the left stick (or WASD), aim with the right stick (or the mouse). The original turn-and-move controls are still there if you prefer them.
-- Every control can be rebound, for both keyboard and mouse and controller.
-- An optional "Overhead camera only" mode keeps the overhead camera everywhere in single-player, the way two-player mode does.
-
-**Everything else**
-- New in-game options menus for all of the above. No hand-editing of files needed, though `invaluable.ini` is there if you want it.
+**And also**
+- Texture filtering from "crunchy" PS1-style pixels to sharp anisotropic.
+- The HUD and menus are drawn at full resolution.
+- Brightness control.
+- Longer shadow draw distance.
+- A resizable window mode; Alt+Enter or F11 switches between window and fullscreen.
+- Proper support for high-DPI screens.
+- The original turn-and-move controls are still available.
+- An optional "Overhead camera only" mode keeps the overhead camera throughout single-player, as two-player mode does.
 - The intro movies can be skipped, and movies fill the screen.
 - F12 saves a screenshot.
+- Runs on Steam Deck and Linux through Proton.
 
 ## How it was made
 
@@ -76,10 +74,6 @@ These are new code written for Invaluable rather than translations of the origin
 - **Graphics.** The game was written for DirectDraw and Direct3D 6. A new OpenGL renderer takes the game's drawing commands and draws them at any resolution, with the new picture options. The in-between frames come from recording each frame's camera and objects and drawing them part-way between two game steps. Nothing in the game's own logic or timing changes.
 - **Input and window.** These use SDL3, which brings modern controller support, the new controls and the window handling.
 - **Menus.** The options menus extend the game's own menu code, so the new pages look and behave like the original ones.
-
-### What's next
-
-Sound, movies and parts of the original front end still run the game's own code. The long-term goal is a version where none of the original program's code runs at all, with `go_start.exe` used only as a source of data.
 
 ### For developers
 
