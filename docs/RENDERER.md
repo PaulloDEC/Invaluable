@@ -163,9 +163,19 @@ The OpenGL version draws everything into one framebuffer of the mode size x `sca
 - **In-between frames** (interp.c): game_RunLevel's loop draws a frame, runs the logic steps, flips, then spins until the next pass (g_waitHook is called in that wait). During play the pass's own frame is skipped (g_inv_skipframe) and every frame is drawn from the wait, at a steady delay behind real time on the logic clock (0x1C2BF24), interpolating between the states kept after each pass. Interpolated: camera (0x1F27530 / 0x1F27680; scripted camera 0x1D09700 / 0x1C6C5A8), players (0x1C6EA80, 2 x 0x20E: position +0, angles +0x30), objects in the list at 0x1BC1BE0 (count 0x1C0A6C4; position +0, angles +0x18; identity +0x20; the frame render rebuilds this list from the camera, so values are restored by record), shots/effects (256 x 0x118 at 0x1186BC0: angles +0x78, live/id +0x82) and debris/pickup models (256 x 0x48 at 0x11E0360: angles +0x28, model +0x30, live +0x32). Logic passes run 30 or 45 ms batches (FrameScaling, coarse tick timer), hence the delay rather than "one batch behind".
 - **Menu input** (fn_004252d0, menu_press.c): the menus read Up/Down from window messages (virtual-key table 0x1297920) only if still held, and ignore them for a call after a held key; presses are now counted as they happen.
 
+### Drawing beyond the 4:3 view (`[gfx] wide_view`, 2026-12-22)
+
+k = width / height x 0.75 (1 at 4:3, 1.78 at 21:9, 2.67 at 32:9).
+
+- **Terrain** (0x40F430): view volume widened by k, at most 2.15 (the point cache is 64 cells wide), so at 32:9 it may stop short of the far sides.
+- **Objects**: 0x432010 lists what is within 10400 of the camera (draw list 0x1BC0300, room for 256; update list 0x1BC1BE0 with object numbers at 0x1B89E00). Objects further out, up to 10400 x k (same cap), go to a list of our own and are drawn in a second pass of 0x42EE60 (src/game/wide_draw.c). The first pass is the original's.
+  - They used to be added to the game's draw list. The drawer looks up entry i's object number in the *update* list's table, so entries past that list's end were skipped (0) or drawn (a leftover number), depending on earlier frames: the sign and lamps missing at 21:9 in level 1. The list could also overflow into live game variables (up to 309 entries at 21:9, 355 at 32:9).
+- **Pick-ups** (0x455CC0, 10400): second pass too. Its flag at +0x44 also decides which pick-ups fall and make sounds (0x4560B0), and it uses rand, so both are put back.
+- **Models' on-screen test** (0x44424C): 12000 on x and z, and x -250..890 of a 640-wide screen plus the radius; both widened by k, no cap.
+- Not widened: sprites (14000), lights on models (11000), blob shadows (7000).
+
 ### To do (port, from play-testing)
 
-- Geometry pops in and out at the extreme edges of the picture: the game's own visibility tests (terrain column ranges 0x40F430, object draw list 0x432010, cull distances) were made for its original view; wider views (widescreen, perspective=screen) need them widened.
 - Projected shadows fade out with distance: allow a longer shadow draw distance.
 - (Paul, Dec 2026) Sometimes a session runs at about 60 fps instead of the monitor's 100 Hz, depending on the start; not investigated yet, waiting for more data (the frame statistics in invaluable.log may help).
 

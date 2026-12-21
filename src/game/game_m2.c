@@ -819,13 +819,13 @@ LAB_00421caf:
     pfVar6 = pfVar6 + 0x2c;
   } while ((int)pfVar6 < 0x1b8b924);
   FUN_00443aa0(FILD(DAT_01c0a620),FILD(DAT_01c0a624),FILD(DAT_01c0a628));
-  FUN_0042ee60();
+  inv_draw_objects(); /* 0x42EE60, and the wide-screen objects */
   if (DAT_005320e8 != 0) {
     FUN_0041b7c0();
   }
   FUN_0040f960();
   FUN_0046a9d0();
-  FUN_00455cc0();
+  inv_draw_pickups(); /* 0x455CC0, and the wide-screen pick-ups */
   FUN_00460860();
   FUN_00460760();
   FUN_00463b60();

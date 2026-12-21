@@ -502,6 +502,12 @@ extern void (__cdecl *g_controlsHook)(int player);
 extern void (__cdecl *g_levelStartHook)(void);
 extern void (__cdecl *g_movieHook)(int);
 extern float (__cdecl *g_wideHook)(void);
+/* wide screens (wide_draw.c): objects in view outside the game's box, drawn in a pass of their own */
+#define WIDE_MAX 1024 /* the size of the object table */
+extern float *g_wideObjs[WIDE_MAX];
+extern int g_wideCount;
+void inv_draw_objects(void); /* in place of the calls to 0x42EE60 ... */
+void inv_draw_pickups(void); /* ... and 0x455CC0 in the frame render */
 /* invaluable.exe, [game] overhead_camera: 1 = the behind-the-player camera (script op 353) is never
    used in solo play either, as in two-player: the overhead camera throughout */
 extern int g_overheadOnly;

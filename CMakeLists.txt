@@ -32,6 +32,7 @@ set(INV_COMMON_SOURCES
     src/game/game_b13_hand.c
     src/game/game_b14.c
     src/game/game_b14_hand.c
+    src/game/wide_draw.c
     src/game/game_b14b.c
     src/game/game_b14c.c
     src/game/game_b15.c

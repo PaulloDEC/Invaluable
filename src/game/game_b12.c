@@ -915,6 +915,7 @@ void fn_00432010(void)
   float wd; /* invaluable.exe: objects drawn (not updated) this far out on wide screens */
   
   wd = (float)FCAST(_DAT_00487ae8) * (g_wideHook ? g_wideHook() : 1.0f);
+  g_wideCount = 0;
   iVar7 = 0;
   iVar8 = 0;
   iVar6 = 0;
@@ -990,9 +991,8 @@ void fn_00432010(void)
         uVar9 = (uint)F2U(fVar2) & 0x40;
         if (!bVar3 && ABS(pfVar4[-2] - DAT_020a9c40) < wd && ABS(*pfVar4 - DAT_020a9c48) < wd) {
           /* invaluable.exe: in view on a wide screen but outside the game's box: drawn only */
-          MOV4(*local_c, pfVar1);
-          DAT_01c088a0 = DAT_01c088a0 + 1;
-          local_c = local_c + 1;
+          if (g_wideCount < WIDE_MAX) /* (their own list: see inv_draw_objects) */
+            g_wideObjs[g_wideCount++] = pfVar1;
         }
         if (bVar3 || uVar9 != 0) {
           MOV4((&DAT_01bc1be0)[DAT_01c0a6c4], pfVar1);

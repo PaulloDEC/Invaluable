@@ -519,20 +519,25 @@ static void __cdecl movie_then_flush(const char *name)
  * out: the terrain's visible area (0x40F430 builds it from a view volume whose corners are
  * immediates in its code: x = +-1800 near, +-7077.5 far) and the box of objects drawn around the
  * camera (+-10400, fn_00432010) are widened by how much wider than 4:3 the screen is. Drawing
- * only: the objects the game updates are the same. Capped at 2.15 (the terrain cache is 64 cells). */
+ * only: the objects the game updates are the same. Capped at 2.15 (the terrain cache is 64 cells).
+ * The drawing of a model also tests it (0x44424C, only reader of these): within 12000 units of the
+ * camera on each axis, and x from -250 to 890 on a 640-wide screen (plus its radius), which is only
+ * just enough at 21:9. Widened too, by the full amount. */
 static int g_wideView = 1;
 static float __cdecl wide_hook(void)
 {
     static const DWORD at[8] = { 0x40F43F, 0x40F46D, 0x40F48B, 0x40F4A9, 0x40F4C7, 0x40F4E5, 0x40F503, 0x40F521 };
     static float orig[8], cur = 1.0f;
     static int have;
-    float w = *(volatile float *)0x49B7B8, h = *(volatile float *)0x49B7BC, k = 1.0f;
+    float w = *(volatile float *)0x49B7B8, h = *(volatile float *)0x49B7BC, k = 1.0f, full;
+    static float curFull = 1.0f;
     int i;
     if (!g_wideView)
         return 1.0f;
     if (w > 0 && h > 0)
         k = w / h * 0.75f;
     if (k < 1.0f) k = 1.0f;
+    full = k;
     if (k > 2.15f) k = 2.15f;
     if (!have) {
         for (i = 0; i < 8; i++) {
@@ -542,6 +547,13 @@ static float __cdecl wide_hook(void)
         }
         have = 1;
         cur = 0;
+    }
+    if (full != curFull) {
+        *(double *)0x216B2B0 = 12000.0 * full; /* x */
+        *(double *)0x216B2A0 = 12000.0 * full; /* z */
+        *(float *)0x216B290 = 320.0f - 570.0f * full;
+        *(float *)0x216B28C = 320.0f + 570.0f * full;
+        curFull = full;
     }
     if (k != cur) {
         for (i = 0; i < 8; i++)
