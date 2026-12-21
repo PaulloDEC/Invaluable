@@ -77,7 +77,7 @@ These are new code written for Invaluable rather than translations of the origin
 
 ### For developers
 
-GitHub Actions builds every push (Actions tab → latest run → artifact `invaluable-hook-dll`). To build locally on Windows with Visual Studio 2022 and CMake:
+GitHub Actions builds every push (Actions tab → latest run): artifact `invaluable` holds what players need; `invaluable-dev-proxy` holds the older `smackw32.dll` test build used by `demo_check.py` without `--host`. To build locally on Windows with Visual Studio 2022 and CMake:
 
 ```
 cmake -S . -B build -A Win32

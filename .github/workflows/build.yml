@@ -41,18 +41,28 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item build/Release/smackw32.dll out/
+          # out/: what players need (the release download); dev/: the smackw32.dll proxy build for
+          # tools/demo_check.py without --host (not for players: it replaces the game's own file)
+          New-Item -ItemType Directory -Force out, dev | Out-Null
           Copy-Item build/Release/invaluable.exe out/
           Copy-Item build/Release/invaluable_core.dll out/
           Copy-Item invaluable.ini out/
-          Copy-Item INSTALL.txt out/
+          Copy-Item README.md out/
+          Copy-Item build/Release/smackw32.dll dev/
+          Copy-Item invaluable.ini dev/
+          Copy-Item INSTALL.txt dev/
 
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: invaluable-hook-dll
+          name: invaluable
           path: out/
+
+      - name: Upload the developers' proxy DLL (demo checks; not for players)
+        uses: actions/upload-artifact@v4
+        with:
+          name: invaluable-dev-proxy
+          path: dev/
 
       - name: Upload map (for checking compiled code; not needed to play)
         uses: actions/upload-artifact@v4
