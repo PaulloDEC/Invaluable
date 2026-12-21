@@ -1,4 +1,4 @@
-# Invaluable
+<img width="3303" height="511" alt="invaluable_logo" src="https://github.com/user-attachments/assets/ff324b25-49fb-4836-b36d-c5ee3652be52" />
 
 **AI Disclosure: Pretty much the entire project was created by Claude AI.**
 
