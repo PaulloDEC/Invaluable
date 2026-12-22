@@ -14,7 +14,7 @@ Models went missing at the sides of wide screens; see RENDERER.md "Drawing beyon
 
 ## Before release
 
-- Remove the diagnostics and testing switches (blank_check, draw_trace, depth_clamp, depth_clear_far, debug_*), and their ini entries.
+- Remove the diagnostics and testing switches (blank_frames, draw_trace, depth_clamp, depth_clear_far, debug_*), and their ini entries.
 - Demo checks: `python tools/demo_check.py "<game folder>" --all` and `--all --host`.
 - Release zip: the `invaluable` artifact (invaluable.exe, invaluable_core.dll, invaluable.ini, README.md).
 - README: fill in once there's a Releases page.

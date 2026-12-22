@@ -290,4 +290,4 @@ scene, but with in-between frames on every shown frame comes from interp.c, whic
 them; it does now.) Later results: no bug under Linux/Proton (Mesa) on the same laptop, and none
 on Windows on a ROG Ally (RDNA 3); so likely AMD's older Windows driver branch for Vega-era GPUs.
 flush_draws could then be limited to those GPUs.
-Diagnostics still in: [log] blank_check, draw_trace; [gfx] debug_* switches, depth_clamp, depth_clear_far.
+Diagnostics still in: [log] blank_frames (was blank_check; off by default since 2026-12-22: its readback every 8th frame stalled 40 ms each time on an RTX 3070 Ti, fullscreen 3440x1440 at 100 Hz), draw_trace; [gfx] debug_* switches, depth_clamp, depth_clear_far.

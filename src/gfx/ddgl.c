@@ -185,7 +185,7 @@ static DWORD g_rs[256];        /* render states */
 static int g_fvVerts, g_fvFogged, g_fvClears, g_fvZneg, g_fvZbig, g_fvWbad, g_fvDepthClears, g_fvZoff;
 static float g_fvClearZ, g_fvZmin = 2.0f, g_fvZmax = -1.0f;
 static DWORD g_fvClearCol;
-static int g_blankCheck = 1; /* [log] blank_check */
+static int g_blankCheck; /* [log] blank_frames */
 static int g_depthClamp = 0; /* [gfx] depth_clamp (testing) */
 static int g_dbgNoDepthTest, g_dbgNoAlphaTest, g_dbgFinish, g_dbgVboRing, g_dbgDrawTrace; /* [gfx] debug_no_depth_test / debug_no_alpha_test (testing) */
 static GLuint g_occQ; static int g_occOn, g_occWant; static GLuint g_occResult; /* blank check: samples drawn */
@@ -3046,7 +3046,10 @@ void gl_init(const char *game_dir)
     g_hudScaling = (int)GetPrivateProfileIntA("gfx", "hud_scaling", 2, ini);
     g_hudLayer = (int)GetPrivateProfileIntA("gfx", "hud_layer", 1, ini);
     g_layerPartial = (int)GetPrivateProfileIntA("gfx", "layer_partial", 1, ini);
-    g_blankCheck = (int)GetPrivateProfileIntA("log", "blank_check", 1, ini);
+    /* Off unless asked for: it reads pixels back every 8th frame, which waits for the graphics card
+       (a 40 ms stall each time at 3440x1440, 100 Hz, fullscreen, RTX 3070 Ti). It was "blank_check",
+       on by default, until 2026-12-22; the new name leaves out the 1 in older ini files. */
+    g_blankCheck = (int)GetPrivateProfileIntA("log", "blank_frames", 0, ini);
     g_depthClamp = (int)GetPrivateProfileIntA("gfx", "depth_clamp", 0, ini);
     if (g_depthClamp)
         log_printf("gl: depth clamping on ([gfx] depth_clamp=1)");
