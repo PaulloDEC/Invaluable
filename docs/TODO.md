@@ -2,15 +2,16 @@
 
 Newest priorities at the top.
 
-## 1. Wide-screen drawing: check in the game (fixed 2026-12-22)
-
-Models went missing at the sides of wide screens; see RENDERER.md "Drawing beyond the 4:3 view". Demo check `--all --host --background` on 2026-12-22 (build 234bbea, drawing at 21:9): all demos match. Still to check by eye: the level 1 street at 21:9 (docs/reference/cull_*.jpg), and nothing missing or popping at the sides elsewhere.
-
 ## Open issues
 
 - **ROG Ally fullscreen gaps:** fullscreen leaves gaps showing the desktop. Waiting on a log from the Ally (`host: high-DPI ... screen WxH` and `gl: window WxH ...`) and its Windows display scale. Suspect: the screen measured in scaled units.
 - **AMD cutscene bug** (Vega 10 on Windows only; see RENDERER.md "Open: lost 3D in the level 1 cutscene on AMD"). Patches of missing ground remain with `flush_draws`. Possibly limit `flush_draws` to older AMD GPUs; a real fix might be a different graphics API path.
 - **Alt+Enter/F11 to a window** doesn't offer the restart that the Display Options switch does, so the picture keeps the screen's shape.
+
+## Done, worth keeping an eye on
+
+- **Scenery missing at wide aspect ratios** (fixed 2026-12-22; RENDERER.md "Drawing beyond the 4:3 view"): demo checks match at 21:9, and Paul's quick look at level 1 at 21:9 is right. Not looked at yet: the busiest levels (TREE1, ARCH2, EVAC1), and 32:9.
+- **Fullscreen stutter at 3440x1440, 100 Hz** (fixed 2026-12-22): the blank-frame diagnostics; confirmed smooth.
 
 ## Before release
 
