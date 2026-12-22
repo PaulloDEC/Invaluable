@@ -4,7 +4,7 @@ Newest priorities at the top.
 
 ## 1. Wide-screen drawing: check in the game (fixed 2026-12-22)
 
-Models went missing at the sides of wide screens; see RENDERER.md "Drawing beyond the 4:3 view". To check: the level 1 street at 21:9 (docs/reference/cull_*.jpg), and `python tools/demo_check.py "<game folder>" --all` and `--all --host`.
+Models went missing at the sides of wide screens; see RENDERER.md "Drawing beyond the 4:3 view". Demo check `--all --host --background` on 2026-12-22 (build 234bbea, drawing at 21:9): all demos match. Still to check by eye: the level 1 street at 21:9 (docs/reference/cull_*.jpg), and nothing missing or popping at the sides elsewhere.
 
 ## Open issues
 
