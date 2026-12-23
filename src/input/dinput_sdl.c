@@ -27,6 +27,7 @@
 #include <SDL3/SDL.h>
 #include "dinput_sdl.h"
 #include "menu_press.h"
+#include "../menu/options.h"
 #include "../gfx/ddgl.h"
 #include "../hook/log.h"
 
@@ -152,6 +153,22 @@ static void toggle_fullscreen(void)
         g_full = 1;
     }
     log_printf("input: %s", g_full ? "fullscreen" : "windowed");
+}
+
+/* Alt+Enter, F11: switch, then offer the restart that fits the picture to its new shape. */
+static void toggle_by_key(void)
+{
+    bool rel;
+    if (!g_win || !g_glrend)
+        return;
+    toggle_fullscreen();
+    SDL_SyncWindow(g_win);
+    rel = SDL_GetWindowRelativeMouseMode(g_win);
+    if (rel)
+        SDL_SetWindowRelativeMouseMode(g_win, false); /* the pointer, for the question */
+    menu_fullscreen_toggled(g_hwnd);
+    if (rel)
+        SDL_SetWindowRelativeMouseMode(g_win, true);
 }
 
 /* The options menu: fullscreen (1) or windowed (0). */
@@ -313,11 +330,11 @@ void in_update(void)
             int down = e.type == SDL_EVENT_KEY_DOWN, dik;
             if (down && !e.key.repeat && (e.key.mod & SDL_KMOD_ALT) &&
                 (e.key.scancode == SDL_SCANCODE_RETURN || e.key.scancode == SDL_SCANCODE_KP_ENTER)) {
-                toggle_fullscreen();
+                toggle_by_key();
                 break;
             }
             if (down && !e.key.repeat && e.key.scancode == SDL_SCANCODE_F11) {
-                toggle_fullscreen();
+                toggle_by_key();
                 break;
             }
             if (e.key.repeat)

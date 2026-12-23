@@ -204,46 +204,6 @@ static void cam_smooth(Pose *c, double show)
 #define PL_A(i) (0x1C6EA80 + (i) * 0x20E + 0x30)
 #define LOGIC_CLOCK G(int, 0x1C2BF24) /* ms (GetTickCount's), the time the logic has reached */
 
-/* diagnostics: the cameras put in for the frame being drawn, reported when a frame comes out all
-   fog (gl_fog_frame_hook) */
-static struct { int on; Pose camA, camB, camShown, cam2A, cam2B, cam2Shown, camReal, cam2Real; double t, show; int clkA, clkB, nsnap; } g_fd;
-static int g_fdCount;
-static void fd_pose(char *o, size_t n, const char *name, const Pose *p)
-{
-    _snprintf(o, n, "%s (%.0f %.0f %.0f / %d %d %d)", name, p->p[0], p->p[1], p->p[2], p->a[0], p->a[1], p->a[2]);
-    o[n - 1] = 0;
-}
-static void fog_frame(int verts, int fogged, int clears, DWORD clearCol, DWORD fogCol)
-{
-    char b[8][96];
-    if (verts == 0) { /* (a blank frame: just the cameras) */
-        if (!g_fd.on) {
-            log_printf("  a game frame (nothing put in)");
-            return;
-        }
-        goto cams;
-    }
-    g_fdCount++;
-    if (g_fdCount > 30) {
-        if (g_fdCount % 100 == 0)
-            log_printf("fog frame: %d so far", g_fdCount);
-        return;
-    }
-    log_printf("fog frame %d: %d of %d 3D vertices fully fogged; %d clears (last colour %06lX), fog colour %06lX; %s",
-               g_fdCount, fogged, verts, clears, (unsigned long)(clearCol & 0xFFFFFF), (unsigned long)(fogCol & 0xFFFFFF),
-               g_fd.on ? "an in-between frame" : "a game frame (nothing put in)");
-    if (!g_fd.on)
-        return;
-cams:
-    fd_pose(b[0], 96, "A", &g_fd.camA); fd_pose(b[1], 96, "B", &g_fd.camB);
-    fd_pose(b[2], 96, "drawn", &g_fd.camShown); fd_pose(b[3], 96, "game's", &g_fd.camReal);
-    fd_pose(b[4], 96, "A", &g_fd.cam2A); fd_pose(b[5], 96, "B", &g_fd.cam2B);
-    fd_pose(b[6], 96, "drawn", &g_fd.cam2Shown); fd_pose(b[7], 96, "game's", &g_fd.cam2Real);
-    log_printf("  an in-between frame: states %d and %d ms, shown %.1f, t %.2f, %d kept", g_fd.clkA, g_fd.clkB, g_fd.show, g_fd.t, g_fd.nsnap);
-    log_printf("  camera: %s %s %s %s", b[0], b[1], b[2], b[3]);
-    log_printf("  scripted camera: %s %s %s %s", b[4], b[5], b[6], b[7]);
-}
-
 static void get_pose(Pose *o, UINT_PTR p, UINT_PTR a)
 {
     memcpy(o->p, (void *)p, 12);
@@ -725,13 +685,8 @@ static void __cdecl wait_hook(void)
     if (g_camSmooth)
         cam_smooth(&tmp, show);
     put_pose(&tmp, CAM_P, CAM_A);
-    g_fd.camShown = tmp;
     lerp_pose(&tmp, &A->cam2, &B->cam2, (float)t);
     put_pose(&tmp, CAM2_P, CAM2_A);
-    g_fd.on = 1;
-    g_fd.camA = A->cam; g_fd.camB = B->cam; g_fd.cam2A = A->cam2; g_fd.cam2B = B->cam2;
-    g_fd.cam2Shown = tmp; g_fd.camReal = save[0]; g_fd.cam2Real = save[1];
-    g_fd.t = t; g_fd.show = show; g_fd.clkA = A->clk; g_fd.clkB = B->clk; g_fd.nsnap = g_nsnap;
     for (i = 0; i < 2; i++) {
         const PlAnim *aa = &A->plAnim[i], *ab = &B->plAnim[i];
         lerp_pose(&tmp, &A->pl[i], &B->pl[i], (float)t);
@@ -903,7 +858,6 @@ static void __cdecl wait_hook(void)
         gl_extra_frame(1);
         flip();
         gl_extra_frame(0);
-        g_fd.on = 0;
         stats_frame(s0);
     }
 
@@ -937,10 +891,6 @@ static void __cdecl wait_hook(void)
 void interp_install(int max_fps)
 {
     g_camSmooth = 2; /* (set from [game] camera_smoothing by the options menu at start) */
-    {
-        extern void (*gl_fog_frame_hook)(int, int, int, DWORD, DWORD);
-        gl_fog_frame_hook = fog_frame;
-    }
     QueryPerformanceFrequency(&g_freq);
     g_msOffset = -1e18;
     g_minGap = max_fps > 0 ? 1.0 / max_fps : 0.0;

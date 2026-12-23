@@ -464,6 +464,13 @@ static int restart_wanted(void)
     return !(r == g_declinedRatio && p == g_declinedPersp && sh == g_declinedShape);
 }
 
+static void declined(void) /* "later": not asked again for the same change */
+{
+    g_declinedRatio = g_opt[O_RATIO].cur;
+    g_declinedPersp = g_opt[O_PERSP].cur;
+    g_declinedShape = shape_changed() ? auto_shape_now() : -1;
+}
+
 static void leave_display(void)
 {
     if (restart_wanted()) {
@@ -533,17 +540,13 @@ static void __cdecl prompt_input(void)
             host_restart(); /* doesn't return */
             return;
         }
-        g_declinedRatio = g_opt[O_RATIO].cur;
-        g_declinedPersp = g_opt[O_PERSP].cur;
-        g_declinedShape = shape_changed() ? auto_shape_now() : -1;
+        declined();
         g_sub = 0;
         SEL = 1;
     }
     if (p & P_ESC) {
         PRESS = p & ~P_ESC;
-        g_declinedRatio = g_opt[O_RATIO].cur;
-        g_declinedPersp = g_opt[O_PERSP].cur;
-        g_declinedShape = shape_changed() ? auto_shape_now() : -1;
+        declined();
         g_sub = 0;
         SEL = 1;
     }
@@ -1085,6 +1088,34 @@ void menu_install(const char *game_dir, int restarted)
     patch_call(0x429AC9, (void *)setup_draw, 0x428040);
     patch_call(0x429ACE, (void *)setup_input, 0x4282A0);
     log_printf("menu: options menus: Display, Graphics, Game, Audio, Control Options and More Settings");
+}
+
+/* Alt+Enter or F11 switched between window and fullscreen: the same offer as leaving Display Options
+   makes, when the picture's shape would be different after a restart. It can happen anywhere (menus,
+   a level, a movie), so it's Windows' own dialog. Asked once for each shape. */
+void menu_fullscreen_toggled(HWND hwnd)
+{
+    DWORD t0;
+    if (!g_ini[0])
+        return;
+    g_opt[O_WINDOW].cur = in_is_fullscreen() ? 0 : 1; /* (its values are 0 fullscreen, 1 windowed) */
+    if (!shape_changed() || !restart_wanted())
+        return;
+    log_printf("menu: %s has another shape than the picture: offering a restart",
+               in_is_fullscreen() ? "the screen" : "the window");
+    t0 = GetTickCount();
+    if (MessageBoxA(hwnd, in_is_fullscreen() ?
+                    "The picture keeps the window's shape until the game is restarted.\n\n"
+                    "Restart now to fill the screen? A game in progress will end." :
+                    "The picture keeps the full screen's shape until the game is restarted.\n\n"
+                    "Restart now to fit the window? A game in progress will end.",
+                    "Invaluable", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES) {
+        write_int("window", "windowed", g_opt[O_WINDOW].cur);
+        host_restart(); /* doesn't return */
+        return;
+    }
+    declined();
+    *(volatile int *)0x1C2BF24 += (int)(GetTickCount() - t0); /* the level's clock: no time passed */
 }
 
 /* The options loop starts on the Options page each time it is opened. */
