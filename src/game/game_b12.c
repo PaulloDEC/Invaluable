@@ -2832,24 +2832,24 @@ void fn_0043c900(void)
 
 #undef DAT_00487a90
 #undef _DAT_00487a90
-#define DAT_00487a90 GVAR(int, 0x487A90)
-#define _DAT_00487a90 GVAR(int, 0x487A90)
+#define DAT_00487a90 GVAR(float, 0x487A90)
+#define _DAT_00487a90 GVAR(float, 0x487A90)
 #undef DAT_00487a9c
 #undef _DAT_00487a9c
-#define DAT_00487a9c GVAR(int, 0x487A9C)
-#define _DAT_00487a9c GVAR(int, 0x487A9C)
+#define DAT_00487a9c GVAR(float, 0x487A9C)
+#define _DAT_00487a9c GVAR(float, 0x487A9C)
 #undef DAT_00487abc
 #undef _DAT_00487abc
-#define DAT_00487abc GVAR(int, 0x487ABC)
-#define _DAT_00487abc GVAR(int, 0x487ABC)
+#define DAT_00487abc GVAR(float, 0x487ABC)
+#define _DAT_00487abc GVAR(float, 0x487ABC)
 #undef DAT_00487bb0
 #undef _DAT_00487bb0
-#define DAT_00487bb0 GVAR(int, 0x487BB0)
-#define _DAT_00487bb0 GVAR(int, 0x487BB0)
+#define DAT_00487bb0 GVAR(float, 0x487BB0)
+#define _DAT_00487bb0 GVAR(float, 0x487BB0)
 #undef DAT_005320c0
 #undef _DAT_005320c0
-#define DAT_005320c0 GVAR(int, 0x5320C0)
-#define _DAT_005320c0 GVAR(int, 0x5320C0)
+#define DAT_005320c0 GVAR(float, 0x5320C0)
+#define _DAT_005320c0 GVAR(float, 0x5320C0)
 #undef DAT_005320c4
 #undef _DAT_005320c4
 #define DAT_005320c4 GVAR(int, 0x5320C4)
@@ -2862,7 +2862,8 @@ void fn_0043c900(void)
 #undef _DAT_01bb6e44
 #define DAT_01bb6e44 GVAR(int, 0x1BB6E44)
 #define _DAT_01bb6e44 GVAR(int, 0x1BB6E44)
-/* 0x43D1C0 FUN_0043d1c0 */
+/* 0x43D1C0 FUN_0043d1c0. A heavy step: shakes the camera, more the nearer it is. (Its constants and the
+ * shake 0x5320C0 are floats; read as integers, as Ghidra typed them, there was no shake.) */
 void fn_0043d1c0(void)
 
 {
@@ -2876,9 +2877,8 @@ void fn_0043d1c0(void)
     fVar1 = vec_DistXZ(DAT_01b89154,(float *)&DAT_020a9c40);
     if ((double)_DAT_00487abc < (double)_DAT_00487a90 - fVar1) {
       DAT_005320c4 = 10;
-      _DAT_005320c0 =
-           FCAST((((double)_DAT_00487a90 - fVar1) * (double)_DAT_00487a9c -
-                  (double)_DAT_00487bb0));
+      _DAT_005320c0 = (float)(((double)_DAT_00487a90 - fVar1) * (double)_DAT_00487a9c -
+                              (double)_DAT_00487bb0);
     }
   }
   if (*(int *)(DAT_01bb6e44 + 0x1b0) == 10) {

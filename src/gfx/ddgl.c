@@ -40,6 +40,8 @@ typedef ptrdiff_t GLintptr;
 #define GL_COLOR_ATTACHMENT0 0x8CE0
 #define GL_DEPTH_ATTACHMENT 0x8D00
 #define GL_DEPTH_COMPONENT24 0x81A6
+#define GL_DEPTH24_STENCIL8 0x88F0
+#define GL_DEPTH_STENCIL_ATTACHMENT 0x821A
 #define GL_FRAMEBUFFER_COMPLETE 0x8CD5
 #define GL_CLAMP_TO_EDGE 0x812F
 #define GL_BGRA 0x80E1
@@ -529,10 +531,10 @@ static void make_canvas(void)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glBindRenderbuffer(GL_RENDERBUFFER, g_canvasDepth);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, g_canvasW, g_canvasH);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, g_canvasW, g_canvasH);
     glBindFramebuffer(GL_FRAMEBUFFER, g_canvasFbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, g_canvasTex, 0);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, g_canvasDepth);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, g_canvasDepth);
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
         log_printf("gl: canvas framebuffer incomplete");
     if (g_msaa > 1) {
@@ -544,10 +546,10 @@ static void make_canvas(void)
         glBindRenderbuffer(GL_RENDERBUFFER, g_msColor);
         glRenderbufferStorageMultisample(GL_RENDERBUFFER, g_msaa, GL_RGBA8, g_canvasW, g_canvasH);
         glBindRenderbuffer(GL_RENDERBUFFER, g_msDepth);
-        glRenderbufferStorageMultisample(GL_RENDERBUFFER, g_msaa, GL_DEPTH_COMPONENT24, g_canvasW, g_canvasH);
+        glRenderbufferStorageMultisample(GL_RENDERBUFFER, g_msaa, GL_DEPTH24_STENCIL8, g_canvasW, g_canvasH);
         glBindFramebuffer(GL_FRAMEBUFFER, g_msFbo);
         glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, g_msColor);
-        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, g_msDepth);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, g_msDepth);
         if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
             log_printf("gl: multisample framebuffer incomplete; anti-aliasing off");
             g_msaa = 0;
@@ -556,7 +558,7 @@ static void make_canvas(void)
     glBindFramebuffer(GL_FRAMEBUFFER, g_msaa > 1 ? g_msFbo : g_canvasFbo);
     glViewport(0, 0, g_canvasW, g_canvasH);
     glClearColor(0, 0, 0, 1);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     if (g_dsK) {
         if (!g_dsFbo) {
             glGenFramebuffers(1, &g_dsFbo);
@@ -1594,8 +1596,18 @@ static void bind_stage_texture(int st)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 }
 
+/* The states 0x459050 sets for projected shadows (bucket 0xB0), and for nothing else: the picture
+   multiplied by the vertex alpha, "nearer" depth test, depth written. */
+static int is_shadow(void)
+{
+    extern int g_shadowFix; /* game/shadow_order.c */
+    return g_shadowFix && !g_hudBatch && g_rs[7] && g_rs[14] && g_rs[27] && g_rs[19] == 1 && g_rs[20] == 5 &&
+           g_rs[23] == 2;
+}
+
 static void flush(void)
 {
+    int shadow = 0;
     if (!g_nbatch || !g_glok) {
         g_nbatch = 0;
         return;
@@ -1651,6 +1663,27 @@ static void flush(void)
     } else {
         glDisable(GL_BLEND);
     }
+    if (is_shadow()) {
+        /* Projected shadows. The game gives all of a shadow the depth of its nearest corner, so that it
+           lies clear of the ground, and lets it write that depth so that overlapping polygons darken a
+           pixel only once. The cost: it covers whatever stands beyond that corner. 1/w is still each
+           corner's own (0x457C60: 0x487D4C / (0x4AFD1C + z)), and the corners already follow the
+           ground, 50 units nearer than it (0x447E00). So: the real depth, nothing written, and the
+           stencil buffer to darken only once. */
+        float a = *(float *)0x487D4C, b = *(float *)0x4AFD1C;
+        int k;
+        for (k = 0; k < g_nbatch; k++)
+            if (g_batch[k].rhw > 0) {
+                float z = a / g_batch[k].rhw - b;
+                g_batch[k].z = z < 0 ? 0 : z > 1 ? 1 : z;
+            }
+        glDepthFunc(GL_LEQUAL);
+        glDepthMask(GL_FALSE);
+        glEnable(GL_STENCIL_TEST);
+        glStencilFunc(GL_EQUAL, 0, 0xFF);
+        glStencilOp(GL_KEEP, GL_KEEP, GL_INCR);
+        shadow = 1;
+    }
     glBindVertexArray(g_vao);
     glBindBuffer(GL_ARRAY_BUFFER, g_vbo);
     glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)g_nbatch * sizeof(GV), g_batch, GL_STREAM_DRAW);
@@ -1677,6 +1710,8 @@ static void flush(void)
             glScissor(x0, g_canvasH - y1, x1 - x0, y1 - y0);
         }
         glDrawArrays(GL_TRIANGLES, 0, g_nbatch);
+        if (shadow)
+            glDisable(GL_STENCIL_TEST);
         if (g_flushDraws > 0)
             glFlush();
         if (clip)
@@ -2549,7 +2584,7 @@ HRESULT __stdcall G_Viewport3_Clear2(void *self, DWORD count, DWORD rects, DWORD
     if (flags & 2) {
         glDepthMask(GL_TRUE);
         glClearDepth(zf);
-        bits |= GL_DEPTH_BUFFER_BIT;
+        bits |= GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT; /* (stencil: where shadows are) */
     }
     glClear(bits);
     glDisable(GL_SCISSOR_TEST);
@@ -2824,6 +2859,12 @@ void gl_init(const char *game_dir)
     g_hudLayer = (int)GetPrivateProfileIntA("gfx", "hud_layer", 1, ini);
     g_layerPartial = (int)GetPrivateProfileIntA("gfx", "layer_partial", 1, ini);
     g_flushDraws = (int)GetPrivateProfileIntA("gfx", "flush_draws", -1, ini);
+    {
+        extern int g_shadowFix; /* game/shadow_order.c */
+        g_shadowFix = GetPrivateProfileIntA("gfx", "shadow_fix", 1, ini) != 0;
+        if (!g_shadowFix)
+            log_printf("gl: projected shadows drawn as the original does ([gfx] shadow_fix=0)");
+    }
     if (!g_layerPartial)
         log_printf("gl: the whole 2D layer is sent each time ([gfx] layer_partial=0)");
     g_downsample = (int)GetPrivateProfileIntA("gfx", "downsample", 0, ini);

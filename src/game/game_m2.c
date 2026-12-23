@@ -823,7 +823,9 @@ LAB_00421caf:
   if (DAT_005320e8 != 0) {
     FUN_0041b7c0();
   }
+  inv_terrain_mark(0);
   FUN_0040f960();
+  inv_terrain_mark(1);
   FUN_0046a9d0();
   inv_draw_pickups(); /* 0x455CC0, and the wide-screen pick-ups */
   FUN_00460860();
@@ -862,7 +864,7 @@ LAB_00421caf:
     dbg_DrawStatusOverlay();
   }
   g_inv_frame3d = 0;
-  DAT_01d1625c = FUN_00459050();
+  DAT_01d1625c = inv_flush_frame(); /* 0x459050, with the projected shadows before the flames */
   FUN_00462050();
   return;
 }

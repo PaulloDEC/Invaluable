@@ -508,6 +508,8 @@ extern float *g_wideObjs[WIDE_MAX];
 extern int g_wideCount;
 void inv_draw_objects(void); /* in place of the calls to 0x42EE60 ... */
 void inv_draw_pickups(void); /* ... and 0x455CC0 in the frame render */
+void inv_terrain_mark(int after); /* shadow_order.c */
+int inv_flush_frame(void);
 /* invaluable.exe, [game] overhead_camera: 1 = the behind-the-player camera (script op 353) is never
    used in solo play either, as in two-player: the overhead camera throughout */
 extern int g_overheadOnly;

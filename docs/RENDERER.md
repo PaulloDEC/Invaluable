@@ -109,6 +109,16 @@ The mode (0/1/2) is probably how transparency is made (none / colour key / addit
 - Colour key: every texture surface gets SetColorKey(source, 0), and COLORKEYENABLE is on (0x45CEDC). The surfaces are 8-bit paletted, so it is palette index 0 that is transparent.
 - The mode argument of the texture loader (0/1/2) is not read yet (smokey, expl and envmap use 2: probably alpha from brightness).
 
+## Projected shadows
+
+- 0x448900 (end) picks up to g_cpuModeA lights per model, 0x447E00 flattens the model along the light, sets every corner on the terrain's height and moves it 50 units towards the camera; 0x448408 queues the triangles with flag 0x200000 (bucket 0xB0) and 0x457C10 sets one depth for the whole shadow (0x4AFD30), its nearest corner's. Not drawn if the model is more than 3000 above or below the terrain.
+- Bucket 0xB0: picture x vertex alpha, z-func LESS, z-write on. One depth, written, means overlapping triangles darken a pixel once. It also means a shadow covers anything standing between its nearest corner and its other parts. And it is drawn after the flames and glows, which write no depth, so it darkens those in front of it.
+- Changed ([gfx] shadow_fix=1):
+  - order (src/game/shadow_order.c): the added buckets 0x20-0x3F and 0x60-0x7F are split into what the terrain drawer queued (light pools, wet sheen: drawn before the shadows, so still darkened) and the rest (flames, glows, sparks: after them). 0x459050 is run three times with a shortened order table.
+  - depth (ddgl.c, is_shadow): each corner's own depth, worked back from 1/w; no depth written; the stencil buffer (the canvas is now 24+8 bits) darkens each pixel once.
+- Tolerance: simulated on EVAC1's terrain, as drawn (depth linear on screen across 512-unit cells), a triangle of 60 / 150 / 300 units needs more than the 50 units already there for 0.6 / 0.9 / 1.5% of points, mostly real hills in the way.
+- Blob shadows (0x41B0C0, buckets 0x80-0x9F) were always drawn before the glows.
+
 ## Fog
 
 - Vertex fog through the specular alpha: the per-depth table 0x1DBCEC0 (indexed by depth + 0xFFFF; 0x1DFCEBC is depth 0) is 0xFF000000 (no fog) up to depth 0x1A00, then the alpha falls linearly to 0 at 0x2000 (0x40E930). The terrain reads the same table at +0x200 entries (0x1DFD6BC).
