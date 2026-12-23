@@ -1247,6 +1247,34 @@ void scr_op122(void)
   return;
 }
 
+#ifdef INV_HOST
+/* Level 2's end cutscene, first shot (object 467, "SWOOP THE CAMERA OVER THE TRAIN"): op 123 takes
+ * only x and y from the moving object, and z stays wherever the drawn camera was when the shot
+ * began. That has been seen about 11,000 units out, beyond the drawing distance and inside the
+ * rock. The tunnel is good for about 1,500 units either side of the object; further off, use the
+ * object's own z. The log lines are temporary, to find out where the wrong z comes from. */
+extern void log_printf(const char *fmt, ...);
+static void evac1_train_shot(int flags, int obj)
+{
+  const float *o = (const float *)(0x1B8AE20 + obj * 0xB0);
+  const float *cam = (const float *)0x1F27530, *ncam = (const float *)0x1F275C0;
+  const float *pl = (const float *)0x1C6EA80, *foc = (const float *)0x1F27670;
+  float *at = (float *)0x1D09700;
+  float d = at[2] - o[2];
+  log_printf("shot: op 123 level %d object %d flags %d: drawn camera %.0f %.0f %.0f, object %.0f %.0f %.0f",
+             GVAR(int, 0x5320C8), obj, flags, at[0], at[1], at[2], o[0], o[1], o[2]);
+  log_printf("shot: game camera %.0f %.0f %.0f (before pull-back %.0f %.0f %.0f), yaw %d, node %d, other mode %d, "
+             "focus %.0f %.0f %.0f, player %.0f %.0f %.0f, player 2 on %d, shake %d x %g",
+             cam[0], cam[1], cam[2], ncam[0], ncam[1], ncam[2], GVAR(short, 0x1F27682), GVAR(int, 0x1F27544),
+             GVAR(int, 0x1F2754C), foc[0], foc[1], foc[2], pl[0], pl[1], pl[2], GVAR(int, 0x1C6ED76),
+             GVAR(int, 0x5320C4), GVAR(float, 0x5320C0));
+  if (GVAR(int, 0x5320C8) == 2 && obj == 467 && (flags & 7) == 3 && (d > 1500.0f || d < -1500.0f)) {
+    at[2] = o[2];
+    log_printf("shot: camera z moved into the tunnel (%.0f)", at[2]);
+  }
+}
+#endif
+
 /* 0x473200 */
 void scr_op123(void)
 
@@ -1267,6 +1295,9 @@ void scr_op123(void)
   _DAT_01c6c5a8 = DAT_01f69bf0;
   DAT_00532170 = 1;
   DAT_01c08cd0 = DAT_01c08cd0 | 2;
+#ifdef INV_HOST
+  evac1_train_shot(_DAT_01c0a5ac, DAT_01bc17a0);
+#endif
   return;
 }
 
