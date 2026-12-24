@@ -3217,11 +3217,15 @@ void fn_0046b690(int param_1)
 #define DAT_005465ac GVAR(uint8_t, 0x5465AC)
 #define _DAT_005465ac GVAR(uint8_t, 0x5465AC)
 /* 0x46B850 plr_TakeDamage */
-/* [likely] subtracts from player health, clamps, updates percentage */
+/* Uses up ammunition, despite its name: weapon param_2 of player param_1, by param_3. Weapon 0 (the stock
+ * one) never runs out. Record: +0x14C levels by weapon, +0x19C ammunition by weapon, +0x1EC three weapon
+ * slots, +0x1F2 the slot in use. An empty weapon leaves its slot. */
 
+int g_nextWhenEmpty; /* [game] next_weapon_when_empty (invaluable.exe) */
 undefined4 plr_TakeDamage_dc(int param_1,int param_2,short param_3)
 
 {
+  int emptied;
   short sVar1;
   undefined *puVar2;
   undefined2 *puVar3;
@@ -3247,6 +3251,8 @@ undefined4 plr_TakeDamage_dc(int param_1,int param_2,short param_3)
       }
       (&DAT_01c6ec1c)[iVar4] = 0;
       (&DAT_01c6ebcc)[iVar4] = 0;
+      emptied = (&DAT_01c6ec72)[param_1 * 0x107];
+      if (emptied < 0 || emptied > 2) emptied = 0;
       if ((&DAT_01c6ec72)[param_1 * 0x107] == 0) {
         (&DAT_01c6ec6c)[param_1 * 0x107] = 0;
         (&DAT_01c6ec72)[param_1 * 0x107] = 0;
@@ -3258,6 +3264,20 @@ undefined4 plr_TakeDamage_dc(int param_1,int param_2,short param_3)
       if ((&DAT_01c6ec72)[param_1 * 0x107] == 2) {
         (&DAT_01c6ec70)[param_1 * 0x107] = 0;
         (&DAT_01c6ec72)[param_1 * 0x107] = 0;
+      }
+      if (g_nextWhenEmpty && DAT_005465ac == '\0' && GVAR(int, 0x49B834) == 0) {
+        /* Invaluable, not in demos: the original always goes to slot 0, whatever it holds. Pick-ups fill the
+           slots from 2 down (0x454D00), so slot 0 is the likeliest to be empty, which is the stock weapon. Go
+           to the next slot with a weapon that has ammunition, in the order the switch button uses. */
+        int step;
+        for (step = 1; step < 3; step++) {
+          int slot = (emptied + step) % 3;
+          short w = (&DAT_01c6ec6c)[param_1 * 0x107 + slot];
+          if (w > 0 && w < 0x28 && (&DAT_01c6ec1c)[param_1 * 0x107 + w] > 0) {
+            (&DAT_01c6ec72)[param_1 * 0x107] = (short)slot;
+            break;
+          }
+        }
       }
     }
   }

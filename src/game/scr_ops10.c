@@ -1414,14 +1414,12 @@ void scr_op263(void)
 {
   ushort *puVar1;
   int iVar2;
-  float local_c;
-  float local_8;
-  float local_4;
+  float at[3]; /* (three separate locals before: only x reached the sound's position) */
   
-  local_c = (float)((uint)*(ushort *)g_scriptPC_ << 1);
-  local_8 = (float)(int)(short)g_scriptPC_[1];
+  at[0] = (float)((uint)*(ushort *)g_scriptPC_ << 1);
+  at[1] = (float)(int)(short)g_scriptPC_[1];
   puVar1 = g_scriptPC_ + 4;
-  local_4 = (float)((uint)((ushort *)g_scriptPC_)[2] << 1);
+  at[2] = (float)((uint)((ushort *)g_scriptPC_)[2] << 1);
   iVar2 = (int)(short)g_scriptPC_[3];
   if (iVar2 < 0) {
     iVar2 = 0;
@@ -1430,7 +1428,7 @@ void scr_op263(void)
     iVar2 = 2;
   }
   g_scriptPC_ = g_scriptPC_ + 5;
-  FUN_0045f860(iVar2,(int)(short)*puVar1,&local_c);
+  FUN_0045f860(iVar2,(int)(short)*puVar1,at);
   (&DAT_01bc0270)[iVar2] = 0xffffffff;
   return;
 }
@@ -1440,13 +1438,11 @@ void scr_op264(void)
 
 {
   int iVar1;
-  float local_c;
-  float local_8;
-  float local_4;
+  float at[3]; /* (three separate locals before: only x reached the sound's position) */
   
-  local_c = (float)((uint)*(ushort *)g_scriptPC_ << 1);
-  local_8 = (float)(int)(short)g_scriptPC_[1];
-  local_4 = (float)((uint)((ushort *)g_scriptPC_)[2] << 1);
+  at[0] = (float)((uint)*(ushort *)g_scriptPC_ << 1);
+  at[1] = (float)(int)(short)g_scriptPC_[1];
+  at[2] = (float)((uint)((ushort *)g_scriptPC_)[2] << 1);
   iVar1 = (int)(short)g_scriptPC_[3];
   if (iVar1 < 0) {
     iVar1 = 0;
@@ -1455,7 +1451,7 @@ void scr_op264(void)
     iVar1 = 2;
   }
   g_scriptPC_ = g_scriptPC_ + 4;
-  dbg_DrawText(iVar1,&local_c);
+  dbg_DrawText(iVar1,at);
   (&DAT_01bc0270)[iVar1] = 0xffffffff;
   return;
 }

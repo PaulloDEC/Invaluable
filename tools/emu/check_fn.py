@@ -434,7 +434,7 @@ if os.environ.get('FN_DLL'):
     print('DLL %s: %d hook entries' % (os.environ['FN_DLL'], len(names)))
 only = set(x for x in os.environ.get('FN_ONLY', '').split(',') if x)
 bad = tested = 0
-both_err = {}
+both_err = {}; perr = {}; poked = 0
 for cname, mine in sorted(names.items()):
     gname = 'FUN_' + cname[3:] if cname.startswith('fn_') else cname[:-3]
     if gname not in protos or (only and gname not in only and cname not in only):
@@ -553,5 +553,36 @@ for cname, mine in sorted(names.items()):
                 what.append('st0' if a[2][1] == b[2][1] else 'x87 stack: orig %s, mine %s' % (a[2][1], b[2][1]))
             print('%s trial %d diff at %s' % (gname, t, what))
             break
+        # again with some of the globals it reads, and found 0, set (see zeros_read in check_scr.py)
+        npk = int(os.environ.get('FN_POKES', '2'))
+        if npk:
+            mu.mem_write(cs.LO, state.tobytes())
+            mu.mem_write(0x30000000 - 0x9000, stack)
+            zs = cs.zeros_read(lambda: run(orig, args, ret))
+            stop = False
+            for k in range(npk if zs else 0):
+                mu.mem_write(cs.LO, state.tobytes())
+                cs.poke(random.Random(t * 10 + k), zs)
+                st2 = cs.snap()
+                mu.mem_write(0x30000000 - 0x9000, stack)
+                a = run(orig, args, ret)
+                mu.mem_write(cs.LO, st2.tobytes())
+                mu.mem_write(0x30000000 - 0x9000, stack)
+                b = run(mine, args, ret)
+                ea, eb = isinstance(a[0], str), isinstance(b[0], str)
+                if ea and eb:
+                    perr[gname] = perr.get(gname, 0) + 1
+                    continue
+                poked += 1
+                diff = [] if ea or eb else (a[0] != b[0]).nonzero()[0]
+                if ea or eb or len(diff) or a[1] != b[1] or a[2] != b[2]:
+                    bad += 1
+                    print('%s trial %d poked: %s' % (gname, t, 'one failed: %s / %s' % (a[1] if ea else 'ok', b[1] if eb else 'ok') if ea or eb else
+                          'diff at %s eax %s/%s st0 %s/%s' % (['0x%x' % (cs.LO + d) for d in diff[:6]], a[1], b[1], a[2], b[2])))
+                    stop = True
+                    break
+            if stop:
+                break
 print('function trials %d problems %d crashed in both (not compared): %s' % (tested, bad, both_err))
+print('with globals set: %d compared, crashed in both: %s' % (poked, perr))
 sys.exit(1 if bad else 0)

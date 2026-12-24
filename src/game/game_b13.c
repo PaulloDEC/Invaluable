@@ -1021,7 +1021,7 @@ void __cdecl game_UpdatePlayers_dc(void)
 {
   uint8_t frame_14[12]; /* local_14, local_10, local_c: contiguous, as on the original stack */
   uint8_t frame_48[26]; /* local_48, local_44, local_40, local_3c, local_38, local_34, local_32, local_30: contiguous, as on the original stack */
-  uint8_t frame_68[28]; /* local_68, local_64, local_60, local_5c, local_58, local_54, local_50: contiguous, as on the original stack */
+  uint8_t frame_68[32]; /* local_68, local_64, local_60, local_5c, local_58, local_54, local_50: contiguous, as on the original stack */ /* (to the end of the double in it) */
   uint8_t frame_70[6]; /* local_70, local_6c: contiguous, as on the original stack */
   float *pfVar1;
   float *pfVar2;
@@ -4463,7 +4463,7 @@ void fn_0046ed90(undefined4 *param_1)
 
 {
   uint8_t frame_18[24]; /* local_18, local_14, local_10, local_c, local_8, local_4: contiguous, as on the original stack */
-  uint8_t frame_28[12]; /* local_28, local_20: contiguous, as on the original stack */
+  uint8_t frame_28[16]; /* local_28, local_20: contiguous, as on the original stack */ /* (to the end of the double in it) */
   float *pfVar1;
   int iVar2;
   int iVar3;

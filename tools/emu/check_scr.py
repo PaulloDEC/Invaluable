@@ -94,12 +94,32 @@ def run(addr):
         if mu.reg_read(UC_X86_REG_EIP)!=RET: return ('ERR','did not finish (endless script loop)','')
         return snap()
     except Exception as e: return ('ERR',str(e),hex(mu.reg_read(UC_X86_REG_EIP)))
+# Zero globals hide type mistakes: a float copied through an integer variable is still 0 if it was 0
+# (scr_op123's camera, found in the game on 2026-12-24). So each trial is run again with some of the
+# globals the original read, and found 0, set to other values.
+from unicorn import UC_HOOK_MEM_READ
+def zeros_read(fn):
+    """The 4-byte globals that are 0 and that fn() reads as such (fn runs the original)."""
+    seen=set()
+    def rd(uc,access,a,size,value,_):
+        if size==4 and not a&3 and (0x1100000<=a<HI-4 or 0x530000<=a<0x548000): seen.add(a)
+    state=snap(); h=mu.hook_add(UC_HOOK_MEM_READ,rd)
+    try: fn()
+    finally: mu.hook_del(h)
+    mu.mem_write(LO,state.tobytes())
+    return sorted(a for a in seen if not any(state[a-LO:a-LO+4]))
+def poke(r,addrs):
+    for a in addrs:
+        if r.random()<0.5:
+            mu.mem_write(a,r.choice([struct.pack('<f',r.uniform(1,60000)),struct.pack('<f',-r.uniform(1,3000)),struct.pack('<f',r.uniform(1,60000)),struct.pack('<i',r.randrange(1,5))]))
+POKES=int(os.environ.get('SCR_POKES','3'))
 handlers={}
 for k,v in ops.items():
     a=int(v,16); handlers.setdefault(a,[]).append(int(k))
 mode=sys.argv[1] if len(sys.argv)>1 else 'ops'
 bad=0; tested=0; both_err={}
 if mode=='ops':
+    poked={}; perr={}
     names={int(s[6:]) :a for s,a in sym.items() if s.startswith('scr_op') and s[6:].isdigit()}
     only=set(int(x) for x in os.environ.get('SCR_OPS','').split(',') if x)
     for op,mine in sorted(names.items()):
@@ -117,7 +137,18 @@ if mode=='ops':
             d=np.nonzero(a!=b)[0]
             if len(d):
                 bad+=1; print('op',op,'trial',trial,'diff at',[hex(LO+x) for x in d[:6]]); break
-    print('handler trials',tested,'problems',bad,'crashed in both (not compared):',both_err)
+            r=random.Random(op*1000+trial); setup(r,op=op); state=snap()
+            zs=zeros_read(lambda: run(orig)); stop=False
+            for k in range(POKES if zs else 0):
+                mu.mem_write(LO,state.tobytes()); poke(random.Random(trial*10+k),zs); st2=snap(); a=run(orig)
+                mu.mem_write(LO,st2.tobytes()); b=run(mine)
+                if isinstance(a,tuple) and isinstance(b,tuple): perr[op]=perr.get(op,0)+1; continue
+                poked[op]=poked.get(op,0)+1
+                if isinstance(a,tuple) or isinstance(b,tuple): bad+=1; stop=True; print('op',op,'trial',trial,'poked: one crashed',a if isinstance(a,tuple) else '',b if isinstance(b,tuple) else ''); break
+                d=np.nonzero(a!=b)[0]
+                if len(d): bad+=1; stop=True; print('op',op,'trial',trial,'poked: diff at',[hex(LO+x) for x in d[:6]]); break
+            if stop: break
+    print('handler trials',tested,'problems',bad,'crashed in both (not compared):',both_err,'with globals set:',sum(poked.values()),'of which crashed in both:',perr)
 elif mode=='vm':
     SAFE=[1,3,4,5,6,7,8,9,11,12,13,14,15,16,19,22,24,25,27,28,29,30,
           31,32,33,34,35,36,37,44,52,54,55,57,58,60,61,62,68,69,70,71,72,75]

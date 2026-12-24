@@ -770,7 +770,7 @@ void scr_op090(void)
     MOV4(DAT_01d09700, DAT_020a9c40);
     DAT_01d09704 = DAT_020a9c44;
     MOV4(DAT_01d09708, DAT_020a9c48);
-    _DAT_01c6c5a8 = DAT_01f69bf0;
+    GVAR(uint32_t, 0x1C6C5A8) = GVAR(uint32_t, 0x1F69BF0); /* x and y angles together, as the original */
     DAT_01c6c5ac = DAT_01f69bf4;
   }
   DAT_00532170 = 1;
@@ -783,14 +783,13 @@ void scr_op091(void)
 
 {
   short *psVar1;
-  undefined2 local_8;
-  undefined2 local_6;
+  undefined2 angles[4] = { 0 }; /* (x, y, z together: vec_MoveByAngles reads them as an array) */
   
-  local_8 = *g_scriptPC_;
-  local_6 = g_scriptPC_[1];
+  angles[0] = *g_scriptPC_;
+  angles[1] = g_scriptPC_[1];
   psVar1 = g_scriptPC_ + 2;
   g_scriptPC_ = g_scriptPC_ + 3;
-  vec_MoveByAngles(DAT_01b89154,&local_8,(float)(int)*psVar1);
+  vec_MoveByAngles((float *)DAT_01b89154,angles,(float)(int)*psVar1);
   return;
 }
 
@@ -1266,7 +1265,7 @@ void scr_op123(void)
   MOV4(DAT_01d09708, DAT_020a9c48);
   DAT_01c6c5ac = DAT_01f69bf4;
   DAT_01d09704 = DAT_020a9c44;
-  _DAT_01c6c5a8 = DAT_01f69bf0;
+  GVAR(uint32_t, 0x1C6C5A8) = GVAR(uint32_t, 0x1F69BF0); /* x and y angles together, as the original */
   DAT_00532170 = 1;
   DAT_01c08cd0 = DAT_01c08cd0 | 2;
   return;

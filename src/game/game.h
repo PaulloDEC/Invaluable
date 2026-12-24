@@ -513,6 +513,7 @@ int inv_flush_frame(void);
 /* invaluable.exe, [game] overhead_camera: 1 = the behind-the-player camera (script op 353) is never
    used in solo play either, as in two-player: the overhead camera throughout */
 extern int g_overheadOnly;
+extern int g_nextWhenEmpty; /* game_b12.c */
 extern unsigned (__cdecl *g_menuPressHook)(unsigned presses, void *ret); /* fn_004252d0's result */
 extern char *(__cdecl *g_strHook)(int n, char *s); /* str_Get's result (invaluable.exe) */
 #ifdef _MSC_VER
