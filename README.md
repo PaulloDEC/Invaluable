@@ -1,10 +1,15 @@
-<img width="1652" alt="invaluable_logo_padded" src="https://github.com/user-attachments/assets/01ab5017-916c-4e52-a3f0-f92f69b46f48" />
+<img width="1652" alt="invaluable_logo_orange" src="https://github.com/user-attachments/assets/7500b9af-8fae-4512-a408-ee5ab035133d" />
 
 **AI Disclosure: Pretty much the entire project was created by Claude AI.**
 
-Invaluable is an enhanced modern PC version of **Expendable**, Rage Software's 1999 run-and-gun shooter (also released as *Millennium Soldier*). It runs the game you already own on today's PCs, with modern resolutions, smooth high-refresh-rate motion, plug-and-play controllers and twin-stick controls, while playing exactly the way the original does.
+Invaluable is an enhanced modern PC version of **Expendable**, Rage Software's 1999 run-and-gun shooter (also released as *Millennium Soldier*). It runs the game you already own on today's PCs, with modern resolutions, smooth high-refresh-rate motion, plug-and-play controllers and twin-stick controls, while under-the-hood is plays exactly the way the original does.
 
-No game data is included: you need your own copy of Expendable. Invaluable is made for and tested with the modern release sold on Steam and GOG; the original 1999 boxed releases aren't supported and probably won't work. The Steam and GOG versions are often on sale for under five dollars, so grab a copy and show the developers some support.
+| | | |
+| :---: | :---: | :---: |
+| <img width="330" alt="expendable_20261224_203238_510" src="https://github.com/user-attachments/assets/23ea2f8f-d92b-4bd9-a81b-04365c338bcd" /> | <img width="330" alt="expendable_20261224_203013_434" src="https://github.com/user-attachments/assets/ed633605-d91b-43cc-a011-9852cbda26d2" /> | <img width="330"  alt="expendable_20261224_203201_617" src="https://github.com/user-attachments/assets/bbe3f8ed-fb25-4241-b06e-bac75ee39d38" /> |
+| *Travel to exotic alien worlds* | *Engage in intense, particle-heavy action* | *Stop by the pool* |
+
+No game data is included: you need your own copy of Expendable. **Invaluable is made for and tested with the modern release sold on Steam and GOG**; the original 1999 boxed releases aren't supported and probably won't work. The Steam and GOG versions are often on sale for under five dollars, so grab a copy and show the developers of this underrated arcade gem your support!
 
 ## Getting started
 
@@ -17,6 +22,11 @@ No game data is included: you need your own copy of Expendable. Invaluable is ma
 4. **Run `invaluable.exe`** instead of `go_start.exe`.
 
 That's it. Nothing in your original install is changed, so `go_start.exe` still runs the untouched game, and removing Invaluable is just a matter of deleting those three files.
+
+| | | |
+| :---: | :---: | :---: |
+| <img width="330"  alt="expendable_20261224_205328_291" src="https://github.com/user-attachments/assets/13410078-6091-4cda-8cc5-9b648c756a96" /> | <img width="330"  alt="expendable_20261224_205439_697" src="https://github.com/user-attachments/assets/96d5c129-d86a-42d7-aee5-a74cace3761a" /> | <img width="330"  alt="expendable_20261224_205359_704" src="https://github.com/user-attachments/assets/357d4d31-ca01-4658-a16c-7e5ba02d8221" /> |
+| *Wreak havoc in the city* | *Create carnage in the countryside* | *Fight in various other places* |
 
 You don't need dgVoodoo, compatibility modes or the `-nocputest` switch.
 
@@ -31,22 +41,22 @@ Gameplay is untouched: every level, enemy and weapon behaves exactly as it alway
 **The big ones**
 - **Any resolution, any screen shape.** From 4:3 to ultrawide, with a wider view of the battlefield on wide screens and a HUD that keeps its proper proportions.
 - **High frame rates.** The original draws about 33 frames a second; Invaluable fills in the frames between, so motion is fluid at 60, 120, 144 Hz and beyond, with optional camera smoothing on top.
-- **Crisp or crunchy, your choice.** Supersampling and anti-aliasing for clean, sharp 3D, or downsampling for an authentic 640x480 look without the jagged edges.
+- **Clean or crunchy** Supersampling and anti-aliasing for clean, sharp 3D, or downsampling for an authentic 640x480 look without the jagged edges.
 - **Modern controls.** Full keyboard-and-mouse and controller support, including twin-stick controls (move with one stick, aim with the other) that the PC version never had. Any controller works out of the box, and everything can be rebound.
 - **Built into the game.** All the new settings live in the game's own options menus: no launchers, overlays or config files to fiddle with.
 
-**And also**
-- Texture filtering from "crunchy" PS1-style pixels to sharp anisotropic.
-- The HUD and menus are drawn at full resolution.
-- Brightness control.
-- Longer shadow draw distance.
-- A resizable window mode; Alt+Enter or F11 switches between window and fullscreen.
-- Proper support for high-DPI screens.
-- The original turn-and-move controls are still available.
-- An optional "Overhead camera only" mode keeps the overhead camera throughout single-player, as two-player mode does.
-- The intro movies can be skipped, and movies fill the screen.
-- F12 saves a screenshot.
-- Runs on Steam Deck and Linux through Proton.
+**But that's not all!**
+- Texture filtering options ranging from "crunchy" nearest-neighbour to modern anisotropic.
+- HUD and menus that always stay sharp and readable.
+- Refined brightness controls.
+- Enhanced shadow draw distance.
+- Resizable window mode, with easy switching between windowed and fullscreen
+- Proper support for high-DPI displays.
+- Original turn-and-move controls are retained for the masochists among us.
+- An optional "Overhead camera only" mode makes certain sequences more comfy to play.
+- Fullscreen cinematic playback, or skip them altogether.
+- In-built screenshot capture.
+- Runs great on Steam Deck and Linux through Proton.
 
 ## How it was made
 
