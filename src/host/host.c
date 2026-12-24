@@ -227,7 +227,11 @@ static HICON WINAPI host_LoadIconA(HINSTANCE inst, LPCSTR name)
 {
     if (inst == GetModuleHandleA(NULL) || inst == (HINSTANCE)(uintptr_t)GAME_BASE) {
         DWORD size;
-        const BYTE *grp = res_data(14 /* RT_GROUP_ICON */, name, &size);
+        const BYTE *grp;
+        HICON own = LoadIconA(GetModuleHandleA(NULL), MAKEINTRESOURCEA(1)); /* invaluable.exe's (stub.rc) */
+        if (own)
+            return own;
+        grp = res_data(14 /* RT_GROUP_ICON */, name, &size);
         if (grp) {
             int id = LookupIconIdFromDirectoryEx((PBYTE)grp, TRUE, 0, 0, LR_DEFAULTCOLOR);
             const BYTE *ico = res_data(3 /* RT_ICON */, MAKEINTRESOURCEA(id), &size);
@@ -663,6 +667,12 @@ __declspec(dllexport) int __cdecl inv_main(HINSTANCE inst)
         HMODULE mm = LoadLibraryA("winmm.dll");
         TBP tbp = mm ? (TBP)(void *)GetProcAddress(mm, "timeBeginPeriod") : NULL;
         log_printf("host: timer resolution 1 ms %s", tbp && tbp(1) == 0 ? "on" : "not available");
+    }
+    {
+        extern void soundbank_install(const char *ini); /* soundbank.c */
+        char ini[MAX_PATH];
+        snprintf(ini, sizeof ini, "%sinvaluable.ini", g_dir);
+        soundbank_install(ini);
     }
     if (g_inRoom)
         log_printf("host: the game's memory is part of invaluable.exe's own image");

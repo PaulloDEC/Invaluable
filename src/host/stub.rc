@@ -1,0 +1,2 @@
+/* invaluable.exe's icon (id 1, also the game window's: host_LoadIconA in host.c). Made by tools/make_icon.py. */
+1 ICON "../../res/invaluable.ico"

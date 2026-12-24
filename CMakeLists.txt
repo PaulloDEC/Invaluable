@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(Invaluable C)
+project(Invaluable C RC)
 
 # The hook DLL is loaded into the 32-bit go_start.exe, so it must be 32-bit.
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
@@ -90,7 +90,7 @@ endif()
 # address, so that range stays free.
 # Since the Proton/Wine work it is a DLL, invaluable_core.dll, started by invaluable.exe
 # (src/host/stub.c), whose own image covers the game's address range (see there).
-add_library(invaluable_host SHARED src/host/host.c src/gfx/ddwrap.c src/gfx/ddwrap_gen.c
+add_library(invaluable_host SHARED src/host/host.c src/host/soundbank.c src/gfx/ddwrap.c src/gfx/ddwrap_gen.c
     src/gfx/ddgl.c src/gfx/ddgl_gen.c src/input/dinput_sdl.c src/gfx/hud2d.c src/gfx/shot.c src/gfx/interp.c src/menu/options.c ${INV_COMMON_SOURCES})
 target_include_directories(invaluable_host PRIVATE src src/game)
 target_link_libraries(invaluable_host PRIVATE winmm opengl32 gdi32 SDL3::SDL3-static)
@@ -105,7 +105,7 @@ endif()
 
 # invaluable.exe: the launcher. No C runtime, linked at 0x3F0000, its 30 MB of uninitialised data
 # covering 0x400000-0x216D000 (src/host/stub.c).
-add_executable(invaluable_stub WIN32 src/host/stub.c)
+add_executable(invaluable_stub WIN32 src/host/stub.c src/host/stub.rc)
 set_target_properties(invaluable_stub PROPERTIES OUTPUT_NAME "invaluable")
 target_link_libraries(invaluable_stub PRIVATE kernel32 user32)
 if(MSVC)
