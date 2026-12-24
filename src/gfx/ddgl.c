@@ -1137,21 +1137,27 @@ static int movie_frame(void)
  * unevenly (about 110 a second on a 120 Hz display, motion stuttering). Seen here as swaps that
  * return at once while vsync is on: frames are then held to the compositor's refreshes (DwmFlush)
  * or, if that doesn't wait either, to the display's rate by the clock. Turned off again as soon as
- * the swaps wait by themselves. [gfx] vsync_pacing=0 turns this off. */
+ * the swaps wait by themselves. [gfx] vsync_pacing=0 turns this off.
+ * A frame that took most of a refresh to make has little or nothing left to wait for, so its swap
+ * returns at once even when vsync works: such frames don't count. (They did, and at 4K/120 Hz the
+ * cutscenes' 8 ms frames switched the pacing on, whose second wait then held them to 40 a second.) */
 static int g_paceMode;          /* 0 off, 1 compositor, 2 clock */
 static void vsync_pace(double swapMs)
 {
     typedef HRESULT (WINAPI *DF)(void);
     static DF dwmFlush;
     static int tried, frames, fast, flushFast, flushes;
-    static LARGE_INTEGER next, prevSwap;
+    static int seen, lost;
+    static LARGE_INTEGER next, prevSwap, done;
     LARGE_INTEGER a, b, nowq;
+    double busy, per_ms;
     int counted;
     if (!g_vsync || !g_vsyncPacing || g_displayHz <= 0) {
         if (g_paceMode)
             log_printf("gl: frame pacing off (vsync %s)", g_vsync ? "pacing paused" : "off");
         g_paceMode = 0;
-        frames = fast = flushes = flushFast = 0;
+        frames = fast = flushes = flushFast = seen = lost = 0;
+        done.QuadPart = 0;
         return;
     }
     /* the swap waited for the refresh by itself? (counted before our own wait). Only frames that
@@ -1160,8 +1166,25 @@ static void vsync_pace(double swapMs)
     QueryPerformanceCounter(&nowq);
     counted = prevSwap.QuadPart &&
               (nowq.QuadPart - prevSwap.QuadPart) * g_displayHz < g_freq.QuadPart * 6 / 5;
+    per_ms = 1000.0 / g_displayHz;
+    busy = done.QuadPart ? (double)(nowq.QuadPart - done.QuadPart) * 1000.0 / g_freq.QuadPart - swapMs : 0;
+    if (g_paceMode) {
+        /* frames that would fit in a refresh but miss some because of our wait: better without it */
+        seen++;
+        if (busy > per_ms * 0.6 && busy < per_ms &&
+            (double)(nowq.QuadPart - prevSwap.QuadPart) * 1000.0 / g_freq.QuadPart > per_ms * 1.5)
+            lost++;
+        if (seen >= 30) {
+            if (lost >= 15) {
+                g_paceMode = 0;
+                log_printf("gl: frame pacing off (it made frames of %.1f ms miss refreshes)", busy);
+                frames = fast = flushes = flushFast = 0;
+            }
+            seen = lost = 0;
+        }
+    }
     prevSwap = nowq;
-    if (counted) {
+    if (counted && busy < per_ms * 0.6) {
         frames++;
         if (swapMs < 1.0)
             fast++;
@@ -1217,6 +1240,7 @@ static void vsync_pace(double swapMs)
         }
         frames = fast = flushes = flushFast = 0;
     }
+    QueryPerformanceCounter(&done);
 }
 
 static void present(int screen2d)
@@ -2350,9 +2374,50 @@ static void fill(GSurf *dst, const LONG *drc, DWORD colour)
     LONG dr[4] = { 0, 0, dst->w, dst->h };
     int bpp = dst->bpp / 8, x, y;
     if (drc) memcpy(dr, drc, sizeof dr);
-    for (y = dr[1] < 0 ? 0 : dr[1]; y < dr[3] && y < dst->h; y++)
-        for (x = dr[0] < 0 ? 0 : dr[0]; x < dr[2] && x < dst->w; x++)
-            memcpy(dst->mem + y * dst->pitch + x * bpp, &colour, bpp);
+    for (y = dr[1] < 0 ? 0 : dr[1]; y < dr[3] && y < dst->h; y++) {
+        x = dr[0] < 0 ? 0 : dr[0];
+        if (bpp == 2) {
+            WORD *r = (WORD *)(dst->mem + y * dst->pitch);
+            for (; x < dr[2] && x < dst->w; x++)
+                r[x] = (WORD)colour;
+        } else {
+            for (; x < dr[2] && x < dst->w; x++)
+                memcpy(dst->mem + y * dst->pitch + x * bpp, &colour, bpp);
+        }
+    }
+}
+
+/* A plain fill of the back buffer, done by the graphics card: the same pixels of the canvas as
+ * layer_to_canvas would change (those whose centre lies in the rectangle). The in-game cutscenes draw
+ * their black bars this way every frame; pixel by pixel in memory that took about 8 ms a frame at 4K. */
+static int fill_canvas(GSurf *d, const LONG *rc, DWORD colour)
+{
+    LONG r[4] = { 0, 0, g_modeW, g_modeH };
+    double sx, sy;
+    int x0, y0, x1, y1;
+    if (!g_glok || g_movie || d->role != R_BACK || d->bpp != 16 || !g_layerMarked || g_ld[2] > g_ld[0])
+        return 0; /* (the layer holds something not drawn yet, or a movie reads it: the long way) */
+    if (rc) {
+        r[0] = rc[0] < 0 ? 0 : rc[0];
+        r[1] = rc[1] < 0 ? 0 : rc[1];
+        r[2] = rc[2] > g_modeW ? g_modeW : rc[2];
+        r[3] = rc[3] > g_modeH ? g_modeH : rc[3];
+    }
+    if (r[2] <= r[0] || r[3] <= r[1])
+        return 1;
+    sx = (double)g_canvasW / g_modeW;
+    sy = (double)g_canvasH / g_modeH;
+    x0 = (int)ceil(r[0] * sx - 0.5); x1 = (int)ceil(r[2] * sx - 0.5);
+    y0 = (int)ceil(r[1] * sy - 0.5); y1 = (int)ceil(r[3] * sy - 0.5);
+    bind_canvas();
+    if (x1 <= x0 || y1 <= y0)
+        return 1;
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(x0, g_canvasH - y1, x1 - x0, y1 - y0); /* (the canvas' rows run bottom up) */
+    glClearColor(((colour >> 11) & 31) / 31.0f, ((colour >> 5) & 63) / 63.0f, (colour & 31) / 31.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glDisable(GL_SCISSOR_TEST);
+    return 1;
 }
 
 static void before_2d(GSurf *dst)
@@ -2386,7 +2451,6 @@ HRESULT __stdcall G_Surface4_Blt(void *self, DWORD drect, DWORD src, DWORD srect
     GSurf *d = S(self);
     before_2d(d);
     if (d->role == R_BACK || d->role == R_PRIMARY) {
-        layer_dirty((const LONG *)drect);
         if (flags & 0x400) {
             /* diagnostics: each different 2D fill of the screen (rectangle, colour, whether 3D was
                already drawn this frame), the first 40 */
@@ -2404,7 +2468,10 @@ HRESULT __stdcall G_Surface4_Blt(void *self, DWORD drect, DWORD src, DWORD srect
                            (int)k[0], (int)k[1], (int)k[2], (int)k[3], (unsigned)k[4] & 0xFFFF,
                            k[5] ? "after this frame's 3D" : "before any 3D this frame");
             }
+            if (fill_canvas(d, r, k[4]))
+                return DD_OK;
         }
+        layer_dirty((const LONG *)drect);
     }
     if (flags & 0x400) /* COLORFILL */
         fill(d, (const LONG *)drect, ((DWORD *)fx)[0x50 / 4]);

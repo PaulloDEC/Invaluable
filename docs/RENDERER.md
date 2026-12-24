@@ -270,6 +270,17 @@ and it decays at 0.002 ms a frame (1 ms per ~4 s).
   (2D screens unchanged); render_scale ignored (greyed in Display Options). Like DuckStation's
   "Box" downsampling; our HUD is already separate, so no "adaptive" mode is needed.
 
+## Cutscene bars filled by the card (24 Dec)
+
+Two cutscenes at the end of ARCH2 fell from 120 to about 40 fps at 4K/120 Hz (a third, earlier
+in ARCH2, to 90). Two causes. The black bars (two fills of the back buffer a frame, 3840x324 each)
+were written pixel by pixel into the 2D layer with a memcpy each: about 8 ms a frame ("game drawing"
+0.6 -> 7.9 ms). That just fits a refresh, but leaves the swap nothing to wait for, so `vsync_pace` took
+vsync for broken and added its own wait: two or three refreshes a frame. Now plain fills of the back
+buffer are a scissored glClear on the canvas (`fill_canvas`, the same pixels as before), and
+`vsync_pace` ignores frames that took over 60% of a refresh to make, and stops when its wait makes
+frames miss refreshes.
+
 ## 2D layer: only the written part (13 Dec)
 
 The level 1 UFO cutscene dropped 120 -> ~100 fps with ragged frame times (11/8 ms alternating):
