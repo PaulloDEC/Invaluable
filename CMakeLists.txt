@@ -90,7 +90,7 @@ endif()
 # address, so that range stays free.
 # Since the Proton/Wine work it is a DLL, invaluable_core.dll, started by invaluable.exe
 # (src/host/stub.c), whose own image covers the game's address range (see there).
-add_library(invaluable_host SHARED src/host/host.c src/host/soundbank.c src/gfx/ddwrap.c src/gfx/ddwrap_gen.c
+add_library(invaluable_host SHARED src/host/host.c src/host/core.rc src/host/soundbank.c src/gfx/ddwrap.c src/gfx/ddwrap_gen.c
     src/gfx/ddgl.c src/gfx/ddgl_gen.c src/input/dinput_sdl.c src/gfx/hud2d.c src/gfx/shot.c src/gfx/interp.c src/menu/options.c ${INV_COMMON_SOURCES})
 target_include_directories(invaluable_host PRIVATE src src/game)
 target_link_libraries(invaluable_host PRIVATE winmm opengl32 gdi32 SDL3::SDL3-static)

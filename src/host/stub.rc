@@ -1,2 +1,7 @@
 /* invaluable.exe's icon (id 1, also the game window's: host_LoadIconA in host.c). Made by tools/make_icon.py. */
 1 ICON "../../res/invaluable.ico"
+
+#define INV_FILE_DESC "Invaluable - an enhanced port of Expendable (launcher)"
+#define INV_FILE_NAME "invaluable.exe"
+#define INV_FILE_TYPE VFT_APP
+#include "version.h"

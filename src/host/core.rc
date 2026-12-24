@@ -1,0 +1,5 @@
+/* invaluable_core.dll's details. */
+#define INV_FILE_DESC "Invaluable - an enhanced port of Expendable"
+#define INV_FILE_NAME "invaluable_core.dll"
+#define INV_FILE_TYPE VFT_DLL
+#include "version.h"

@@ -52,6 +52,12 @@ jobs:
           Copy-Item invaluable.ini dev/
           Copy-Item INSTALL.txt dev/
 
+      - name: Checksums (SHA-256) and details of the files players get
+        shell: pwsh
+        run: |
+          Get-FileHash out/*.exe, out/*.dll -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          Get-Item out/*.exe, out/*.dll | ForEach-Object { "$($_.Name): $($_.Length) bytes, $($_.VersionInfo.FileDescription), $($_.VersionInfo.FileVersion)" }
+
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
