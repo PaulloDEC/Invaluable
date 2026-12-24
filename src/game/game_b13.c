@@ -2891,7 +2891,7 @@ void fn_0046b9b0(uint param_1)
 
 {
   uint8_t frame_30[48]; /* local_30, local_2c, local_28, local_24, local_18, local_14, local_10, local_c: contiguous, as on the original stack */
-  uint8_t frame_3c[6]; /* local_3c, local_38: contiguous, as on the original stack */
+  uint8_t frame_3c[12]; /* (weapon 8 has a position here, three floats; it was 6 bytes, and each shot wrote past the end) */ /* local_3c, local_38: contiguous, as on the original stack */
   uint8_t frame_44[6]; /* local_44, local_42, local_40: contiguous, as on the original stack */
   uint8_t frame_4c[6]; /* local_4c, local_4a, local_48: contiguous, as on the original stack */
   uint8_t frame_54[6]; /* local_54, local_52, local_50: contiguous, as on the original stack */

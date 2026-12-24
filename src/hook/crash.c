@@ -50,7 +50,8 @@ static LONG CALLBACK handler(EXCEPTION_POINTERS *ep)
     int k, found = 0;
 
     if (code != EXCEPTION_ACCESS_VIOLATION && code != EXCEPTION_INT_DIVIDE_BY_ZERO &&
-        code != EXCEPTION_ILLEGAL_INSTRUCTION && code != EXCEPTION_STACK_OVERFLOW)
+        code != EXCEPTION_ILLEGAL_INSTRUCTION && code != EXCEPTION_STACK_OVERFLOW &&
+        code != 0xC0000374 /* heap corruption */ && code != 0xC0000409 /* stack overrun */)
         return EXCEPTION_CONTINUE_SEARCH;
     if (g_reports++ >= 3)
         return EXCEPTION_CONTINUE_SEARCH;

@@ -90,6 +90,29 @@ static int relaunch(void)
     return code;
 }
 
+/* The game process has ended: its exit code at the end of its log. Some faults (a stack overrun, a process
+ * ended from outside) close it at once, with no chance to write anything itself. */
+static void log_exit(const char *exe, DWORD code)
+{
+    char path[MAX_PATH], *slash;
+    FILE *f;
+    snprintf(path, sizeof path, "%s", exe);
+    slash = strrchr(path, '\\');
+    if (!slash || code == RESTART_CODE)
+        return;
+    snprintf(slash + 1, sizeof path - (size_t)(slash + 1 - path), "invaluable.ini");
+    if (!GetPrivateProfileIntA("log", "enabled", 1, path))
+        return;
+    snprintf(slash + 1, sizeof path - (size_t)(slash + 1 - path), "invaluable.log");
+    f = fopen(path, "a");
+    if (!f)
+        return;
+    fprintf(f, "host: the game process ended with code 0x%08lX%s\n", (unsigned long)code,
+            code == 0xC0000409 ? " (it overran a variable on the stack)" : code == 0xC0000005 ? " (access violation)" :
+            code == 0xC0000374 ? " (heap corruption)" : code == 0xC00000FD ? " (stack overflow)" : code ? "" : " (normal)");
+    fclose(f);
+}
+
 static int relaunch_once(void)
 {
     char exe[MAX_PATH];
@@ -141,6 +164,7 @@ static int relaunch_once(void)
     ResumeThread(pi.hThread);
     WaitForSingleObject(pi.hProcess, INFINITE);
     GetExitCodeProcess(pi.hProcess, &code);
+    log_exit(exe, code);
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
     return (int)code;

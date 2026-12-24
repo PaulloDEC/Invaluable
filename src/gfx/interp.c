@@ -396,8 +396,61 @@ static void stats_render(LARGE_INTEGER r0)
     g_statRender += (double)(q.QuadPart - r0.QuadPart) * 1000.0 / g_freq.QuadPart;
 }
 
+/* A long gap between two frames: where the time went, whether this thread was running at all (if not, it
+   was held up from outside: the disk, memory being swapped, another program), and the memory in use. */
+static double thread_cpu_ms(void)
+{
+    FILETIME c, e, k, u;
+    if (!GetThreadTimes(GetCurrentThread(), &c, &e, &k, &u))
+        return 0;
+    return ((((unsigned long long)k.dwHighDateTime << 32) | k.dwLowDateTime) +
+            (((unsigned long long)u.dwHighDateTime << 32) | u.dwLowDateTime)) / 10000.0;
+}
+
+static void memory_text(char *out, size_t n)
+{
+    typedef struct { DWORD cb, faults; SIZE_T peakWs, ws, a, b, c, d, pagefile, peakPagefile; } Pmc;
+    typedef BOOL(WINAPI * PmiFn)(HANDLE, Pmc *, DWORD);
+    static PmiFn pmi;
+    static int looked;
+    MEMORYSTATUSEX m;
+    Pmc p;
+    memset(&m, 0, sizeof m);
+    memset(&p, 0, sizeof p);
+    m.dwLength = sizeof m;
+    p.cb = sizeof p;
+    if (!looked) {
+        looked = 1;
+        pmi = (PmiFn)(void *)GetProcAddress(GetModuleHandleA("kernel32.dll"), "K32GetProcessMemoryInfo");
+    }
+    GlobalMemoryStatusEx(&m);
+    if (pmi)
+        pmi(GetCurrentProcess(), &p, sizeof p);
+    snprintf(out, n, "computer: %lu of %lu MB free; game: %lu MB in memory, %lu MB allocated, %lu MB of addresses free",
+             (unsigned long)(m.ullAvailPhys >> 20), (unsigned long)(m.ullTotalPhys >> 20), (unsigned long)(p.ws >> 20),
+             (unsigned long)(p.pagefile >> 20), (unsigned long)(m.ullAvailVirtual >> 20));
+}
+
+static void stall_check(double gap, double render, double swap)
+{
+    static double lastCpu;
+    static int n;
+    double cpu = thread_cpu_ms();
+    if (gap > 50.0 && lastCpu > 0 && n < 60) {
+        char mem[200];
+        n++;
+        memory_text(mem, sizeof mem);
+        log_printf("stall %d: %.0f ms between frames: drawing %.0f, flip and wait %.0f, the rest (game logic) %.0f; "
+                   "this thread was running for %.0f of it; %s", n, gap, render, swap, gap - render - swap,
+                   cpu - lastCpu, mem);
+    }
+    lastCpu = cpu;
+}
+
 static void stats_frame(LARGE_INTEGER s0)
 {
+    static double lastRender, lastSwap;
+    static int memCount;
     LARGE_INTEGER q;
     double gap, el;
     QueryPerformanceCounter(&q);
@@ -409,12 +462,16 @@ static void stats_frame(LARGE_INTEGER s0)
         g_statWorst = g_statRender = g_statSwap = 0;
         g_dg.haveShow = g_dg.prevValid = 0;
         g_dg.gapAvg = 0;
+        lastRender = lastSwap = 0;
         diag_reset();
         return;
     }
     gap = (double)(q.QuadPart - g_statLast.QuadPart) * 1000.0 / g_freq.QuadPart;
     if (gap > g_statWorst)
         g_statWorst = gap;
+    stall_check(gap, g_statRender - lastRender, g_statSwap - lastSwap);
+    lastRender = g_statRender;
+    lastSwap = g_statSwap;
     if (g_dg.gapAvg > 0) {
         if (gap > g_dg.gapAvg * 1.5) g_dg.slow15++;
         if (gap > g_dg.gapAvg * 2.0) g_dg.slow20++;
@@ -467,10 +524,16 @@ static void stats_frame(LARGE_INTEGER s0)
                    g_dg.batches ? (double)g_dg.batchSum / g_dg.batches : 0.0,
                    g_dg.bucket[0], g_dg.bucket[1], g_dg.bucket[2], g_dg.bucket[3], g_dg.bucket[4],
                    g_dg.delayUps, g_dg.delayUpMax, g_dg.offsetMoves, g_dg.offsetSum, timer_res_ms());
+        if (memCount++ % 6 == 0) { /* every half minute */
+            char mem[200];
+            memory_text(mem, sizeof mem);
+            log_printf("  memory: %s", mem);
+        }
         diag_reset();
         g_statStart = q;
         g_statFrames = 0;
         g_statWorst = g_statRender = g_statSwap = 0;
+        lastRender = lastSwap = 0;
     }
 }
 

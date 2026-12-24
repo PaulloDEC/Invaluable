@@ -1769,7 +1769,7 @@ void __cdecl fn_004384a0(void)
   uint uVar7;
   short *psVar8;
   int iVar9;
-  undefined4 local_1c;
+  undefined4 local_1c_[2]; /* (three angles from vec_AnglesTo: it was 4 bytes) */
   
   MOV4((*(float *)(frame_c + 0)), DAT_01b89dd0);
   (*(float *)(frame_c + 8)) = FCAST(DAT_01b89dd8);
@@ -1781,8 +1781,8 @@ void __cdecl fn_004384a0(void)
   if (*(int *)(DAT_01bb6e44 + 0x150) == 0) {
     psVar8 = (short *)(&PTR_DAT_00495670)
                       [*(int *)(DAT_01b358c0 + 0x1c4 + *(int *)(DAT_01bb6e44 + 0x178) * 4)];
-    (*(uint16_t *)((uint8_t *)&local_1c + 0)) = ((int16_t)((uint32_t)(psVar8) >> 0));
-    (*(uint16_t *)((uint8_t *)&local_1c + 2)) = (short)((uint)psVar8 >> 0x10);
+    (*(uint16_t *)((uint8_t *)&local_1c_[0] + 0)) = ((int16_t)((uint32_t)(psVar8) >> 0));
+    (*(uint16_t *)((uint8_t *)&local_1c_[0] + 2)) = (short)((uint)psVar8 >> 0x10);
     if (((uint)F2U(DAT_01b89154[4]) & 0x800000) == 0) {
       MOV4(iVar9, *(int *)(DAT_01b358c0 + 0x184 + *(int *)(DAT_01bb6e44 + 0x178) * 4));
       vec_AnglesTo(DAT_01b89154,((float *)(frame_c + 0)),((undefined2 *)(frame_14 + 0)));
@@ -1800,7 +1800,7 @@ void __cdecl fn_004384a0(void)
           *(short *)((int)pfVar3 + 0x1a) = sVar1 - sVar4;
         }
       }
-      psVar8 = (short *)CONCAT22((*(uint16_t *)((uint8_t *)&local_1c + 2)),(undefined2)local_1c);
+      psVar8 = (short *)CONCAT22((*(uint16_t *)((uint8_t *)&local_1c_[0] + 2)),(undefined2)local_1c_[0]);
     }
     if (*(int *)(DAT_01bb6e44 + 0x104) == 0) {
       *(undefined4 *)(DAT_01bb6e44 + 0x70) = 0;
@@ -1811,7 +1811,7 @@ void __cdecl fn_004384a0(void)
       *(int *)(DAT_01bb6e44 + 0xf0) = (int)*psVar8;
     }
     if (*(int *)(DAT_01bb6e44 + 0xf0) == 0) {
-      local_1c = 0;
+      local_1c_[0] = 0;
       do {
         MOV4(pfVar3, DAT_01b89154);
         iVar9 = psVar8[*(int *)(DAT_01bb6e44 + 0x188) + 1] * 0x18;
@@ -1852,14 +1852,14 @@ void __cdecl fn_004384a0(void)
         if (sVar1 == -1) {
           *(undefined4 *)(DAT_01bb6e44 + 0xf0) = 30000;
 LAB_00438873:
-          local_1c = 2000;
+          local_1c_[0] = 2000;
         }
         else if (sVar1 != 0) {
           *(int *)(DAT_01bb6e44 + 0xf0) = (int)sVar1;
           goto LAB_00438873;
         }
-        local_1c = local_1c + 1;
-      } while (local_1c < 6);
+        local_1c_[0] = local_1c_[0] + 1;
+      } while (local_1c_[0] < 6);
     }
     if (*(int *)(DAT_01bb6e44 + 0x194) != 0) {
       *(undefined4 *)(DAT_01bb6e44 + 0x15c) = 0;
@@ -1869,11 +1869,11 @@ LAB_00438873:
     *(int *)(DAT_01bb6e44 + 0x150) = *(int *)(DAT_01bb6e44 + 0x150) + -1;
     MOV4(pfVar3, DAT_01b89154);
     MOV4(fVar2, DAT_01b89154[0x11]);
-    vec_AnglesTo(DAT_01b89154,((float *)(frame_c + 0)),(undefined2 *)&local_1c);
+    vec_AnglesTo(DAT_01b89154,((float *)(frame_c + 0)),(undefined2 *)&local_1c_[0]);
     MOV4(sVar1, *(short *)((int)pfVar3 + 0x1a));
-    uVar7 = (uint)(short)(sVar1 - (*(uint16_t *)((uint8_t *)&local_1c + 2)));
+    uVar7 = (uint)(short)(sVar1 - (*(uint16_t *)((uint8_t *)&local_1c_[0] + 2)));
     if ((int)((uVar7 ^ (int)uVar7 >> 0x1f) - ((int)uVar7 >> 0x1f)) < (int)F2U(fVar2)) {
-      MOV4(*(short *)((int)pfVar3 + 0x1a), (*(uint16_t *)((uint8_t *)&local_1c + 2)));
+      MOV4(*(short *)((int)pfVar3 + 0x1a), (*(uint16_t *)((uint8_t *)&local_1c_[0] + 2)));
     }
     else {
       sVar4 = ((int16_t)(F2U(fVar2) >> 0));
@@ -1884,7 +1884,7 @@ LAB_00438873:
         *(short *)((int)pfVar3 + 0x1a) = sVar1 - sVar4;
       }
     }
-    uVar7 = (uint)(short)(*(short *)((int)pfVar3 + 0x1a) - (*(uint16_t *)((uint8_t *)&local_1c + 2)));
+    uVar7 = (uint)(short)(*(short *)((int)pfVar3 + 0x1a) - (*(uint16_t *)((uint8_t *)&local_1c_[0] + 2)));
     uVar6 = (int)uVar7 >> 0x1f;
     iVar5 = (uVar7 ^ uVar6) - uVar6;
     MOV4(iVar9, *(int *)(DAT_01b358c0 + 400 + *(int *)(DAT_01bb6e44 + 0x178) * 4));

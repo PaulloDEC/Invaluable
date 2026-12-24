@@ -4,6 +4,9 @@ Newest priorities at the top.
 
 ## Open issues
 
+- **Stutter and a silent exit on the Deck** (2026-12-24, build c5842da, ARCH2; the build before, 1d02d42, ran the same level clean). One run of each.
+  - Exit, likely: weapon 8 (pick-up type 47, two of them in ARCH2) wrote 12 bytes into a 6-byte stack variable on every shot (fn_0046b9b0, frame_3c), in all builds so far. MSVC's stack check ends the process at once for that, with nothing in the log, which matches. The new empty-weapon rule can select it by itself. Not proven. Fixed, with the same in fn_004384a0 (2 bytes). A scan of all stack frames passed as positions, angles or matrices found no others.
+  - Stalls (up to 500 ms, from the first seconds): fell in texture uploads, drawing and logic alike, so probably the whole process held up from outside (memory, disk, another program); nothing in c5842da runs that early apart from two slightly larger stack variables. The log now has `stall` lines (where the time went, thread running time, memory), a memory line every half minute, and the game process's exit code as its last line. Waiting for a new run.
 - **ROG Ally fullscreen gaps:** fullscreen leaves gaps showing the desktop. Waiting on a log from the Ally (`host: high-DPI ... screen WxH` and `gl: window WxH ...`) and its Windows display scale. Suspect: the screen measured in scaled units.
 - **AMD cutscene bug** (Vega 10 on Windows only; see RENDERER.md "Open: lost 3D in the level 1 cutscene on AMD"). Patches of missing ground remain with `flush_draws`. Possibly limit `flush_draws` to older AMD GPUs; a real fix might be a different graphics API path.
 
