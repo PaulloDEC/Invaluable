@@ -1,5 +1,5 @@
 /* The details Windows shows under Properties > Details (used by stub.rc and core.rc). Virus scanners
- * trust unsigned programs without them less. Set INV_FILE_DESC and INV_FILE_NAME first. */
+ * trust unsigned programs without them less. (Not a .h: the resource compiler skips resources in those.) Set INV_FILE_DESC and INV_FILE_NAME first. */
 #include <winver.h>
 #define INV_VER_NUM 0,9,0,0
 #define INV_VER_TXT "0.9.0.0"

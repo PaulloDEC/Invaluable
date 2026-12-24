@@ -4,4 +4,4 @@
 #define INV_FILE_DESC "Invaluable - an enhanced port of Expendable (launcher)"
 #define INV_FILE_NAME "invaluable.exe"
 #define INV_FILE_TYPE VFT_APP
-#include "version.h"
+#include "version.rc2"
