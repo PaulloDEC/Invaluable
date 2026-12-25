@@ -48,6 +48,8 @@ jobs:
           Copy-Item build/Release/invaluable_core.dll out/
           Copy-Item invaluable.ini out/
           Copy-Item README.md out/
+          Copy-Item LICENSE out/LICENSE.txt
+          Copy-Item THIRD-PARTY.txt out/
           Copy-Item build/Release/smackw32.dll dev/
           Copy-Item invaluable.ini dev/
           Copy-Item INSTALL.txt dev/
