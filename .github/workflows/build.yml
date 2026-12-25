@@ -75,22 +75,3 @@ jobs:
         with:
           name: invaluable-map
           path: build/Release/smackw32.map
-
-  terrain-viewer:
-    # tools/terrain_viewer (port milestone 3): checks the reading of the terrain files; its parts
-    # become the start of the new renderer. Separate job, so the DLL build isn't slowed by SDL3.
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Configure
-        run: cmake -S tools/terrain_viewer -B build_tv -A x64
-
-      - name: Build
-        run: cmake --build build_tv --config Release
-
-      - name: Upload
-        uses: actions/upload-artifact@v4
-        with:
-          name: terrain-viewer
-          path: build_tv/Release/terrain_viewer.exe
