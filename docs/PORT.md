@@ -1,6 +1,6 @@
 # Invaluable port plan
 
-Status: draft, 2026-12-06 (after stage 15 batch 1; 656 functions verified). Decisions by Paul are marked **[decided]**.
+Status: the plan as written on 2026-12-06, kept as history. The port was built and released as 0.9 in December 2026, with an OpenGL renderer rather than SDL_GPU, and runs on Linux and the Steam Deck through Proton. Decisions by Paul are marked **[decided]**.
 
 ## Goals
 
@@ -70,7 +70,7 @@ At every milestone the demo check must still pass (fingerprints identical to the
 - **IMA ADPCM decoder** (src/port/ima_adpcm.c, test program tools/ima_test.c): written by Gemini from a spec, as a trial of handing it self-contained tasks (2026-12-06). Checked on four of the game's music entries: identical to an independent decoder written from the same spec for the first 200 blocks, no AddressSanitizer/UBSan errors on 300 truncated or corrupted files. ffmpeg differs by up to 85 (out of 32768), because it computes the step difference as `((2n+1)*step)>>3` instead of the spec's shift-and-add; which one Miles (and so the original game) uses is to be checked in mss32.dll at milestone 5.
 - **Terrain viewer** (tools/terrain_viewer; no longer built by GitHub Actions since 2026-12-26): written by Gemini from a spec (2026-12-07). The terrain, PCX and UV logic matched the spec, but it didn't compile: a C++ lambda in C, missing GL types and one GL entry point, no stdcall on 32-bit Windows, a missing include. Fixed by hand; the build uses SDL3 3.2.10 (FetchContent) and OpenGL 3.3. Lesson: ask Gemini for code that compiles with a stated compiler, and check it by compiling before handing it on.
 
-### Steam Deck / Proton (reported 2026-12-12, not yet looked at)
+### Steam Deck / Proton (reported 2026-12-12; solved: invaluable.exe's own image covers the range, see src/host/stub.c)
 
 Under Proton, invaluable.exe stops at once with "Could not reserve the game's memory (0x400000-0x216D000) in the new process." The first process starts a second one suspended and reserves go_start.exe's range in it with VirtualAllocEx (host.c, relaunch); under Wine something is already in that range of a new suspended process (Wine's preloader reservations, or the process's own early allocations). Options when we get to it:
 - log what is there (VirtualQueryEx over the range) to see what Wine puts in it;

@@ -514,13 +514,16 @@ static int skip_intro(const char *name)
     return 0;
 }
 
-/* The options menu's "restart now": settings saved, then this process ends with RESTART_CODE and
+/* The options menu's "restart now": settings, high scores and saved games written (as the game's
+   own exit does, 0x440EE6: the last two are only in memory until then), then this process ends with RESTART_CODE and
    the first process (relaunch) starts the game again. */
 void cfg_WriteConfigTxt(void); /* game/core_config.c */
+void hs_Save(void);            /* game/fe_hiscore.c */
 void host_restart(void)
 {
     log_printf("host: restarting to apply settings");
     cfg_WriteConfigTxt();
+    hs_Save();
     host_ExitProcess(RESTART_CODE);
 }
 

@@ -1,6 +1,10 @@
 # Changes
 
-## Unreleased
+## 0.9 (December 2026)
+
+The first public release. What's new for players is in README.md; how it works is in docs/RENDERER.md and docs/OPTIONS_MENUS.md.
+
+## Before 0.9: the decompilation
 
 - Stage 15 batch 1 (verified): the shot spawner (fx_Spawn), shot impacts (0x466070, 11 KB) and debris (7 functions hooked). Two-player demo 16 found a stage 13 bug in game_UpdatePlayers (fixed). New: demo_check.py --diff runs the original and C versions of one function side by side in the game and reports the first difference.
 - Stage 14 batch 3 (verified): more level-object behaviours, the action chooser (0x43B120), and five functions from batches 1-2 now checked (14 functions hooked). The emulator check gets real object pointers, model tables and entry registers for them.

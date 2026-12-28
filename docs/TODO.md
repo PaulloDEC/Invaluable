@@ -4,7 +4,7 @@ Newest priorities at the top.
 
 ## Open issues
 
-- **"Restart now" loses saved games** (found 2026-12-25 by reading the code, not tried in the game; fix before release). Saves and high scores live in memory and are only written to misc\savegame.dta and hiscores.dta by hs_Save, which only the game's normal exit calls (0x440EEB). The options menu's restart (host.c, the RESTART_CODE path) calls cfg_WriteConfigTxt and then ends the process, so saves made since the start are lost. Fix: call hs_Save there too. Consider also calling it right after a save is made, so a crash doesn't lose it (the original has that problem).
+- **Saves only reach the disk at a normal exit**, as in the original, so a crash loses the session's. Idea: write them right after each save.
 - **Bitdefender** (2026-12-24): flagged invaluable.exe in the first build with the icon; the version details cured it. Before release: check the final zip on VirusTotal.
 - **Stutter and a silent exit on the Deck** (2026-12-24, build c5842da, ARCH2; the build before, 1d02d42, ran the same level clean). One run of each.
   - Exit, likely: weapon 8 (pick-up type 47, two of them in ARCH2) wrote 12 bytes into a 6-byte stack variable on every shot (fn_0046b9b0, frame_3c), in all builds so far. MSVC's stack check ends the process at once for that, with nothing in the log, which matches. The new empty-weapon rule can select it by itself. Not proven. Fixed, with the same in fn_004384a0 (2 bytes). A scan of all stack frames passed as positions, angles or matrices found no others.
@@ -15,7 +15,8 @@ Newest priorities at the top.
 
 ## Done, worth keeping an eye on
 
-- **Slow cutscenes at 4K/120 Hz** (2026-12-24, end of ARCH2; RENDERER.md "Cutscene bars filled by the card"): to be confirmed. Watch for: bars missing or a wrong size in any cutscene, and judder on NVIDIA's "layered" setting (the pacing check changed).
+- **"Restart now" lost saved games** (2026-12-28): host_restart now calls hs_Save too.
+- **Slow cutscenes at 4K/120 Hz** (2026-12-24, end of ARCH2; RENDERER.md "Cutscene bars filled by the card"): confirmed by Paul on the PC and the Deck. Watch for: bars missing or a wrong size in any cutscene, and judder on NVIDIA's "layered" setting (the pacing check changed).
 - **Icon** (2026-12-24): Paul's, in invaluable.exe (src/host/stub.rc) and the game window. tools/make_icon.py makes res/invaluable.ico from res/invaluable_icon.png.
 - **Cutscene check** (2026-12-24): every script opcode and most hooked functions compared with the original again, now with globals that were 0 set to other values (zeros_read/poke in tools/emu/check_scr.py; a zero hid the EVAC1 camera bug). Found and fixed: ops 90 and 123 kept only the pitch of the drawn camera, not its yaw; op 91 (move an object along an angle) could lose the yaw; ops 263/264 (sounds placed in the world) passed only x; fn_0046ed90 and game_UpdatePlayers_dc wrote 4 bytes past a stack variable. Scripts that attach the camera without aiming it, so could have shown the yaw one: ARCH2, ROOF1, SNOW3, TREE3. Only EVAC1's leaves out x or z. Not compared (the emulator can't run them): a few effects and level-loading functions.
 - **Empty weapon** (2026-12-24): the original goes to weapon slot 0, and pick-ups fill the slots from 2 down (0x454D00), so that's usually the stock weapon. Now the next slot with ammunition ([game] next_weapon_when_empty, Game Options); demos keep the original rule.
@@ -29,8 +30,7 @@ Newest priorities at the top.
 ## Before release
 
 - Demo checks: `python tools/demo_check.py "<game folder>" --all` and `--all --host`.
-- Release zip: the `invaluable` artifact (invaluable.exe, invaluable_core.dll, invaluable.ini, README.md).
-- README: fill in once there's a Releases page.
+- Release zip: the `invaluable` artifact (invaluable.exe, invaluable_core.dll, invaluable.ini, README.md, LICENSE.txt, THIRD-PARTY.txt).
 
 ## Ideas
 

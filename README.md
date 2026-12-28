@@ -70,7 +70,7 @@ The levels, enemies and weapons are untouched. What's changed is everything arou
 
 ## Good to know
 
-- **Quit the game normally to keep your progress.** As in the original, saves and high scores are only written to disk when you quit. If you've saved, quit and reopen the game before using "Restart now" in the display options, because that restart currently skips this step.
+- **Quit the game normally to keep your progress.** As in the original, saves and high scores are only written to disk when you quit, so a crash can lose the ones from that session.
 - Saves, high scores and basic game settings are shared with the original game. To back up your progress, copy `misc\savegame.dta` and `misc\hiscores.dta`.
 - Two players on one PC works, but hasn't had much testing. Network play isn't supported.
 - Changing the picture's shape needs a restart, which the game will offer.
@@ -147,8 +147,6 @@ GitHub Actions builds every push. The `invaluable` artifact holds what players n
 
 ## Licence
 
-No licence has been chosen for Invaluable's own code yet.
+Invaluable's own code is released under the [MIT License](LICENSE). It uses SDL3 (zlib licence) and stb_image_write (MIT or public domain); the full notices are in [THIRD-PARTY.txt](THIRD-PARTY.txt).
 
-Invaluable uses SDL3 (zlib licence) and stb_image_write (MIT or public domain).
-
-The original game belongs to its respective owners, and `src/game/` is a translation of its program. This is an unofficial, non-profit fan project, not affiliated with or endorsed by them.
+The MIT License doesn't cover Expendable itself. The original game belongs to its respective owners, and `src/game/` is a translation of its program. This is an unofficial, non-profit fan project, not affiliated with or endorsed by them.
