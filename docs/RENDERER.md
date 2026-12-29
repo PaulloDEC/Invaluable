@@ -270,6 +270,15 @@ and it decays at 0.002 ms a frame (1 ms per ~4 s).
   (2D screens unchanged); render_scale ignored (greyed in Display Options). Like DuckStation's
   "Box" downsampling; our HUD is already separate, so no "adaptive" mode is needed.
 
+## The X logo that opens and closes a level (29 Dec)
+
+A black shape from smokey.pcx (0,192, 32x32) drawn by 0x462050; its size starts at 0x462290 (opening) or
+0x4622C0 (closing) and is moved on by 0x4622F0. The original changes width and height at speeds of
+their own (4.5% x width/640 and x height/480 a step), so away from 4:3 it is squashed when a level
+opens and stretched when one ends, and it runs faster at higher resolutions (0.4 s instead of 2 at
+4K). Now one size for both, at the 640x480 speed, the closing by the clock, starting bigger on wide
+screens so the black still covers them (hud2d.c, wipe_*); in-between frames blend the opening's size.
+
 ## Cutscene bars filled by the card (24 Dec)
 
 Two cutscenes at the end of ARCH2 fell from 120 to about 40 fps at 4K/120 Hz (a third, earlier

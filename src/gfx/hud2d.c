@@ -14,6 +14,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <string.h>
+#include <math.h>
 #include "../hook/log.h"
 #include "ddgl.h"
 
@@ -151,6 +152,87 @@ static void __cdecl w_spr(DWORD x, DWORD y, DWORD n, DWORD c, DWORD a, DWORD b)
     end(ch);
 }
 
+/* ---- the X logo that opens and closes a level ----
+ * A black shape in the middle of the screen (0x462050, a 32x32 picture) that shrinks away when a
+ * level starts (0x462290) and grows until it covers the screen when it ends (0x4622C0); 0x4622F0
+ * moves it on, once per game step at the start and three times per frame at the end. Its half width
+ * is width/640 x 0x4B3C90 pixels and its half height height/480 x 0x4B3C94.
+ *
+ * The original changes the two sizes at speeds of their own, 4.5% x width/640 and x height/480 a
+ * step. Those are the same at 4:3 only: on a wide screen the logo gets thinner as it shrinks and
+ * wider as it grows (at 16:9 up to five times). They also grow with the resolution: 2 seconds at
+ * 640x480, a third of a second at 3840x2160.
+ *
+ * Here there is one size, the logo keeps its shape on every screen, and the speed is the one the
+ * original has at 640x480. At the end it goes by the clock (three steps for each of the original's
+ * 30 ms frames), not by the display's refresh rate. Only the drawing and the length of the closing
+ * change: nothing in the game's state uses these values. */
+#define WIPE_SX (*(volatile float *)0x4B3C90)
+#define WIPE_SY (*(volatile float *)0x4B3C94)
+#define WIPE_SPEED (*(volatile float *)0x4B3C98) /* 0: not running (the logo isn't drawn) */
+#define WIPE_DONE (*(volatile int *)0x11AE64C)
+#define WIPE_STEP 0.045f
+#define WIPE_SMALL 3.0f /* gone */
+static float g_wipe;           /* the size, for a screen 480 high */
+static LARGE_INTEGER g_wipeAt; /* the closing: when it was last moved on (0: not yet) */
+
+/* As much bigger as the screen is wider than 4:3, so that the black covers it just the same. */
+static float wipe_cover(void)
+{
+    float k = SCREEN_W * 480.0f / (SCREEN_H * 640.0f);
+    return k > 1.0f ? k : 1.0f;
+}
+
+static void wipe_set(float size)
+{
+    WIPE_SY = size;
+    WIPE_SX = size * (SCREEN_H * 640.0f) / (SCREEN_W * 480.0f);
+}
+
+static void __cdecl wipe_open(void)
+{
+    WIPE_SPEED = -WIPE_STEP;
+    WIPE_DONE = 0;
+    wipe_set(g_wipe = 1280.0f * wipe_cover());
+}
+
+static void __cdecl wipe_close(void)
+{
+    WIPE_SPEED = WIPE_STEP;
+    WIPE_DONE = 0;
+    g_wipeAt.QuadPart = 0;
+    wipe_set(g_wipe = WIPE_SMALL);
+}
+
+static void __cdecl wipe_move(void)
+{
+    if (WIPE_SPEED == 0)
+        return;
+    if (WIPE_SPEED < 0) {
+        g_wipe *= 1.0f - WIPE_STEP;
+    } else {
+        LARGE_INTEGER now, f;
+        float ms = 0;
+        QueryPerformanceCounter(&now);
+        QueryPerformanceFrequency(&f);
+        if (g_wipeAt.QuadPart)
+            ms = (float)((double)(now.QuadPart - g_wipeAt.QuadPart) * 1000.0 / (double)f.QuadPart);
+        g_wipeAt = now;
+        if (ms > 50.0f)
+            ms = 50.0f; /* (a pause: carry on from where it was) */
+        g_wipe *= (float)pow(1.0 + WIPE_STEP, ms / 10.0);
+    }
+    wipe_set(g_wipe);
+    if (g_wipe < WIPE_SMALL || g_wipe > 1600.0f * wipe_cover()) {
+        WIPE_SPEED = 0;
+        WIPE_DONE = 1;
+    }
+}
+
+/* For the in-between frames (interp.c): the opening's size now (0: none), and showing another. */
+float hud2d_wipe(void) { return WIPE_SPEED < 0 ? g_wipe : 0; }
+void hud2d_wipe_show(float size) { wipe_set(size); }
+
 void hud2d_install(void)
 {
     /* after the hooks are installed (inv_startup), so a hooked function's jump is followed */
@@ -161,6 +243,9 @@ void hud2d_install(void)
     jump(0x462720, (void *)w_text);
     jump(0x462BC0, (void *)w_rect);
     jump(0x4624D0, (void *)w_spr);
+    jump(0x462290, (void *)wipe_open);
+    jump(0x4622C0, (void *)wipe_close);
+    jump(0x4622F0, (void *)wipe_move);
     log_printf("gfx: HUD 4:3 wrappers installed (on or off with [gfx] keep_2d_aspect and the options menu)");
 }
 

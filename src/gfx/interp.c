@@ -103,7 +103,10 @@ typedef struct {
     int nobj;
     ObjPose obj[MAXOBJ];
     PoolPose pool[NPOOLS][POOLMAX];
+    float wipe;             /* the logo that opens a level: its size, 0 when it's not there (hud2d.c) */
 } Snap;
+float hud2d_wipe(void);
+void hud2d_wipe_show(float size);
 
 static DWORD rd(UINT_PTR a, int size) { return size == 2 ? *(WORD *)a : *(DWORD *)a; }
 
@@ -260,6 +263,7 @@ static void capture(int clk)
         g_nsnap++;
     s = &g_snap[g_head];
     s->clk = clk;
+    s->wipe = hud2d_wipe();
     get_pose(&s->cam, CAM_P, CAM_A);
     get_pose(&s->cam2, CAM2_P, CAM2_A);
     for (i = 0; i < 2; i++) {
@@ -590,6 +594,7 @@ static void __cdecl wait_hook(void)
 {
     double show, t;
     const Snap *A, *B;
+    float wipe;
     Pose save[4], tmp;
     int *plSeq[2];
     float plBlend[2];
@@ -750,6 +755,9 @@ static void __cdecl wait_hook(void)
     put_pose(&tmp, CAM_P, CAM_A);
     lerp_pose(&tmp, &A->cam2, &B->cam2, (float)t);
     put_pose(&tmp, CAM2_P, CAM2_A);
+    wipe = hud2d_wipe();
+    if (wipe > 0 && A->wipe > 0 && B->wipe > 0)
+        hud2d_wipe_show(A->wipe + (B->wipe - A->wipe) * (float)t);
     for (i = 0; i < 2; i++) {
         const PlAnim *aa = &A->plAnim[i], *ab = &B->plAnim[i];
         lerp_pose(&tmp, &A->pl[i], &B->pl[i], (float)t);
@@ -933,6 +941,8 @@ static void __cdecl wait_hook(void)
             *(float *)(animSave[i].st + 0x3C) = animSave[i].f;
         }
     }
+    if (wipe > 0)
+        hud2d_wipe_show(wipe);
     put_pose(&save[0], CAM_P, CAM_A);
     put_pose(&save[1], CAM2_P, CAM2_A);
     put_pose(&save[2], PL_P(0), PL_A(0));

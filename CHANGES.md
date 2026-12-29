@@ -1,5 +1,9 @@
 # Changes
 
+## Next version
+
+- The X logo that opens and closes a level keeps its shape on every screen, and runs at its original speed at any resolution.
+
 ## 0.9 (December 2026)
 
 The first public release. What's new for players is in README.md; how it works is in docs/RENDERER.md and docs/OPTIONS_MENUS.md.

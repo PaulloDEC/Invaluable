@@ -15,6 +15,7 @@ Newest priorities at the top.
 
 ## Done, worth keeping an eye on
 
+- **X logo at the start and end of levels squashed/stretched** (2026-12-29, after 0.9; RENDERER.md): not built or seen in the game yet. Watch for: its shape and speed at 16:9, 21:9 and on the Deck, and that the screen is fully black at the end of a level.
 - **"Restart now" lost saved games** (2026-12-28): host_restart now calls hs_Save too.
 - **Slow cutscenes at 4K/120 Hz** (2026-12-24, end of ARCH2; RENDERER.md "Cutscene bars filled by the card"): confirmed by Paul on the PC and the Deck. Watch for: bars missing or a wrong size in any cutscene, and judder on NVIDIA's "layered" setting (the pacing check changed).
 - **Icon** (2026-12-24): Paul's, in invaluable.exe (src/host/stub.rc) and the game window. tools/make_icon.py makes res/invaluable.ico from res/invaluable_icon.png.
